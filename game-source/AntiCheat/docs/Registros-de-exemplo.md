@@ -61,8 +61,8 @@ Sem yield, sem conexões, sem serviço externo. `custo` deve ser ≤ `burst` do 
 |---|---|
 | `ACRemoteGuard.new(options?) -> guard` | `options = { enforce, configVersion, sessionId, eventBus, evidence, limiter, discover, logger, defaultRate, globalRate }` |
 | `guard:register(remoteName, schema) -> reg` | declara o schema; nome único; `schema.args` é a lista de validadores |
-| `reg:wrap(handler) -> safeHandler` | envolve o handler (também `guard:wrap(remoteName, handler)`) |
-| `reg:attach() -> RBXScriptConnection?` | conecta no `RemoteEvent` ou atribui `OnServerInvoke` (também `guard:attach(remoteName)`) |
+| `reg.wrap(handler) -> safeHandler` | envolve o handler (também `guard:wrap(remoteName, handler)`) |
+| `reg.attach() -> RBXScriptConnection?` | conecta no `RemoteEvent` ou atribui `OnServerInvoke` (também `guard:attach(remoteName)`) |
 | `guard:attachAll()` / `guard:start()` | conecta todos os registrados; `start()` também liga a limpeza de jogadores |
 | `guard:stop()` | desconecta os `RemoteEvent`; `RemoteFunction` fica atribuída ao guard |
 | `guard:setEnforce(remoteName, bool)` | liga/desliga a mitigação daquele remote |
@@ -86,7 +86,7 @@ Campos do `schema`:
 }
 ```
 
-Equivalência com o desenho da Sônia: `ACRemoteGuard.guard(remote, schema, options)` da [[Arquitetura do Anti-Cheat]] corresponde a `guard:register(nome, schema)` + `reg:wrap(handler)` + `reg:attach()`.
+Equivalência com o desenho da Sônia: `ACRemoteGuard.guard(remote, schema, options)` da [[Arquitetura do Anti-Cheat]] corresponde a `guard:register(nome, schema)` + `reg.wrap(handler)` + `reg.attach()`.
 
 ### Ordem de load
 
@@ -136,7 +136,7 @@ local guard = ACRemoteGuard.new({
 })
 ```
 
-> Migração: o guard só protege se for o **único** dono de `OnServerEvent`/`OnServerInvoke` do remote. Ao registrar um remote, a conexão antiga (`Remote.OnServerEvent:Connect(...)`) precisa sair do handler e virar o callback do `reg:wrap(...)`.
+> Migração: o guard só protege se for o **único** dono de `OnServerEvent`/`OnServerInvoke` do remote. Ao registrar um remote, a conexão antiga (`Remote.OnServerEvent:Connect(...)`) precisa sair do handler e virar o callback do `reg.wrap(...)`.
 
 ---
 
@@ -167,7 +167,7 @@ local damageReg = guard:register("acs.damage", {
     ruleId = "REMOTE_DAMAGE_SCHEMA",
 })
 
-ACS_Events.Damage.OnServerInvoke = damageReg:wrap(function(player, ...)
+ACS_Events.Damage.OnServerInvoke = damageReg.wrap(function(player, ...)
     -- Chama o corpo atual de Damage (ACS_Server), sem mudar o retorno (nil).
     return ACSDamageHandler(player, ...)
 end)
@@ -204,7 +204,7 @@ local doorReg = guard:register("acs.doorEvent", {
     category = "World",
     ruleId = "REMOTE_DOOR_SCHEMA",
 })
-doorReg:attach()
+doorReg.attach()
 ```
 
 Observações:
@@ -247,7 +247,7 @@ local grabReg = guard:register("world.segurar", {
     category = "World",
     ruleId = "REMOTE_GRAB_SCHEMA",
 })
-grabReg:attach()
+grabReg.attach()
 ```
 
 Observações:
@@ -256,12 +256,12 @@ Observações:
 
 ## 4. `Heist_HackSubmit`
 
-Estado atual (transição): o cliente legítimo envia um booleano.
+O cliente envia a **resposta do anagrama** (string), não o veredito. O servidor gera o desafio, guarda a palavra e o prazo, e decide o sucesso em `HeistJoalheriaV2` (`handleHackSubmit`).
 
 ```lua
 local hackReg = guard:register("heist.hackSubmit", {
     remote = Eventos:WaitForChild("Heist_HackSubmit"),
-    args = { V.boolean() },
+    args = { V.string(32) }, -- aceita "" (tentativa vazia) e respostas até 32 bytes
     rate = { burst = 2, perSecond = 0.5 },
     context = function(player, args)
         if not HeistState.isRobber(player) then return false, "not-robber" end
@@ -271,16 +271,10 @@ local hackReg = guard:register("heist.hackSubmit", {
     category = "World",
     ruleId = "REMOTE_HEIST_HACK_SCHEMA",
 })
-hackReg:attach()
+hackReg.attach()
 ```
 
-Alvo após a correção de autoridade (A-03): o servidor gera o anagrama, guarda a resposta e o prazo, e o cliente envia a **resposta**, não o veredito:
-
-```lua
-args = { V.string(1, 32) }, -- resposta do anagrama; validada contra o desafio do servidor
-```
-
-Enquanto o cliente legítimo mandar booleano, o schema não pode exigir string (quebraria o fluxo). O booleano fica só até o `ACWorldGuard` assumir o desafio.
+A autoridade do desafio (palavra, expiração, tentativas) fica no handler do heist; o guard só garante tipo, tamanho, rate e estado.
 
 ## 5. `SolicitarAlvo`
 
@@ -313,7 +307,7 @@ local targetReg = guard:register("prisao.solicitarAlvo", {
     category = "World",
     ruleId = "REMOTE_PRISON_TARGET_SCHEMA",
 })
-targetReg:attach()
+targetReg.attach()
 ```
 
 Observações:
@@ -340,7 +334,7 @@ local torreReg = guard:register("world.torre", {
     category = "World",
     ruleId = "REMOTE_TORRE_SCHEMA",
 })
-torreReg:attach()
+torreReg.attach()
 ```
 
 Observações:
@@ -371,7 +365,7 @@ local viagemReg = guard:register("world.viagemRapida", {
     category = "World",
     ruleId = "REMOTE_TRAVEL_SCHEMA",
 })
-viagemReg:attach()
+viagemReg.attach()
 ```
 
 Observações:
@@ -409,7 +403,7 @@ local equipReg = guard:register("acs.equip", {
     category = "Combat",
     ruleId = "REMOTE_EQUIP_SCHEMA",
 })
-equipReg:attach()
+equipReg.attach()
 ```
 
 Observações:
@@ -426,7 +420,7 @@ Observações:
 | `Damage` | `REMOTE_DAMAGE_SCHEMA` | tipos, faixas, finitude, tabelas limitadas | vivo | 12/s | depois do ACCombatGuard |
 | `DoorEvent` | `REMOTE_DOOR_SCHEMA` | porta do servidor, modo, chave string | vivo, ≤12 studs, breach | 2/s | Fase 2 |
 | `SegurarEvent` | `REMOTE_GRAB_SCHEMA` | ação, alvo Player/Model, Tool | vivo, Tool, ≤8 studs, não eu | 0,5/s | Fase 2 |
-| `Heist_HackSubmit` | `REMOTE_HEIST_HACK_SCHEMA` | booleano (transição) | ladrão, assalto ativo | 0,5/s | Fase 3 |
+| `Heist_HackSubmit` | `REMOTE_HEIST_HACK_SCHEMA` | string ≤32 (resposta do anagrama) | ladrão, assalto ativo | 0,5/s | Fase 3 |
 | `SolicitarAlvo` | `REMOTE_PRISON_TARGET_SCHEMA` | Player ou Model de NPC | oficial, Tool, ≤15 studs, não eu | 0,5/s | Fase 2 |
 | `TorreEvent` | `REMOTE_TORRE_SCHEMA` | ação `Start`, duração 5..300 | vivo | 0,2/s | Fase 2 |
 | `ViagemRapidaEvent` | `REMOTE_TRAVEL_SCHEMA` | destino string ≤64 | vivo, destino existe | 0,5/s | Fase 2 |

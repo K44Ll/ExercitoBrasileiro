@@ -10,8 +10,8 @@
 	API pública:
 	  local guard = ACRemoteGuard.new(options)
 	  local reg   = guard:register("acs.damage", schema)
-	  local safe  = reg:wrap(handler)      -- ou guard:wrap("acs.damage", handler)
-	  reg:attach()                        -- ou guard:attachAll() / guard:start()
+	  local safe  = reg.wrap(handler)      -- ou guard:wrap("acs.damage", handler)
+	  reg.attach()                        -- ou guard:attachAll() / guard:start()
 	  guard:setEnforce("acs.damage", true)
 	  guard:drainEvents()                 -- eventos locais (debug/teste)
 

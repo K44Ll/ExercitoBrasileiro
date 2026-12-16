@@ -1,104 +1,119 @@
-# Registro de remotes - resultados da fase de enforcement
+# Registro de remotes - wiring e enforcement
 
-Relatório da implementação de `ACRemoteRegistry` e da atualização do anti-cheat no Studio. Complementa [[Registros-de-exemplo]] e [[Testes-manuais]].
+Relatório da ligação dos remotes ao `ACRemoteGuard`. Complementa [[Registros-de-exemplo]] e [[Testes-manuais]].
 
-## O que foi feito
+## O que foi feito nesta rodada
 
 | Item | Estado |
 |---|---|
-| `src/ACRemoteRegistry.lua` (staging) | criado |
-| `tests/acregistry_test.luau` | criado - 17 testes, 0 falhas |
-| `ACValidate` | ganhou `V.enumItem(expectedEnum?)` (EnumItem real, opcionalmente de um Enum específico) |
-| `ACBootstrap` | carrega `ACRemoteRegistry` e chama `ACRemoteRegistry.install(guard)` depois de criar o guard |
-| Flags de enforcement | **inalteradas**: `ENFORCE = false` no bootstrap e `enforce = false` forçado em cada registro |
-| Studio | `ACValidate` atualizado, `ACRemoteRegistry` criado em `ServerScriptService.AntiCheat.src`, `ACBootstrap` atualizado |
+| `src/ACRuntime.lua` | criado - ponte entre o bootstrap e os handlers (`publish`, `getRegistration`, `awaitRegistration`, `bindEvent`, `bindFunction`, `ENFORCED`) |
+| `src/ACRemoteRegistry.lua` | passou a devolver `report.registrations` (objeto de registro por chave) |
+| `ACBootstrap` | publica `guard` e `report.registrations` no `ACRuntime` após instalar os schemas |
+| Handlers do jogo | 15 remotes envolvidos por `ACRuntime.bindEvent`/`bindFunction` (11 em `ACS_Server`, 1 em `SegurarService`, 1 em `HeistJoalheriaV2`, 1 em `TorreServer`, 1 em `ViagemRapidaServer`) |
+| Enforcement | **9 remotes ligados**, **6 em sombra**, **1 fora do wiring** |
+| Flags do bootstrap | `ENABLED`, `ENABLE_GUARD`, `ENFORCE = false` e demais **inalteradas**; o enforcement por remote é feito pelo `ACRuntime.ENFORCED` em `setEnforce`, não pela flag global |
 
-## Registrado × conectado
+## Estados
 
-O registry só **registra** schemas. Ele não conecta handlers (`attach`) e não substitui nenhuma conexão existente. Consequência:
+- **Registrado:** schema existe no guard (16).
+- **Conectado (bound):** o `ACRuntime` fez `registration.wrap(handler)` + `registration.attach()`, então o guard é o dono da conexão (15).
+- **Enforcement:** `setEnforce(true)` no bind (9). O guard rejeita a chamada inválida antes do handler.
+- **Sombra:** `setEnforce(false)` no bind (6). O guard valida e registra evidência, mas o handler roda com os argumentos originais.
+- **Fora:** não conectado (1).
 
-- **Registrado:** o schema existe no guard, com rate limit configurado no limiter, contexto e regra de evidência.
-- **Conectado:** nenhum remote ainda. A interceptação real só acontece quando o handler de cada sistema migrar para o guard (`reg:wrap(handler)` + `reg:attach()`), como descrito em [[Validação de Remotes]].
-- Em modo sombra, mesmo após o attach, nada é bloqueado; só há evidência N1.
+## Os 16 remotes
 
-Isso é intencional: substituir as conexões atuais exigiria editar os scripts de cada sistema (ACS_Server, PrisaoServer, HeistJoalheriaV2, ...) na mesma rodada, o que não foi pedido e aumentaria o risco sem playtest.
+| Remote | Estado | Onde foi ligado | Contexto aplicado |
+|---|---|---|---|
+| `ACS_Engine.Events.Damage` (RF) | sombra | `ACS_Server` (`bindFunction`) | vivo; vítima viva |
+| `ACS_Engine.Events.DoorEvent` | sombra | `ACS_Server` | vivo; ≤12 studs; breach no modo 4 (se configurado) |
+| `Eventos.SegurarEvent` | sombra | `services.SegurarService` | vivo; Tool `Segurar`; ≤8 studs; não eu; alvo com Humanoid |
+| `Eventos.Heist_HackSubmit` | **enforcement** | `HeistJoalheriaV2` | ladrão/assalto quando `deps.heist` existir (hoje não é passado) |
+| `ACS_Engine.Events.Equip` | sombra | `ACS_Server` | vivo; Tool do jogador; CFrames de animação finitos |
+| `ACS_Engine.Events.Stance` | **enforcement** | `ACS_Server` | vivo; `ACS_Client` |
+| `ACS_Engine.Events.Whizz` | **enforcement** | `ACS_Server` | vivo; vítima é `Player` |
+| `ACS_Engine.Events.Suppression` | **enforcement** | `ACS_Server` | vivo; vítima é `Player` |
+| `ACS_Engine.Events.HitEffect` | sombra | `ACS_Server` | vivo; ≤1000 studs |
+| `ACS_Engine.Events.ServerBullet` | sombra | `ACS_Server` | vivo; origem ≤50 studs |
+| `ACS_Engine.Events.SVLaser` | **enforcement** | `ACS_Server` | vivo; Tool do jogador |
+| `ACS_Engine.Events.SVFlash` | **enforcement** | `ACS_Server` | vivo; Tool do jogador |
+| `ReplicatedStorage.TorreEvent` | **enforcement** | `TorreServer` | vivo |
+| `Eventos.ViagemRapidaEvent` | **enforcement** | `ViagemRapidaServer` | vivo; destino na allowlist |
+| `ReplicatedStorage.LoadingFinished` | **fora** | - | ver justificativa abaixo |
+| `ACS_Engine.Events.Refil` | **enforcement** | `ACS_Server` | honeypot (sempre rejeita) |
 
-## Remotes registrados (16)
+Total: 9 em enforcement, 6 em sombra, 1 fora.
 
-Todos com `enforce = false` forçado pelo registry, independentemente da flag do bootstrap.
+### Enforcement (9)
+`acs.stance`, `acs.svFlash`, `acs.svLaser`, `acs.whizz`, `acs.suppression`, `heist.hackSubmit`, `world.torre`, `world.viagemRapida`, `acs.refil`.
 
-| Remote | Chave | Valida | Contexto | Rate |
-|---|---|---|---|---|
-| `ACS_Engine.Events.Damage` (RF) | `acs.damage` | Tool possuída, Humanoid, distância 0..5000, zona 1..3, tabelas limitadas, flag bool, auto-dano 0..100, código ≤64 | vivo; vítima viva | 12/s |
-| `ACS_Engine.Events.DoorEvent` | `acs.doorEvent` | porta em `ACS_WorkSpace.Doors` (ou `PVInstance`), modo 1..4, chave ≤64 | vivo; ≤12 studs; breach no modo 4 (se `hasBreachTool`) | 2/s |
-| `Eventos.SegurarEvent` | `world.segurar` | ação `Toggle`, alvo Player ou Model | vivo; Tool `Segurar`; ≤8 studs; não eu; alvo com Humanoid | 0,5/s |
-| `Eventos.Heist_HackSubmit` | `heist.hackSubmit` | `boolean` (transição) | ladrão/assalto (se `deps.heist`) | 0,5/s |
-| `ACS_Engine.Events.Equip` | `acs.equip` | Tool possuída, modo 1/2, tabelas limitadas | vivo; CFrames de animação finitos quando presentes | 1/s |
-| `ACS_Engine.Events.Stance` | `acs.stance` | stance 0..2, virar -1/0/1 | vivo; `ACS_Client` no personagem | 4/s |
-| `ACS_Engine.Events.Whizz` | `acs.whizz` | vítima Player real | vivo | 5/s |
-| `ACS_Engine.Events.Suppression` | `acs.suppression` | vítima Player, modo 1, intensidade 0..1, tempo 0..5 | vivo | 5/s |
-| `ACS_Engine.Events.HitEffect` | `acs.hitEffect` | posição finita, `BasePart` no Workspace, normal unitária, `Enum.Material`, tabela limitada | vivo; ≤1000 studs | 20/s |
-| `ACS_Engine.Events.ServerBullet` | `acs.serverBullet` | origem finita, direção unitária, tabelas limitadas | vivo; origem ≤50 studs | 20/s |
-| `ACS_Engine.Events.SVLaser` | `acs.svLaser` | posição finita/nil, modo 1/2, cor finita/nil, bool, Tool possuída | vivo | 10/s |
-| `ACS_Engine.Events.SVFlash` | `acs.svFlash` | Tool possuída, bool | vivo | 2/s |
-| `ReplicatedStorage.TorreEvent` | `world.torre` | ação `Start`, duração inteira 5..300 | vivo | 0,2/s |
-| `Eventos.ViagemRapidaEvent` | `world.viagemRapida` | destino string ≤64 | vivo; destino na allowlist do servidor | 0,5/s |
-| `ReplicatedStorage.LoadingFinished` | `remote.loadingFinished` | nenhum argumento (`maxArgs = 0`) | personagem existe | 0,2/s |
-| `ACS_Engine.Events.Refil` | `acs.refil` | ValueBase opcional, número finito opcional | sempre `honeypot` | 0,5/s |
+Critério: payload legítimo conhecido e limitado no código do cliente (números/enums/bool, vítima `Player`, destino existente, duração da UI). Os schemas de `Heist_HackSubmit` e dos relays foram conferidos contra o cliente atual.
 
-Observações:
-- `TorreEvent` é bidirecional; só o sentido cliente → servidor é registrado.
-- `Refil` não tem cliente legítimo que o dispare; o contexto sempre rejeita e o evento registra a tentativa. O handler antigo de kick continua no lugar até a fase de remoção das armadilhas.
-- `Heist_HackSubmit` aceita booleano porque o cliente legítimo atual ainda manda booleano. O schema alvo (resposta do anagrama validada no servidor) depende da correção de autoridade do heist.
+### Sombra (6)
+`acs.damage`, `acs.doorEvent`, `world.segurar`, `acs.equip`, `acs.hitEffect`, `acs.serverBullet`.
 
-## Remotes fora desta rodada
+Motivo: dependem de payloads do cliente ainda não calibrados com playtest (tabelas `WeaponData`/`ModTable`/`Settings`/`Anim`, distância de porta/alvo, `HitPart` que pode ser Terrain). Em sombra, o schema mede o falso positivo sem bloquear. Para promover, basta marcar a chave em `ACRuntime.ENFORCED` e reiniciar o servidor.
 
-| Remote / grupo | Motivo |
-|---|---|
-| `SolicitarAlvo`, `ConfirmarPrisao`, `CancelarPrisao` | Fluxo de prisão tem estado próprio (`aguardandoConfirmacao`, celas); schema de exemplo pronto em [[Registros-de-exemplo]], migração pendente |
-| `AdminEvent` | Já tem regex, whitelist, checagem de admin e cooldown de 30 s; entra na fase de auditoria/admin (falta faixa numérica em speed/jump) |
-| `ArmarioEvent` | Já valida o acessório contra as pastas do time e tem debounce de 0,5 s |
-| `MainMenuEvent` | Precisa de bloqueio de estado (preso/heist/algemado) que vive nos sistemas; schema sozinho não resolve o respawn forçado |
-| `RadioAction` | `Play` já é validado; falta rate nas demais ações (fase rádio) |
-| `Grenade` | Depende de autoridade de física (Marcos) além do schema de CFrame/força |
-| `Surrender`, `Drag` | Baixo risco; `Drag` é código morto (`Collapsed` nunca setado) |
-| `Squad` | Já tem whitelist e rate limit de 30 s |
-| `Heist_BuyJammer`, `Heist_BuyFAL`, `Heist_SellJewels` | Economia do heist; precisam do `ACEconomyLedger` (Sônia) para idempotência antes de validar |
-| `Atirar`, `GunStance`, `HeadRot` | Relays ACS não listados nesta rodada; `HeadRot` não tem emissor legítimo |
-| `Eventos.Ok` | Handler quebrado (`plr.Banned` não existe); corrigir antes de registrar |
-| `Eventos.ID` | Fallback legado sem emissor legítimo |
-| `Eventos.Check` (RF) | Órfã, sem `OnServerInvoke` |
-| `Eventos.EnviarDevice` | Whitelist simples de baixo risco |
-| `PrivateServer.Events.CreateServer` / `JoinServer` (RF) | Já bem validados (tabela, time, cooldown, código) |
-| `RecrutamentoChatGate` (RF) | Já bem validado (inteiro 1..70, Tool, 30 s) |
-| `MoneyService.SendPix` (RF) | Depende de correção de NaN/teto e do Knit; fase de economia |
-| Saídas sem handler de entrada | `AbreUIs`, `KillFeedEvent`, `JoalheriaAlarme`, `Heist_HackStart`, `Heist_BreakGlass`, `Heist_Alarm`, `Heist_HUD`, `Heist_Notification`, `AbrirGUI`, `UpdateCountdown`, `LiberarPreso`, `CombatLog` - não são entrada; honeypot só depois de um handler dedicado |
-| `NVG`, `TriggerAutoEquip` | `BindableEvent`, não trafegam pelo cliente |
-| HD Admin | Biblioteca de terceiros, caixa-preta |
+## Por que `LoadingFinished` ficou fora
 
-## Integração no bootstrap
+`ReplicatedStorage.LoadingFinished` tem **dois** handlers independentes em serviços diferentes: `services.PatenteService` (entrega farda/arma e dispara `TriggerAutoEquip`) e `services.GamepassesService` (aplica VIP). O guard vira o **único** dono de `OnServerEvent`, então envolver um só deixaria o outro fora (e criar duas conexões do guard não é permitido pelo registro). Mesclar os dois handlers num só muda a ordem de execução dos serviços. Sem playtest, o risco não compensa; fica fora até consolidar o handler.
+
+## Como desligar em emergência
+
+| Alcance | Como | Efeito |
+|---|---|---|
+| Global (kill switch) | `guard:setEnabled(false)` no bootstrap, ou desabilitar o Script `ACBootstrap` | o wrapper chama o handler original sem validar nada |
+| Por remote (volta a sombra) | `guard:setEnforce("acs.stance", false)` | valida e registra, mas não bloqueia |
+| Por remote (antes do boot) | marcar `ACRuntime.ENFORCED["acs.stance"] = false` | o bind não liga o enforcement |
+| Rollback completo | remover `ACRuntime` do `src` (os handlers reconectam no caminho antigo) ou restaurar os scripts do snapshot | volta ao comportamento original |
+
+O guard **não bane, não chuta e não aplica punição**: só rejeita a chamada, registra `SecurityEvent` N1 e deixa a decisão para o fluxo de revisão.
+
+## Padrão de wiring
+
+Cada handler foi convertido de conexão anônima para função nomeada:
 
 ```lua
-local ACRemoteRegistry = loadModule("ACRemoteRegistry")
--- depois de criar o guard:
-if guard and ACRemoteRegistry then
-	local ok, report = pcall(ACRemoteRegistry.install, guard)
-	-- loga: N registrados, M ignorados
+-- antes
+Evt.DoorEvent.OnServerEvent:Connect(function(Player, Door, Mode, Key)
+    ...
+end)
+
+-- depois
+local function handleDoorEvent(Player, Door, Mode, Key)
+    ...
+end
+bindRemote("acs.doorEvent", Evt.DoorEvent, handleDoorEvent)
+```
+
+`bindRemote` (definido em `ACS_Server`) e o `ACRuntime` fazem:
+
+```lua
+if ACRuntime then
+    ACRuntime.bindEvent(key, remote, handler) -- wrap + attach + setEnforce
+else
+    remote.OnServerEvent:Connect(handler)      -- jogo continua sem o anti-cheat
 end
 ```
 
-As flags `ENABLED`, `ENABLE_GUARD`, `ENFORCE` e as demais continuam exatamente como estavam. `ENFORCE = false` permanece.
+A espera pelo bootstrap é limitada a 5 s (`awaitRegistration`), porque a ordem de execução dos `Script`s do servidor não é garantida.
 
 ## Instâncias no Studio
 
 | Instância | Operação | Verificação |
 |---|---|---|
-| `ServerScriptService.AntiCheat.src.ACValidate` | atualizado com `V.enumItem` | `script_grep` achou `function V.enumItem` na linha 116 |
-| `ServerScriptService.AntiCheat.src.ACRemoteRegistry` | criado (ModuleScript) | `script_read` da parte final confere com o staging; `script_grep` achou `function ACRemoteRegistry.install` |
-| `ServerScriptService.AntiCheat.ACBootstrap` | 2 edições: loadModule + install | `script_grep` achou `local ACRemoteRegistry = loadModule` (linha 68) e `pcall(ACRemoteRegistry.install, guard)` (linha 194); `ENFORCE = false` continua na linha 25 |
-| `ServerScriptService.AntiCheat.src.ACRemoteGuard` | sem mudança | já continha a versão do staging (`sanitizeEvidence`, validação de aridade, `Context`) |
+| `ServerScriptService.AntiCheat.src.ACRuntime` | criado (ModuleScript) | require no probe de Studio; `ENFORCED` com 9 chaves |
+| `ServerScriptService.AntiCheat.src.ACRemoteRegistry` | 4 edições (report de registros, schema do hack) | linhas 57/542/554/580 idênticas ao staging |
+| `ServerScriptService.AntiCheat.src.ACValidate` | `V.enumItem` (rodada anterior) | `script_grep` |
+| `ServerScriptService.AntiCheat.ACBootstrap` | publica o runtime, log ajustado | `script_grep` `ACRuntime.publish` |
+| `ServerScriptService.ACS_Server` | 18 edições: helper `bindRemote` + 11 handlers nomeados e ligados | `loadstring` OK; zero `:Connect` antigo nos 11 remotes; 11 `bindRemote` |
+| `ServerScriptService.TorreServer` | 3 edições | `loadstring` OK |
+| `ServerScriptService.ViagemRapidaServer` | 3 edições | `loadstring` OK |
+| `ServerScriptService.HeistJoalheriaV2` | 3 edições | `loadstring` OK |
+| `ServerScriptService.services.SegurarService` | 3 edições | `loadstring` OK |
+| `ServerScriptService.AntiCheat.src.ACRemoteGuard` | sem mudança nesta rodada | já era a versão do staging |
 
-Verificação de execução (somente leitura, via `execute_luau` no Edit): require de `ACRemoteGuard` e `ACRemoteRegistry`, criação de um guard em memória e `install` contra o DataModel real. Resultado: **16 registrados, 0 ignorados**; `Damage` com 9 validadores; `TorreEvent` com burst 1; `enforce` do `Damage` = `false`. Nenhum remote foi conectado ou disparado, nenhuma instância foi alterada.
+Probe final no Studio (somente leitura, sem conectar remotes): **16 registrados, 0 ignorados, 16 objetos de registro, 9 em enforcement** (`acs.refil`, `acs.stance`, `acs.suppression`, `acs.svFlash`, `acs.svLaser`, `acs.whizz`, `heist.hackSubmit`, `world.torre`, `world.viagemRapida`).
 
 ## Testes (Lune)
 
@@ -109,19 +124,35 @@ Executado em `game-source/AntiCheat` com `lune run tests/<arquivo>`:
 | `acvalidate_test.luau` | 22 pass, 0 fail |
 | `acratelimiter_test.luau` | 13 pass, 0 fail |
 | `acremoteguard_test.luau` | 12 pass, 0 fail |
-| `acregistry_test.luau` (novo) | 17 pass, 0 fail |
+| `acregistry_test.luau` | 20 pass, 0 fail |
 | Demais 10 suítes do staging | todas 0 fail |
 
-Total do staging: **14 suítes, 211 testes, 0 falhas**.
+Total: **14 suítes, 214 testes, 0 falhas**.
 
-O `acregistry_test.luau` cobre:
-- `ACValidate` com datatypes reais de `@lune/roblox`: `Vector3` (válido, NaN, magnitude), `CFrame` (válido, longe), `Color3`, `EnumItem` (Enum certo e errado), `Instance` real e classe errada;
-- registry com guard fake: os 16 schemas registram, nenhum liga enforcement, `Damage` tem `maxArgs = 9` e burst 12, `TorreEvent` rejeita duração fora de 5..300, `Refil` é honeypot, contexto de `Damage` exige personagem, remote ausente é ignorado, erro de um registro não interrompe os outros.
+## Correção pós-playtest (bug real de wiring)
+
+**Sintoma:** 5× `ServerScriptService.AntiCheat.src.ACRemoteGuard:729: ACRemoteGuard: handler invalido` no Output, vindo de `wrap` via `ACRuntime.bindFunction` e `bindEvent`.
+
+**Causa raiz:** o `Registration` devolvido por `ACRemoteGuard.register` expõe funções **DOT** (sem `self`): `registration.wrap(handler)`, `registration.attach()`, `registration.setEnforce(enabled)`. O `ACRuntime` as chamava com dois-pontos (`registration:wrap(handler)`), então o primeiro argumento real era deslocado: a tabela do registro virava `handler` e o handler de verdade era ignorado. O `assert(type(handler) == "function")` do guard disparava.
+
+**Impacto:** cada Script que fazia o primeiro bind abortava ali. São 5 scripts com binds - `ACS_Server`, `TorreServer`, `ViagemRapidaServer`, `HeistJoalheriaV2` e `SegurarService` - daí exatamente 5 erros. Em `ACS_Server` o primeiro bind era o de `Damage`, então o restante do Script (outros 10 binds e o setup de jogador/personagem no fim) não executava.
+
+**Por que os testes não pegaram:** o teste REG-18 usava um registro fake com `wrap = function(_self, handler)`, assinatura compatível com `:`, mascarando a diferença em relação ao registro real.
+
+**Correção:**
+- `ACRuntime` passou a chamar `registration.wrap(handler)`, `registration.attach()` e `registration.setEnforce(...)` (dot).
+- Cada passo roda em `pcall`. Se `wrap` ou `attach` falhar, o handler original é reconectado (`OnServerEvent:Connect` ou `OnServerInvoke = handler`) - nenhum remote fica sem handler - e a falha vai para `ACRuntime.getFailures()` + `warn("[ACRuntime] bind falhou...")`.
+- Se `setEnforce` falhar, **não** reconecta (o guard já conectou; reconectar duplicaria a execução); só registra.
+- `attach` com `:` funcionava por acidente (argumento extra é ignorado em Lua), o que escondeu parte do problema; `setEnforce` com `:` seria pior: a tabela do registro (truthy) viraria `enabled` e ligaria enforcement em todos os remotes.
+
+**Estado após a correção:** 15 binds usam o caminho corrigido; testes 20/20 na suíte ACReg e 214 no total do staging.
+
+**Verificação no Studio:** `reg.wrap(function() end)` (dot) devolve `function`; o probe de `bindEvent` em Edit falhou apenas no `attach` (`OnServerEvent can only be used on the server`), e a falha foi registrada em `ACRuntime.getFailures()` - o que confirma o caminho de captura/registro. A conexão real será exercitada no playtest do coordenador.
 
 ## Limitações e próximos passos
 
-1. Nenhum remote está conectado: não há mitigação nem observação em jogo até a migração por sistema.
-2. Os schemas de tabela (`WeaponData`, `ModTable`, `Settings`, `Anim`) são validação de **forma**, não de confiança; o domínio deve ignorá-los/recalculá-los.
-3. `Damage` continua sem autoridade de tiro; o schema só fecha DoS e argumento malformado. A correção real é do `ACCombatGuard` (L2).
-4. Distância usa tolerância de ping; calibrar com jogadores reais (mobile/lag) antes de qualquer `enforce = true`.
-5. Próximo passo natural: migrar um sistema por vez para `reg:wrap` + `attach`, começando pelos relays ACS e depois portas/segurar/prisão, com o modo sombra ligado.
+1. Nada foi validado com jogadores reais: os limites de sombra (distância, tabelas, arity) precisam de playtest.
+2. `Heist_HackSubmit` está em enforcement, mas o contexto de estado do assalto ainda não é passado ao registry (`deps.heist`); a checagem de estado continua no handler.
+3. `LoadingFinished` segue fora até consolidar os dois handlers.
+4. `Damage` continua sem autoridade de tiro completa; o schema não substitui o `ACCombatGuard`.
+5. O `ACRuntime.ENFORCED` é a fonte única do que está bloqueando; mudanças ali são auditáveis no diff.

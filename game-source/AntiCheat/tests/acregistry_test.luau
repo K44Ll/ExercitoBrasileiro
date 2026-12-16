@@ -208,16 +208,17 @@ H:test("REG-17 erro do guard nao interrompe os outros", function()
 end)
 
 H:test("REG-18 ACRuntime publica, resolve e faz bind", function()
-	local ACRuntime = Sandbox.load("src/ACRuntime.lua", {})
+	local ACRuntime = Sandbox.load("src/ACRuntime.lua", { typeof = Sandbox.typeofWithMocks })
 	local calls = {}
+	-- Registration usa API DOT (sem self), como o ACRemoteGuard devolve.
 	local registration = {
-		wrap = function(_self, handler)
+		wrap = function(handler)
 			calls.wrap = handler
 		end,
 		attach = function()
 			calls.attach = true
 		end,
-		setEnforce = function(_self, enabled)
+		setEnforce = function(enabled)
 			calls.enforce = enabled
 		end,
 	}
@@ -228,6 +229,10 @@ H:test("REG-18 ACRuntime publica, resolve e faz bind", function()
 
 	local connected = nil
 	local remote = {
+		__mockInstance = true,
+		IsA = function(_self, className)
+			return className == "RemoteEvent"
+		end,
 		OnServerEvent = {
 			Connect = function(_self, handler)
 				connected = handler
@@ -240,6 +245,58 @@ H:test("REG-18 ACRuntime publica, resolve e faz bind", function()
 	Harness.equal(calls.attach, true)
 	Harness.equal(calls.enforce, true)
 	Harness.equal(connected, nil, "o guard e o dono da conexao")
+end)
+
+H:test("REG-19 ACRuntime reconecta o handler se o wrap falhar", function()
+	local ACRuntime = Sandbox.load("src/ACRuntime.lua", { typeof = Sandbox.typeofWithMocks })
+	ACRuntime.publish({}, {
+		["acs.damage"] = {
+			wrap = function()
+				error("boom")
+			end,
+			attach = function() end,
+			setEnforce = function() end,
+		},
+	})
+	local connected = nil
+	local remote = {
+		__mockInstance = true,
+		IsA = function(_self, className)
+			return className == "RemoteEvent"
+		end,
+		OnServerEvent = {
+			Connect = function(_self, handler)
+				connected = handler
+			end,
+		},
+	}
+	local handler = function() end
+	ACRuntime.bindEvent("acs.damage", remote, handler)
+	Harness.equal(connected, handler, "fallback deve reconectar o handler original")
+	Harness.equal(#ACRuntime.getFailures(), 1)
+	Harness.contains(ACRuntime.getFailures()[1].reason, "boom")
+end)
+
+H:test("REG-20 ACRuntime faz fallback de RemoteFunction", function()
+	local ACRuntime = Sandbox.load("src/ACRuntime.lua", { typeof = Sandbox.typeofWithMocks })
+	ACRuntime.publish({}, {
+		["acs.damage"] = {
+			wrap = function()
+				error("boom")
+			end,
+			attach = function() end,
+			setEnforce = function() end,
+		},
+	})
+	local remote = {
+		__mockInstance = true,
+		IsA = function(_self, className)
+			return className == "RemoteFunction"
+		end,
+	}
+	local handler = function() end
+	ACRuntime.bindFunction("acs.damage", remote, handler)
+	Harness.equal(remote.OnServerInvoke, handler)
 end)
 
 H:finish()

@@ -252,7 +252,7 @@ local Definitions: { Definition } = {
 		rate = { burst = 2, perSecond = 0.5 },
 		build = function(deps, _ctx)
 			return {
-				args = { V.boolean() }, -- transição: o cliente legítimo ainda manda booleano
+				args = { V.string(32) }, -- resposta do anagrama; o servidor decide o sucesso
 				context = function(player, _args)
 					local heist = deps.heist
 					if heist and heist.isRobber and not heist.isRobber(player) then

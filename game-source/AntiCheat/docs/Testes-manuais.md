@@ -173,7 +173,7 @@ local reg = guard:register("teste.schema", {
         return true
     end,
 })
-local safe = reg:wrap(function(_player, n, s)
+local safe = reg.wrap(function(_player, n, s)
     table.insert(recebidos, { n = n, s = s })
     return "ok"
 end)
@@ -240,8 +240,8 @@ Em playtest, criar um `RemoteEvent` temporário em `ReplicatedStorage` e registr
 
 | Passo | Saída esperada |
 |---|---|
-| `reg:attach()` com `kind = "Event"` | retorna `RBXScriptConnection` |
-| `reg:attach()` de novo | erro `remote ja conectado` |
+| `reg.attach()` com `kind = "Event"` | retorna `RBXScriptConnection` |
+| `reg.attach()` de novo | erro `remote ja conectado` |
 | Cliente dispara `remote:FireServer(5, "abcd")` | handler executa |
 | Cliente dispara `remote:FireServer(0/0, "abcd")` em sombra | handler executa; 1 evento N1 |
 | `guard:setEnforce(...) = true` e cliente dispara `remote:FireServer("x")` | handler **não** executa |
@@ -251,7 +251,7 @@ Em playtest, criar um `RemoteEvent` temporário em `ReplicatedStorage` e registr
 
 | Passo | Saída esperada |
 |---|---|
-| `reg:attach()` com `kind = "Function"` | `remote.OnServerInvoke` passa a ser o wrapper; retorno `nil` |
+| `reg.attach()` com `kind = "Function"` | `remote.OnServerInvoke` passa a ser o wrapper; retorno `nil` |
 | Cliente `remote:InvokeServer(5, "abcd")` | retorna o valor do handler |
 | Cliente `remote:InvokeServer(0/0, "abcd")` em enforce | retorna `nil`; handler não executa |
 | `guard:setEnabled(false)` | volta a chamar o handler original |

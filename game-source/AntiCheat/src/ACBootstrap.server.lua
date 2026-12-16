@@ -197,7 +197,7 @@ if guard and ACRemoteRegistry then
 		if ACRuntime then
 			ACRuntime.publish(guard, report.registrations)
 		end
-		log(("remote registry: %d registrados, %d ignorados (attach pendente por sistema)"):format(
+		log(("remote registry: %d registrados, %d ignorados (binds por sistema)"):format(
 			#(report.registered or {}),
 			report.skippedCount or 0
 		))
