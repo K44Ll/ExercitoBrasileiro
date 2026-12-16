@@ -1,141 +1,186 @@
-# Testes Manuais - AntiCheat (Fase 2, staging)
+# Testes manuais - ACMovement / ACGrants
 
-Roteiro de verificação dos módulos puros em `game-source/AntiCheat/src/`. Cada cenário tem
-entrada e saída esperada. Enquanto não houver runtime Luau na máquina de desenvolvimento,
-a execução é manual (Lune, Roblox Studio `execute_luau` em place de teste, ou runner de CI).
+Roteiro para verificar a autoridade de movimento em um servidor de teste no Studio.
 
-Convenções:
-- `≈` = valor aproximado, tolerância indicada no cenário.
-- Todos os horários (`now`) são passados explicitamente para tornar os cenários determinísticos.
-- Nenhum módulo acessa serviço do Roblox: os testes podem rodar em Luau puro.
+> **Nada foi executado nesta rodada.** Não houve playtest nem edição no Studio. Este documento descreve como testar quando o coordenador autorizar a instalação.
+>
+> **Modo de teste:** `Workspace` em Studio Edit/Play normal (não Server Authority), 1-2 jogadores locais. Use o skill `rbx-network-simulator` para lag e o modo "2 Players" do Studio para cliente + servidor.
+>
+> **Advertência:** o harness de teste abaixo é descartável. Ele cria um remote que pode alterar estado do servidor - **nunca enviar para produção**, restringir a um atributo de testador e apagar ao final.
 
----
+## 1. Instalação no servidor de teste
 
-## 1. ACConfig
+1. Copiar `src/ACGrants.lua` e `src/ACMovement.lua` como `ModuleScript` para `ServerScriptService.AntiCheat` (ou uma pasta de teste).
+2. Criar um `Script` de bootstrap:
 
-| ID | Cenário | Entrada | Saída esperada |
-|----|---------|---------|----------------|
-| CFG-01 | Config padrão é válida | `ACConfig.Validate()` | `true`, lista de erros vazia |
-| CFG-02 | Modo sombra é o padrão | `ACConfig.enforce` | `false` |
-| CFG-03 | Regra conhecida | `ACConfig.GetRule("COMBAT_DMG_NO_LOS")` | tabela com `category = "Combat"`, `weight > 0`, `advisory == false` |
-| CFG-04 | Regra desconhecida | `ACConfig.GetRule("NAO_EXISTE")` | `nil` |
-| CFG-05 | Regra advisory | `ACConfig.GetRule("CLIENT_EXECUTOR").advisory` | `true` |
-| CFG-06 | Override não muta a base | `local c = ACConfig.WithOverrides({ enforce = true, scoring = { saturation = 50 } })` e depois `ACConfig.enforce` | `c.enforce == true`, `c.scoring.saturation == 50`, `ACConfig.enforce == false`, `ACConfig.scoring.saturation == 100` |
-| CFG-07 | Override profundo preserva irmãos | `ACConfig.WithOverrides({ scoring = { saturation = 50 } }).scoring.decayHalfLifeSeconds` | igual ao valor original (`60`) |
-| CFG-08 | Config inválida é detectada | `ACConfig.WithOverrides({ tiers = {} }):Validate()` | `false` e erro mencionando `tiers` |
-| CFG-09 | Imutabilidade | `ACConfig.scoring.saturation = 1` | erro de tabela congelada (`attempt to modify a frozen table`) |
-| CFG-10 | Evidência limitada a 2 KB | `ACConfig.evidence.maxBytes` | `2048` |
-| CFG-11 | Retenção definida | `ACConfig.retention.evidenceDays` | `30` |
-| CFG-12 | Tier base começa em zero | `ACConfig.tiers[1].min` | `0` |
+```luau
+-- ServerScriptService/AntiCheatTestBootstrap (Script de teste)
+local Players = game:GetService("Players")
+local ACMovement = require(script.Parent.AntiCheat:WaitForChild("ACMovement"))
 
----
+ACMovement.configure({
+	mode = "enforce",       -- trocar para "shadow" nos testes 15
+	autoRespawnOnNaN = true,
+})
 
-## 2. ACEvidence
+for _, player in Players:GetPlayers() do
+	ACMovement.start(player, player.Character)
+end
+Players.PlayerAdded:Connect(function(player)
+	ACMovement.start(player, player.Character)
+end)
+```
 
-| ID | Cenário | Entrada | Saída esperada |
-|----|---------|---------|----------------|
-| EVD-01 | Evento válido mínimo | `New({ userId = 1, category = "Combat", source = "ACS_Server.Damage", ruleId = "COMBAT_DMG_NO_LOS", severity = "high" })` | tabela congelada com `schemaVersion = 1`, `confidence = 1`, `data = {}`, `hash` de 8 hex, `ruleVersion` preenchido |
-| EVD-02 | Campos obrigatórios | `New({ category = "Combat" })` | erro `[ACEvidence] campo invalido: userId` |
-| EVD-03 | Categoria desconhecida | `category = "Banana"` | erro `[ACEvidence] campo invalido: category` |
-| EVD-04 | UserId não inteiro | `userId = 1.5` | erro `[ACEvidence] campo invalido: userId` |
-| EVD-05 | Confiança fora da faixa | `confidence = 1.5` | erro `[ACEvidence] campo invalido: confidence` |
-| EVD-06 | Confiança NaN | `confidence = 0/0` | erro `[ACEvidence] campo invalido: confidence` |
-| EVD-07 | `TryNew` não lança | `TryNew({})` | `nil, "[ACEvidence] campo invalido: userId"` |
-| EVD-08 | Hash determinístico | `New(specA)` duas vezes | `hash` igual nas duas |
-| EVD-09 | Ordem de chaves não altera hash | `data = { a = 1, b = 2 }` vs `data = { b = 2, a = 1 }` | mesmo `hash` |
-| EVD-10 | Conteúdo diferente muda hash | `data = { a = 1 }` vs `data = { a = 2 }` | `hash` diferente |
-| EVD-11 | Chave sensível é redigida | `data = { webhook = "https://x", ok = 1 }` | `data.webhook == "<redigido>"`, `data.ok == 1`, `redacted == true` |
-| EVD-12 | Chave sensível por composição | `data = { DiscordWebhookUrl = "https://x" }` | valor `"<redigido>"` |
-| EVD-13 | Token exato | `data = { token = "abc" }` | `"<redigido>"` |
-| EVD-14 | NaN em dado | `data = { n = 0/0 }` | `data.n == "<numero-invalido>"` |
-| EVD-15 | Infinito em dado | `data = { n = math.huge }` | `"<numero-invalido>"` |
-| EVD-16 | Função em dado | `data = { f = print }` | `"<function>"` |
-| EVD-17 | Limite de profundidade | tabela aninhada 10 níveis | no nível 5 em diante `"<profundidade>"`; sem erro |
-| EVD-18 | Limite de chaves | tabela com 100 chaves | no máximo 32 chaves + marcador `"<truncado>"`; total ≤ 2048 bytes |
-| EVD-19 | Limite de string | string de 10 000 caracteres | valor truncado (≤ 259 caracteres com `...`) |
-| EVD-20 | Limite total de 2 KB | 100 chaves × strings de 500 caracteres | `SizeOf(event.data) <= 2048`; `SizeOf(event) <= 2048 + margem dos campos fixos`; `IsValid(event) == true` |
-| EVD-21 | Tabela vazia | `data = {}` | `"{}"` serializado; `SizeOf == 2` |
-| EVD-22 | Array preservado | `data = { "a", "b" }` | serialização `["a","b"]` |
-| EVD-23 | UTF-8 inválido | `data = { s = string.char(255) }` | `"<utf8-invalido>"` |
-| EVD-24 | Controle removido | `data = { s = "a\0b" }` | sem byte nulo (`"a?b"`) |
-| EVD-25 | `IsValid` em lixo | `IsValid(nil)`, `IsValid(42)`, `IsValid({})` | `false` (sem erro) |
-| EVD-26 | `IsValid` detecta adulteração | clone raso do evento válido com `ruleId = "OUTRA"` | `false` (hash recomputado difere) |
-| EVD-27 | Imutabilidade | `event.ruleId = "x"` | erro de tabela congelada |
-| EVD-28 | `data` também é congelado | `event.data.a = 1` | erro de tabela congelada |
-| EVD-29 | Chave numérica | `data = { [1] = "x" }` | serializa igual a array `["x"]` |
-| EVD-30 | Sem dependência de Roblox | rodar em Lune puro | carrega e executa sem `game`/`Instance` |
+3. Opcional (testes de admin): `ACGrants.setTrusted(adminPlayer, true)` (pode ser feito pelo harness abaixo).
 
----
+## 2. Como observar o resultado
 
-## 3. ACEventBus
+No servidor (console/Output):
 
-| ID | Cenário | Entrada | Saída esperada |
-|----|---------|---------|----------------|
-| BUS-01 | Assinatura e disparo por categoria | `Subscribe("Combat", h)`; `Publish({ category = "Combat", n = 1 })` | `h` recebeu o evento uma vez |
-| BUS-02 | Isolamento entre categorias | `Subscribe("Combat", h1)`, `Subscribe("Economy", h2)`; publish `Combat` | só `h1` chamado |
-| BUS-03 | Múltiplos handlers | 3 assinaturas em `Combat`; 1 publish | 3 chamadas, na ordem de inscrição |
-| BUS-04 | Wildcard | `SubscribeAll(h)`; publish `Combat` e `Economy` | 2 chamadas |
-| BUS-05 | Erro em handler não derruba o barramento | handler `error("boom")` + handler sadio | sadio executa; `boom` vira `warn`, sem erro propagado |
-| BUS-06 | Handler que yield é contrariado em modo estrito | `New({ strictYields = true })`; handler com `task.wait(1)` (ou `coroutine.yield`) | handler não completa; `warn` de yield; próximo handler executa |
-| BUS-07 | Modo normal não cria corrotina | `New()`; handler que lê `coroutine.running()` | igual ao thread do teste (sem corrotina extra) |
-| BUS-08 | Desconectar durante o disparo | handler A desconecta B; A e B inscritos | A executa; B **não** executa (snapshot + flag `connected`) |
-| BUS-09 | Inscrever durante o disparo | handler A inscreve C; publish | C só executa no próximo publish |
-| BUS-10 | Evento inválido | `Publish(nil)`, `Publish({})`, `Publish({ category = 1 })` | retorna `false`; nenhum handler chamado |
-| BUS-11 | Categoria vazia | `Publish({ category = "" })` | `false` |
-| BUS-12 | Categoria longa | string de 100 caracteres | `false` |
-| BUS-13 | Conexão idempotente | `conn:Disconnect(); conn:Disconnect()` | sem erro; handler não mais chamado |
-| BUS-14 | Contagem | 2 em `Combat`, 1 wildcard | `HandlerCount("Combat") == 2`, `HandlerCount("X") == 0`, `HandlerCount() == 3` |
-| BUS-15 | `Clear` | `bus:Clear(); Publish(...)` | nenhum handler chamado |
-| BUS-16 | Sem yield no `Publish` normal | handler `function() return 1 end` | `Publish` retorna `true` imediatamente |
-| BUS-17 | Sem dependência de Roblox | rodar em Lune puro | carrega e executa sem `game` |
+- `MOV_SPEED`, `MOV_FLY_SUSPECT`, `MOV_NOCLIP`, `MOV_TELEPORT`, `MOV_IMPULSE`, `MOV_INTEGRITY`, `MOV_BOND`, `MOV_PRISON_ESCAPE`.
+- Cada linha traz `medido`, `limite`, `estado`, `ping` e `score`.
 
----
+Via harness (servidor):
 
-## 4. ACDecisionEngine
+```lua
+local ACMovement = require(game.ServerScriptService.AntiCheat:WaitForChild("ACMovement"))
+print(ACMovement.getDebugSnapshot(player))
+-- { active=true, state="Normal", score=0, watch=false, ping=0.08,
+--   cap=24, allowed=28.2, mitigations=0, restricted=false,
+--   violations={}, evidenceCount=1 }
+for _, event in ACMovement.getEvidence(player) do
+	print(event.ruleId, event.level, event.evidence.measured, event.evidence.allowed)
+end
+```
 
-Config de teste: `ACConfig` padrão. `now` explícito. Pesos citados conforme `ACConfig.rules`.
+## 3. Harness descartável (pseudocódigo)
 
-| ID | Cenário | Entrada | Saída esperada |
-|----|---------|---------|----------------|
-| DEC-01 | Estado inicial | `Decide(1, 0)` | `score == 0`, `tier == 0`, `referral == nil`, `contributions == {}` |
-| DEC-02 | Um evento de combate | `Observe({ userId = 1, ruleId = "COMBAT_DMG_NO_LOS" }, 0)` | `score` entre 28 e 32 (saturação suave de 35), `tier == 1` |
-| DEC-03 | Repetição no combo | 2× `COMBAT_DMG_NO_LOS` em `now = 0, 1` | `score` entre 50 e 56; 2ª contribuição tem `hits == 2` e combo `1.15` aplicado |
-| DEC-04 | Decaimento | 1 evento em `0`; `Decide(1, 60)` | `score` ≈ metade do DEC-02 (±2), sem remover a entrada ainda |
-| DEC-05 | Decaimento longo | 1 evento em `0`; `Decide(1, 600)` | `score == 0` (entrada purgada/expirada) |
-| DEC-06 | Saturação | 10 regras distintas, `now` 0..9 | `score` entre 90 e 100, nunca > 100 |
-| DEC-07 | Combo entre regras | 3 regras distintas em `now` 0..2 | multiplicador de combo entre regras aplicado (`1.2`), `score` maior que sem combo |
-| DEC-08 | Regra desconhecida é ignorada | `Observe({ userId = 1, ruleId = "NAO_EXISTE" }, 0)` | `score == 0`; estado inalterado |
-| DEC-09 | Evento inválido é ignorado | `Observe({ userId = "x", ruleId = 1 }, 0)` | `score == 0`; sem erro |
-| DEC-10 | Confiança escala peso | `Observe(..., confidence = 0.5)` | contribuição = metade do DEC-02 (±1) |
-| DEC-11 | Confiança é clampada | `confidence = 5` | igual a `confidence = 1` |
-| DEC-12 | Advisory sozinho não encaminha | `CLIENT_EXECUTOR` + `CLIENT_GUI` em 0..1 | `advisoryOnly == true`, `referral == nil`, mesmo que o tier seja ≥ 2 |
-| DEC-03b | Advisory + invariante | `CLIENT_EXECUTOR` + `COMBAT_MODTABLE_OVER` | `advisoryOnly == false`; encaminhamento conforme tier |
-| DEC-13 | Reset | após eventos, `Reset(1)`; `Decide(1, 0)` | `score == 0` |
-| DEC-14 | Isolamento por jogador | eventos em userId 1; `Decide(2, 0)` | `score == 0` |
-| DEC-15 | `Decide` não muta | `Decide(1, 0)` duas vezes seguidas | mesmo resultado nas duas |
-| DEC-16 | Config sem seções | `New({})` | erro `[ACDecisionEngine] config invalida: rules` |
-| DEC-17 | Tiers fora de ordem | config com tiers invertidos | `New` ordena internamente e o tier é o correto |
-| DEC-18 | Teto por regra | 100 eventos da mesma regra | contribuição da regra ≤ `maxScore` (100); score total ≤ 100 |
-| DEC-19 | Sem punição | qualquer decisão | decisão **não** contém campo `action`, `kick` ou `ban`; só `tier`, `verdict`, `referral` |
-| DEC-20 | Relógio injetado | `New(ACConfig, function() return 42 end)`; `Observe(event)` | `now = 42` usado no decaimento |
+```luau
+-- TESTE APENAS - NÃO ENVIAR PARA PRODUÇÃO
+-- ServerScriptService/ACTestHarness (Script)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local ACMovement = require(script.Parent.AntiCheat:WaitForChild("ACMovement"))
+local ACGrants = require(script.Parent.AntiCheat:WaitForChild("ACGrants"))
 
----
+local remote = Instance.new("RemoteEvent")
+remote.Name = "ACTest"
+remote.Parent = ReplicatedStorage
 
-## 5. Integração entre módulos (fumaça)
+remote.OnServerEvent:Connect(function(player, action: string, value: any)
+	if not player:GetAttribute("TestAdmin") then
+		return
+	end
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not root or not humanoid then
+		return
+	end
 
-| ID | Cenário | Entrada | Saída esperada |
-|----|---------|---------|----------------|
-| INT-01 | Evidência → bus → decisão | `local e = ACEvidence.New(spec)`; `bus:Subscribe(e.category, function(ev) engine:Observe(ev, 0) end)`; `bus:Publish(e)` | decisão com `score > 0` |
-| INT-02 | Advisory não encaminha | evidência `CLIENT_EXECUTOR` publicada | `advisoryOnly == true`, `referral == nil` |
-| INT-03 | Evento malformado no bus | `bus:Publish({})` | `false`; decisão permanece `0` |
-| INT-04 | Bundle de campos | `ACEvidence.IsValid(ACEvidence.New(spec))` | `true` |
+	if action == "speed" then
+		humanoid.WalkSpeed = tonumber(value) or 24
+	elseif action == "teleport" then
+		root.CFrame += Vector3.new(tonumber(value) or 100, 0, 0)
+	elseif action == "fly" then
+		for index = 1, 20 do
+			root.CFrame += Vector3.new(0, 5, 0)
+			task.wait(0.1)
+		end
+	elseif action == "impulse" then
+		root.AssemblyLinearVelocity = Vector3.new(800, 200, 0)
+	elseif action == "nan" then
+		root.CFrame = CFrame.new(Vector3.new(0 / 0, 0, 0))
+	elseif action == "grant" then
+		ACGrants.fastTravel(player, root.Position + Vector3.new(0, 4, 0))
+	elseif action == "state" then
+		ACGrants.setState(player, tostring(value))
+	elseif action == "clear" then
+		ACGrants.clearState(player, tostring(value))
+	elseif action == "snapshot" then
+		print(ACMovement.getDebugSnapshot(player))
+	end
+end)
+```
 
----
+Cliente de teste (LocalScript descartável): dispara `remote:FireServer("speed", 60)` etc. O atributo `TestAdmin` deve ser setado no servidor para o testador (nunca aceitar do cliente).
 
-## Como executar
+## 4. Cenários
 
-1. Com Lune instalado: `lune run <arquivo-de-teste>` carregando os módulos de `src/` por caminho.
-2. No Roblox Studio (place de teste, **não** o jogo): colar cada módulo em um ModuleScript e rodar os cenários pelo command bar / `execute_luau` puro.
-3. Em CI: Luau CLI + runner (a definir em `roblox-tooling`).
+Legenda: **EV** = evento esperado; **SC** = pontuação aproximada depois do cenário; **MIT** = mitigação esperada com `mode = "enforce"`.
 
-Estado atual: **não executado** - não há runtime Luau instalado na máquina desta rodada. Nenhum resultado é declarado como aprovado até a execução real.
+| # | Cenário | Preparação | Entrada | Saída esperada |
+|---|---|---|---|---|
+| 1 | Andar normal | personagem padrão | andar por 10 s | nenhum EV; SC 0; `cap=24`, `allowed≈28` |
+| 2 | Correr | `WalkSpeed = 24` | correr por 10 s | nenhum EV |
+| 3 | Agachado | `ACGrants.setState(player, "Agachado")` | andar a 6 por 5 s | nenhum EV; `cap=6` |
+| 4 | Agachado com speed | idem | `WalkSpeed = 12` por 5 s | EV `MOV_SPEED` (limite ~9,3); SC sobe |
+| 5 | Deitado | `setState("Deitado")` | `WalkSpeed = 12` por 3 s | EV `MOV_SPEED`; `cap=3` |
+| 6 | Ferido | atributo `ACS_Client.Injured = true` | `WalkSpeed = 12` por 3 s | EV `MOV_SPEED`; `cap=8` |
+| 7 | Speed leve | harness `speed 30` | 5 s andando | 1º EV após ~1 s; SC ~3 → `watch=true`; sem MIT imediata |
+| 8 | Speed forte | harness `speed 100` | 3 s | EV `MOV_SPEED` N3; SC ≥ 10; **rubber-band** (máx. 1/2 s) + restrição por 10 s |
+| 9 | Fly | harness `fly` | subir 20 × 5 studs | EV `MOV_FLY_SUSPECT` N2; SC ≥ 6 |
+| 10 | Hover | platforma invisível/CFrame parado no ar por 3 s | parado | EV `MOV_FLY_SUSPECT` (Hover) se não houver chão em 12 studs |
+| 11 | Noclip | parede de teste | atravessar com `root.CFrame` para o outro lado | EV `MOV_NOCLIP`; 2 hits → SC 6 → rubber-band |
+| 12 | Teleporte legítimo | integrar `ViagemRapidaServer` | tocar no ponto e viajar | **nenhum** `MOV_TELEPORT`; grant consumido |
+| 13 | Teleporte com grant errado | `ACGrants.grant(player, "Teste", 2, {destination = Vector3.new(0,0,0)})` | teleportar 500 studs para longe | EV `MOV_TELEPORT` (destino não confere) |
+| 14 | Teleporte hack | harness `teleport 500` | 1 vez | EV `MOV_TELEPORT` N2; SC 4 |
+| 15 | Teleporte repetido | harness `teleport 500` | 3 vezes em 60 s | SC 12; nível N3 |
+| 16 | Admin `to/goto` | `ACGrants.setTrusted(admin,true)` + integrar AdminService | `:to alvo` | nenhum `MOV_TELEPORT`; grant com destino |
+| 17 | Prisão (após corrigir celas) | prender um jogador | oficial confirma | estado `Preso`; nenhum `MOV_TELEPORT`; `cap=12` |
+| 18 | Fuga de prisão | preso | sair 30 studs da cela | EV `MOV_PRISON_ESCAPE`; SC 8 |
+| 19 | Libertação | preso | countdown chega a 0 | grant `PrisaoLiberado`; estado limpo |
+| 20 | Carregado | tool Segurar em outro jogador | portador anda 50 studs | alvo: **nenhum** EV de speed/fly/noclip; `Bond` só se distância > 10 |
+| 21 | Soltar carregado | idem | soltar | estado limpo; alvo volta ao normal |
+| 22 | Arrastado | setar `Collapsed = true` no alvo (harness) | usar `Evt.Drag` | estado `Arrastado`; nenhum EV de speed no alvo |
+| 23 | Assento | sentar em um `Seat` | sentar/levantar | nenhum EV; grant de 2 s ao levantar |
+| 24 | Impulso | harness `impulse` | velocidade 800 | EV `MOV_IMPULSE` N1 (0 pontos); **nenhum** `MOV_SPEED`/`MOV_TELEPORT`; rebase 1 s |
+| 25 | NaN | harness `nan` | posição inválida | EV `MOV_INTEGRITY` N3; `LoadCharacter` se `autoRespawnOnNaN` |
+| 26 | Lag 300 ms | network simulator | andar/correr | nenhum EV de speed |
+| 27 | Lag 600 ms | network simulator | speed 40 | EV registrado, **sem MIT** (log-only > 400 ms) |
+| 28 | Pausa do servidor | pausar 2 s e voltar | andar | rebase por `dt > 1`; nenhum EV de teleporte |
+| 29 | Shadow mode | `ACMovement.configure({mode = "shadow"})` | speed 100 | EV registrados; **nenhuma** MIT |
+| 30 | Admin trusted | `setTrusted(admin, true)` | speed 100 | EV registrados; **nenhuma** MIT |
+
+## 5. Evidência esperada (exemplo)
+
+Evento de speed gerado pelo teste 8:
+
+```lua
+{
+	ruleId = "MOV_SPEED",
+	level = "N3",
+	trust = 0.9,
+	summary = "Speed medido 101.4 limite 28.6",
+	evidence = {
+		measured = 101.4, allowed = 28.6, ratio = 3.54,
+		state = "Normal", ping = 0.08,
+		humanoidState = "Running", floor = "Plastic",
+		walkSpeed = 100, jumpPower = 50,
+		position = "123.4,10.0,-50.2",
+	},
+	redacted = true, source = "ACMovement", configVersion = "acmovement-1",
+}
+```
+
+## 6. Checklist de aceitação
+
+- [ ] Nenhum cenário produz kick ou ban - o módulo não tem essa ação.
+- [ ] Rubber-band no máximo 1 vez a cada 2 s.
+- [ ] Restrição dura 10 s e depois o `WalkSpeed` volta a ser controlado pelo ACS.
+- [ ] Grant com destino errado **não** é consumido (teste 13).
+- [ ] Testes 1-3 e 12, 16-17, 20, 23, 26, 28: zero eventos.
+- [ ] `mode = "shadow"` nunca mitiga (teste 29).
+- [ ] Ping > 400 ms não mitiga (teste 27).
+- [ ] `getDebugSnapshot().cap` corresponde ao estado (12/6/3/8/24/12 preso).
+- [ ] Após `stop(player)`, nenhum evento novo aparece no Output.
+- [ ] Nenhuma evidência contém segredo, chat ou webhook.
+
+## 7. Limitações conhecidas
+
+1. Speed abaixo de 24 studs/s é indistinguível de corrida legítima (o servidor não recebe a intenção de corrida).
+2. Fly com subida lenta (< 15 studs em 1 s) não é detectado.
+3. ESP de parede não é detectável no servidor.
+4. Noclip por paredes muito finas pode escapar do raycast do centro do HRP.
+5. Em `AuthorityMode = Automatic`, a mitigação é correção (rubber-band), não prevenção: o cliente pode insistir. Server Authority é o destino.
+6. O harness de teste cria um remote perigoso: restringir por atributo setado no servidor e remover antes de publicar.

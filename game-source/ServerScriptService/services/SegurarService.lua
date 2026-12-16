@@ -24,7 +24,11 @@ local function getPlayerNamePat(plr)
 	return pat .. " " .. plr.Name
 end
 
+local lastWebhook = {}
 local function sendWebhook(grabber, targetChar)
+	-- [SEGURANCA] rate limit do webhook (evita spam e derrubada do Discord)
+	if os.clock() - (lastWebhook[grabber.UserId] or 0) < 5 then return end
+	lastWebhook[grabber.UserId] = os.clock()
 	local targetPlayer = Players:GetPlayerFromCharacter(targetChar)
 	
 	local data = {
@@ -133,24 +137,61 @@ local function grab(player, targetChar)
 	end)
 end
 
+local MAX_GRAB_DISTANCE = 12
+local MAX_HOLD_SECONDS = 30
+
+local function isAllowedToGrab(player)
+	if player.Team and player.Team.Name == "[C] Civil" then return false end
+	local ls = player:FindFirstChild("leaderstats")
+	local pat = ls and ls:FindFirstChild("Patente")
+	if pat and pat.Value == "[C]" then return false end
+	return true
+end
+
 SegurarEvent.OnServerEvent:Connect(function(player, action, targetEntity)
-	if action == "Toggle" then
-		if holding[player] then
-			release(player)
-		elseif targetEntity then
-			-- targetEntity could be a Player object or Character Model
-			local targetChar = nil
-			if typeof(targetEntity) == "Instance" and targetEntity:IsA("Player") then
-				targetChar = targetEntity.Character
-			elseif typeof(targetEntity) == "Instance" and targetEntity:IsA("Model") then
-				targetChar = targetEntity
-			end
-			
-			if targetChar and targetChar ~= player.Character and not heldBy[targetChar] then
-				grab(player, targetChar)
-			end
-		end
+	if action ~= "Toggle" then return end
+	if not player.Character then return end
+
+	-- [SEGURANCA] exige a Tool Segurar equipada
+	local tool = player.Character:FindFirstChild("Segurar")
+	if not tool or not tool:IsA("Tool") then return end
+
+	local myRoot = player.Character:FindFirstChild("HumanoidRootPart")
+	if not myRoot then return end
+
+	if holding[player] then
+		release(player)
+		return
 	end
+
+	if typeof(targetEntity) ~= "Instance" then return end
+
+	local targetChar = nil
+	if targetEntity:IsA("Player") then
+		if targetEntity.Parent ~= Players then return end
+		targetChar = targetEntity.Character
+	elseif targetEntity:IsA("Model") then
+		-- personagem de jogador deve ser enviado como Player
+		if Players:GetPlayerFromCharacter(targetEntity) then return end
+		targetChar = targetEntity
+	else
+		return
+	end
+
+	if not targetChar or targetChar == player.Character then return end
+	local targetHum = targetChar:FindFirstChildOfClass("Humanoid")
+	local targetRoot = targetChar:FindFirstChild("HumanoidRootPart")
+	if not targetHum or not targetRoot or targetHum.Health <= 0 then return end
+	if heldBy[targetChar] then return end
+	if (myRoot.Position - targetRoot.Position).Magnitude > MAX_GRAB_DISTANCE then return end
+	if not isAllowedToGrab(player) then return end
+
+	grab(player, targetChar)
+	task.delay(MAX_HOLD_SECONDS, function()
+		if holding[player] == targetChar then
+			release(player)
+		end
+	end)
 end)
 
 local function onCharacterRemoving(char)

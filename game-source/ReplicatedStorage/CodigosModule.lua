@@ -30,11 +30,7 @@ CodigosModule.Codigos = {
 		description = "Código militar especial! +$1.000"
 	},
 	
-	["DEVTEST"] = {
-		rewardType = 'money',
-		amount = 10^9,
-		description = "Teste de Dev"
-	},
+	-- ["DEVTEST"] removido na Rodada 2 (Seguranca): codigo de teste com 10^9 nao pode existir em producao.
 
 }
 

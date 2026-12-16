@@ -7,7 +7,7 @@ local Players          = game:GetService("Players")
 local RS               = game:GetService("ReplicatedStorage")
 local TweenService     = game:GetService("TweenService")
 local UIS              = game:GetService("UserInputService")
-local isMobile         = UIS.TouchEnabled or workspace.CurrentCamera.ViewportSize.X <= 900
+local isMobile         = UIS.TouchEnabled or (workspace.CurrentCamera ~= nil and workspace.CurrentCamera.ViewportSize.X <= 900)
 
 local plr    = Players.LocalPlayer
 local gui    = script.Parent -- ScreenGui
@@ -299,7 +299,7 @@ local function atualizaMoney(valor)
 	moneyLabel.Text = "$" .. fmt(valor)
 end
 atualizaMoney(dinheiro.Value)
-dinheiro.Changed:Connect(atualizaMoney)
+dinheiro:GetPropertyChangedSignal("Value"):Connect(atualizaMoney)
 
 -- Toggle popup
 btnPlus.MouseButton1Click:Connect(function()

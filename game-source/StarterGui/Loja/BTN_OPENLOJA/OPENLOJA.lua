@@ -90,7 +90,8 @@ local btn = script.Parent
 
 local players = game:GetService("Players")
 local plr = players.LocalPlayer
-local OnMobile = plr:WaitForChild("PlayerScripts"):WaitForChild("Data"):WaitForChild("OnMobile", 5)
+local dataFolder = plr:WaitForChild("PlayerScripts"):WaitForChild("Data", 10)
+local OnMobile = dataFolder and dataFolder:WaitForChild("OnMobile", 5)
 local isMobile = OnMobile and OnMobile.Value or false
 
 if _G.LojaIcon then

@@ -67,7 +67,7 @@ Instance.new("UICorner", amountInput)
 amountInput.FocusLost:Connect(function()
 	local text = amountInput.Text
 	local num = tonumber(text)
-	if not num or num < 0 then
+	if not num or num ~= num or num == math.huge or num <= 0 then
 		amountInput.Text = ""
 	else
 		amountInput.Text = tostring(math.floor(num))
@@ -120,7 +120,7 @@ sendBtn.MouseButton1Click:Connect(function()
 	local targetName = nameInput.Text
 	local amount = tonumber(amountInput.Text)
 	
-	if targetName == "" or not amount or amount <= 0 then
+	if targetName == "" or not amount or amount ~= amount or amount == math.huge or amount <= 0 then
 		StarterGui:SetCore("SendNotification", {Title="Erro", Text="Preencha todos os campos corretamente."})
 		return
 	end
@@ -132,6 +132,8 @@ sendBtn.MouseButton1Click:Connect(function()
 	Knit.OnStart():andThen(function()
 		local MoneyService = Knit.GetService("MoneyService")
 		MoneyService:SendPix(targetName, amount):andThen(function(sucesso, msg)
+			if type(sucesso) ~= "boolean" then sucesso = false end
+			if type(msg) ~= "string" then msg = "Resposta inválida do servidor." end
 			StarterGui:SetCore("SendNotification", {Title = sucesso and "Sucesso" or "Erro", Text = msg})
 			if sucesso then
 				mainFrame.Visible = false

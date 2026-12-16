@@ -267,7 +267,7 @@ function ACConfig.Validate(self: any?): (boolean, { string })
 	if type(tiers) ~= "table" or #tiers == 0 then
 		table.insert(errors, "tiers: lista nao vazia")
 	else
-		if tiers[1].min ~= 0 then
+		if type(tiers[1]) ~= "table" or tiers[1].min ~= 0 then
 			table.insert(errors, "tiers: primeiro min deve ser 0")
 		end
 		local last = -math.huge
@@ -275,6 +275,9 @@ function ACConfig.Validate(self: any?): (boolean, { string })
 			if type(tier) ~= "table" or type(tier.min) ~= "number" then
 				table.insert(errors, string.format("tiers[%d]: min numerico", index))
 			else
+				if tier.min ~= tier.min or math.abs(tier.min) == math.huge then
+					table.insert(errors, string.format("tiers[%d]: min finito", index))
+				end
 				if tier.min <= last then
 					table.insert(errors, "tiers: min deve ser estritamente crescente")
 				end

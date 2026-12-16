@@ -1,7 +1,6 @@
 -- KaliShopService (ServerScriptService)
 -- Processa compras de armas do NPC Kali
 
-local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 
 -- Preços das armas disponíveis na Kali (Excluindo golden AK-47)
@@ -67,16 +66,22 @@ compraEvent.OnServerEvent:Connect(function(player, weaponName)
 		return
 	end
 	
+	-- Só cobra se a entrega for possível (Backpack só existe com o personagem vivo)
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	if not backpack then
+		compraResult:FireClient(player, false, "Personagem não carregado. Tente novamente.")
+		return
+	end
+
+	local weaponClone = weaponTemplate:Clone()
+	local starterGear = player:FindFirstChild("StarterGear")
+	local sgClone = starterGear and weaponTemplate:Clone() or nil
+
 	-- Desconta dinheiro e entrega a arma
 	din.Value = din.Value - price
-	
-	local weaponClone = weaponTemplate:Clone()
-	weaponClone.Parent = player.Backpack
-	
-	-- Salva no StarterGear para renascer com ela (opcional, remova se quiser apenas por vida)
-	if player:FindFirstChild("StarterGear") then
-		local sgClone = weaponTemplate:Clone()
-		sgClone.Parent = player.StarterGear
+	weaponClone.Parent = backpack
+	if sgClone then
+		sgClone.Parent = starterGear
 	end
 	
 	compraResult:FireClient(player, true, "Arma " .. weaponName .. " comprada com sucesso!")
