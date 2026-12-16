@@ -24,7 +24,7 @@ Barramento interno do jogo: `BindableEvent`/`BindableFunction`, atributos (`Inst
 |---|---|---|---|---|---|
 | `ReplicatedStorage.ACS_Engine.Events.NVG` | BindableEvent | `ACS_Framework` (`Evt.NVG:Fire(NVG)`, `:Fire(false)`) | `ACS_EventHandler` (`Evt.NVG.Event:Connect`) | bool | Curioso: está dentro da pasta de eventos replicados do ACS, mas Bindable não cruza cliente/servidor; é um barramento local. |
 | `ReplicatedStorage.ACS_Engine.HUD.CombatLog.Refresh` | BindableEvent | `ACS_EventHandler` (`CL.Refresh:Fire(CombatLog)`) | `HUD.CombatLog.CLS` (LocalScript) | tabela de strings | Atualiza a HUD de combat log. |
-| `Workspace.Refeitório.Edvaldo.Animate.PlayEmote` | BindableFunction | Script do NPC/refeitório (**inferido**) | `Animate` do NPC | desconhecido | Cosmético; fora do caminho crítico. |
+| `Workspace.Refeitório.Edvaldo.Animate.PlayEmote` | BindableFunction | Nenhum chamador encontrado no código | `Workspace.Refeitório.Edvaldo.Animate` (`OnInvoke`) | emote | Cosmético; `OnInvoke` definido no `Animate` do NPC do refeitório, sem `Invoke` em nenhum script. |
 
 ### 2. BindableEvent criado em runtime
 | Caminho | Criado por | Emissor | Ouvinte | Payload | Observações |

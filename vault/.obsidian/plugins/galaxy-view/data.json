@@ -107,344 +107,344 @@
   ],
   "positionCache": {
     "Portas e Interações do Mundo.md": [
-      -4.5,
-      -9,
-      -197.1
+      -25.6,
+      -21.9,
+      -203.1
     ],
     "Templates/Brief de Análise.md": [
-      98.1,
-      35.9,
-      406.3
+      218.5,
+      91,
+      353.5
     ],
     "09 - Código/Catálogo de Arquivos.md": [
-      76.6,
-      -244.5,
-      -102.9
+      -46.9,
+      -235.5,
+      -105
+    ],
+    "08 - Segurança/Vulnerabilidades Potenciais.md": [
+      34.1,
+      -110.9,
+      197.1
+    ],
+    "08 - Segurança/Validações.md": [
+      142.1,
+      -102.7,
+      180.3
+    ],
+    "08 - Segurança/Autoridade do Servidor.md": [
+      18.7,
+      -135.9,
+      131.7
     ],
     "07 - Performance/Recomendações.md": [
-      118.2,
-      -56.1,
-      117.6
+      122.8,
+      22.8,
+      81.5
     ],
     "07 - Performance/Gargalos.md": [
-      136.6,
-      16.9,
-      106.8
+      141.4,
+      78.5,
+      34
     ],
     "07 - Performance/Análise Geral.md": [
-      169,
-      -67.2,
-      57.1
+      167.9,
+      -12.2,
+      27.3
     ],
     "06 - Interface/Fluxos de Interface.md": [
-      -192.8,
-      153.1,
-      11.8
+      -132.4,
+      210.3,
+      -3.7
     ],
     "06 - Interface/Menus.md": [
-      -158.7,
-      127.3,
-      -40.8
+      -131.8,
+      162.2,
+      -68.7
     ],
     "06 - Interface/HUD.md": [
-      -98.5,
-      122,
-      35
+      -73.2,
+      147.9,
+      -33.8
     ],
     "06 - Interface/Mobile.md": [
-      -103.7,
-      213.8,
-      62.9
+      -30.3,
+      244.7,
+      -8.3
     ],
     "06 - Interface/Configurações.md": [
-      -120.6,
-      221.9,
-      -13.2
+      -66.5,
+      250.6,
+      -66.6
     ],
     "06 - Interface/Loading.md": [
-      -227,
-      91.4,
-      -0.4
+      -185.6,
+      162.4,
+      7.6
     ],
     "05 - Dados e Persistência/Salvamento e Carregamento.md": [
-      -183.6,
-      -88.6,
-      144
+      -171.4,
+      18.9,
+      135.3
     ],
     "05 - Dados e Persistência/DataStores.md": [
-      -119.5,
-      -124.3,
+      -121.5,
+      -34.9,
+      153.8
+    ],
+    "04 - Comunicação/Protocolos.md": [
+      98.5,
+      -146.1,
+      217
+    ],
+    "04 - Comunicação/Eventos Internos.md": [
+      155.8,
+      -160,
+      101.1
+    ],
+    "04 - Comunicação/RemoteFunctions.md": [
+      128.2,
+      -201.1,
       147.7
     ],
+    "04 - Comunicação/RemoteEvents.md": [
+      65.8,
+      -208.6,
+      147.3
+    ],
+    "03 - Gameplay/Progressão.md": [
+      -266.1,
+      12,
+      -34.1
+    ],
+    "03 - Gameplay/Estados.md": [
+      -50.8,
+      4.9,
+      -296.7
+    ],
     "03 - Gameplay/Regras.md": [
-      -38.2,
-      47.5,
-      -226.5
+      -115.6,
+      -8.1,
+      -270.2
     ],
     "03 - Gameplay/Mecânicas/Combate.md": [
-      208.6,
-      88.5,
-      21.7
+      202.3,
+      67.7,
+      -71.5
     ],
     "02 - Sistemas/KillLog e Billboard.md": [
-      -72.3,
-      46.4,
-      104.7
+      -198.2,
+      82.5,
+      -61.3
     ],
     "02 - Sistemas/PIX.md": [
-      -130.4,
-      -25.4,
-      -169.4
+      -114.8,
+      -20.2,
+      -181
     ],
     "02 - Sistemas/Segurar.md": [
-      -121,
-      8.3,
-      13
+      -185.3,
+      -19.9,
+      -46.1
     ],
     "02 - Sistemas/Viagem Rápida.md": [
-      -91.4,
-      106,
-      -197.2
+      -73.1,
+      82.5,
+      -234.4
     ],
     "02 - Sistemas/Prisão.md": [
-      -149,
-      23.1,
-      117.9
+      -203.1,
+      68.2,
+      36.5
     ],
     "02 - Sistemas/Parkour e Obby.md": [
-      43.4,
-      54.3,
-      -251.4
+      24.6,
+      -9.4,
+      -270.9
     ],
     "02 - Sistemas/Torres.md": [
-      -20.8,
-      117.8,
-      -203.9
+      -20.6,
+      68.1,
+      -232.3
     ],
     "02 - Sistemas/Recrutamento.md": [
-      -170.3,
-      -130.8,
-      -86.6
+      -215.8,
+      -83.1,
+      -59.1
     ],
     "02 - Sistemas/Heist Joalheria.md": [
-      -135.9,
-      53.4,
-      -165.6
+      -113.5,
+      61.6,
+      -200.8
     ],
     "02 - Sistemas/Prancheta.md": [
-      -190.1,
-      -38.7,
-      -94.1
+      -198.6,
+      7.6,
+      -97.7
     ],
     "02 - Sistemas/Armário.md": [
-      -229.8,
-      -78.2,
-      -0.7
+      -217.4,
+      -8.5,
+      28.4
     ],
     "02 - Sistemas/Portas e Interações do Mundo.md": [
-      -61.7,
-      97.4,
-      -301.3
+      -60.6,
+      63.8,
+      -329.9
     ],
     "02 - Sistemas/Códigos e Recompensas.md": [
-      -127.9,
-      -15.1,
-      165.6
+      -93.7,
+      72.9,
+      138.7
     ],
     "02 - Sistemas/Loja e Gamepasses.md": [
-      -143.5,
-      89.8,
-      128.8
+      -74,
+      152.6,
+      88.4
     ],
     "02 - Sistemas/Administração.md": [
-      -34.4,
-      -48.5,
-      127
+      -44.3,
+      12.1,
+      90.8
     ],
     "02 - Sistemas/ACS - Armas e Modelos.md": [
-      140.3,
-      131.9,
-      -19
+      150.2,
+      112,
+      -110.9
     ],
     "02 - Sistemas/Som e Áudio.md": [
-      -21.3,
-      172.8,
-      46.7
+      26.3,
+      187.8,
+      -23.6
     ],
     "02 - Sistemas/Economia.md": [
-      -174.2,
-      -35.7,
-      66.8
+      -122.7,
+      44.6,
+      37.4
     ],
     "02 - Sistemas/ACS - HUD.md": [
-      108.4,
-      106.5,
-      23.5
+      110.5,
+      110.2,
+      -64.6
     ],
     "02 - Sistemas/Rádio.md": [
-      -154.3,
-      177.7,
-      85.7
+      -60.4,
+      238.4,
+      47.5
     ],
     "02 - Sistemas/Private Server.md": [
-      -211,
-      26.5,
-      61.6
+      -146.5,
+      108.7,
+      86.5
     ],
     "02 - Sistemas/ACS - Cliente.md": [
-      155.3,
-      22.2,
-      -46.7
+      103.5,
+      34.1,
+      -120.2
     ],
     "02 - Sistemas/ACS - Servidor.md": [
-      195.4,
-      83.1,
-      -65.8
+      185.8,
+      13.8,
+      -130.9
     ],
     "02 - Sistemas/ACS Framework.md": [
-      152,
-      5.9,
-      19.9
+      129.2,
+      3.1,
+      -45.2
     ],
     "01 - Arquitetura/Dependências.md": [
-      -20.1,
-      -269.3,
-      -40.8
+      -90.7,
+      -237.3,
+      12.5
     ],
     "01 - Arquitetura/Fluxo de Dados.md": [
-      -44.4,
-      -234.2,
-      15.3
+      -107.6,
+      -178.6,
+      39.4
     ],
     "01 - Arquitetura/Cliente e Servidor.md": [
-      76.8,
-      -217.2,
-      -0.1
+      15.7,
+      -211.8,
+      21.6
     ],
     "01 - Arquitetura/Inicialização.md": [
-      13.7,
-      -279.4,
-      -106.6
+      -99.9,
+      -258.2,
+      -58.8
     ],
     "01 - Arquitetura/Visão Geral.md": [
-      61,
-      -183.1,
-      -100
+      2.6,
+      -189.8,
+      -68.7
+    ],
+    "01 - Arquitetura/Diagramas/Comunicação Cliente-Servidor.md": [
+      111.3,
+      -110.2,
+      129.6
     ],
     "01 - Arquitetura/Diagramas/Arquitetura Geral.md": [
-      64.8,
-      -286,
-      -25.2
+      -18.9,
+      -278,
+      -21.4
     ],
     "01 - Arquitetura/Diagramas/Mundo.md": [
-      -37.8,
-      -17.7,
-      -256.6
+      -50,
+      -63.7,
+      -248.9
     ],
     "00 - Índice/Glossário.md": [
-      -21.5,
-      -209.9,
-      -115.4
+      -93.1,
+      -175.6,
+      -70.1
     ],
     "00 - Índice/Mapa do Projeto.md": [
-      -34.4,
-      -106.6,
-      -107.5
+      -87.5,
+      -82.2,
+      -97.9
     ],
     "00 - Índice/Home.md": [
-      -34.7,
-      -21.4,
-      -24.3
-    ],
-    "unresolved:Comunicação Cliente-Servidor": [
-      -52.3,
-      65.4,
-      -64
-    ],
-    "unresolved:Progressão": [
-      -158.7,
-      -56,
-      2.6
-    ],
-    "unresolved:Estados": [
-      -105.3,
-      30.1,
-      -248.3
-    ],
-    "unresolved:RemoteEvents": [
-      64.2,
-      -118.7,
-      -23.2
-    ],
-    "unresolved:RemoteFunctions": [
-      34.2,
-      -132,
-      8.7
-    ],
-    "unresolved:Eventos Internos": [
-      6.6,
-      -50.5,
-      -111.4
-    ],
-    "unresolved:Protocolos": [
-      54.5,
-      -42.1,
-      13.7
-    ],
-    "unresolved:Autoridade do Servidor": [
-      -43.6,
-      -134.4,
-      23.3
-    ],
-    "unresolved:Validações": [
-      34.1,
-      14.3,
-      -91
-    ],
-    "unresolved:Vulnerabilidades Potenciais": [
-      -5.7,
-      -149.4,
-      93.5
+      -28.4,
+      -16.9,
+      -21.7
     ],
     "unresolved:Bugs Identificados": [
-      12.7,
-      7.8,
-      86.2
+      30.6,
+      34.2,
+      61.5
     ],
     "unresolved:Sistemas Incompletos": [
-      15.9,
-      61.4,
-      -48.7
+      27.1,
+      -21.7,
+      -97.6
     ],
     "unresolved:Dívidas Técnicas": [
-      -67.2,
-      -90,
-      77.5
+      -68.4,
+      -67.4,
+      78.9
     ],
     "unresolved:Auditoria Completa": [
-      -85.2,
-      -84.9,
-      -76.7
+      17.4,
+      -83.1,
+      -73.9
     ],
     "unresolved:Cobertura da Análise": [
-      58.1,
-      -46,
-      -61.1
+      52.6,
+      -66.4,
+      -11.5
     ],
     "unresolved:Limitações da Investigação": [
-      18.5,
-      45.6,
-      23.9
+      13.6,
+      65.3,
+      -36.1
     ],
     "unresolved:Data Stores": [
-      -242.6,
-      127.9,
-      111.7
+      -126.1,
+      217.9,
+      121.9
     ],
     "unresolved:Segurança": [
-      -158.9,
-      -139.7,
-      49.9
+      -160.1,
+      -54.2,
+      88.4
     ]
   }
 }

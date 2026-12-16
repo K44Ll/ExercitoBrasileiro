@@ -28,7 +28,7 @@ status: analisado
 | `SVFlash` | Cliente `ACS_Framework` | Servidor `ACS_Server` → `FireAllClients` → `ACS_EventHandler` | Arma (Tool), Mode (bool) | **Nenhuma** | Liga/desliga luz de lanterna da arma do jogador para todos |
 | `HeadRot` | Sem emissor legítimo encontrado no código | Servidor `ACS_Server` → `FireAllClients` → `ACS_EventHandler` | CF (CFrame) | **Nenhuma** | Relay de CFrame; qualquer cliente pode disparar |
 | `Surrender` | Cliente `StatusUI.Main` (`Evt.Surrender:FireServer(nil/Target)`) | Servidor `ACS_Server` | Victim (Player/nil) | Verifica personagens e `ACS_Client` | Alterna atributo `Surrender` em `ACS_Client`; se `Victim`, limpa o atributo do outro jogador |
-| `Whizz`: | Cliente `ACS_Framework` | Servidor `ACS_Server` → `FireClient(Victim)` | Victim (qualquer Instance) | **Nenhuma** | Toca som de "whizz" no cliente da vítima |
+| `Whizz` | Cliente `ACS_Framework` | Servidor `ACS_Server` → `FireClient(Victim)` | Victim (qualquer Instance) | **Nenhuma** | Toca som de "whizz" no cliente da vítima |
 | `Suppression` | Cliente `ACS_Framework` | Servidor `ACS_Server` → `FireClient(Victim, Mode, Intensity, Time)` | Victim, Mode, Intensity, Time | **Nenhuma** | Efeito de supressão/ear-ring na vítima; `Time` arbitrário |
 | `Squad` | Cliente `StatusUI.Main` | Servidor `ACS_Server` | SquadName (string), SquadColor (enviado mas ignorado) | `type == string`, whitelist `Alpha/Bravo/Charlie/Delta/""`, rate limit 30 s | Define `SquadName`/`SquadColor` em `ACS_Client.FireTeam` |
 | `CombatLog` | Servidor `ACS_Server` (comando `/acslog`) | Cliente `ACS_EventHandler` | CombatLog (tabela de strings) | Servidor autoriza apenas criador/grupo dono ou Studio | Popula HUD de combat log |
