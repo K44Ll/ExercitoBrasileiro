@@ -40,7 +40,7 @@ Config.PlaceId = game.PlaceId
 
 -- ─── Webhook de Treinamento ──────────────────────────────────────────────────
 -- URL do webhook do Discord para anúncios de treinamento de patente.
-Config.TrainingWebhookUrl = "<segredo redigido no snapshot>"
+Config.TrainingWebhookUrl = "<segredo>"
 
 -- Quantos segundos até a mensagem do webhook ser deletada automaticamente
 Config.WebhookDeleteDelay = 60

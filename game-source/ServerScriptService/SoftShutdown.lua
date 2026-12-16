@@ -45,7 +45,13 @@ game:BindToClose(function()
     end
 
     -- Normal server shutting down
-    local jobId = TeleportService:ReserveServer(game.PlaceId)
+    local okReserve, jobId = pcall(function()
+        return TeleportService:ReserveServer(game.PlaceId)
+    end)
+    if not okReserve then
+        warn("Failed to reserve server for soft shutdown: " .. tostring(jobId))
+        return
+    end
     local players = Players:GetPlayers()
 
     for _, player in ipairs(players) do
@@ -60,8 +66,9 @@ game:BindToClose(function()
         warn("Failed to teleport players for soft shutdown: " .. tostring(err))
     end
 
-    -- Wait until all players leave
-    while #Players:GetPlayers() > 0 do
+    -- Wait until all players leave (BindToClose has a ~30 s budget; never block forever)
+    local waitUntil = os.clock() + 20
+    while #Players:GetPlayers() > 0 and os.clock() < waitUntil do
         task.wait(1)
     end
 end)

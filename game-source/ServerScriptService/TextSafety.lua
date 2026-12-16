@@ -34,7 +34,11 @@ function TextSafety.ValidateIdentifier(value, maxCharacters, allowedPattern)
 	end
 
 	local normalized = trim(value)
-	if normalized == "" or #normalized > maxCharacters then
+	local ok, length = pcall(utf8.len, normalized)
+	if not ok or not length then
+		return nil, "invalid_utf8"
+	end
+	if length == 0 or length > maxCharacters then
 		return nil, "invalid_length"
 	end
 	if allowedPattern and not normalized:match(allowedPattern) then

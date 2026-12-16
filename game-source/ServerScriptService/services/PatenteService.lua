@@ -108,7 +108,7 @@ function PatenteService:KnitStart()
 	end)
 
 	local function setupCharacter(plr, char)
-		-- Garante que os acessórios sejam removidos repetidamente se necessário
+		-- Se o jogador não for civil, garante que os acessórios sejam removidos repetidamente se necessário
 		-- (Roblox às vezes recarrega acessórios após o spawn)
 		if not isCivil(plr) then
 			task.spawn(function()

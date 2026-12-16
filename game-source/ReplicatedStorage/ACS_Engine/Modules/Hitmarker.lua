@@ -826,7 +826,7 @@ function Hitmarker.Explosion(Position, HitPart, Normal)
 	local S = Instance.new("Sound")
 	S.EmitterSize = 50
 	S.MaxDistance = 1500
-	S.SoundId = "rbxassetid://".. Explosion[math.random(1, 7)]
+	S.SoundId = "rbxassetid://".. Explosion[math.random(1, #Explosion)]
 	S.PlaybackSpeed = math.random(30,55)/40
 	S.Volume = 2
 	S.Parent = Hitmark

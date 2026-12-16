@@ -117,12 +117,6 @@ return function(char)
 			RAT.Attachment1 = TorsoA3
 			RAT.Enabled = true
 
-			local HA = Instance.new("BallSocketConstraint")
-			HA.Parent = head
-			HA.Attachment0 = HeadA
-			HA.Attachment1 = TorsoA4
-			HA.Enabled = true
-
 			local TLL = Instance.new("BallSocketConstraint")
 			TLL.Parent = torso
 			TLL.Attachment0 = TorsoA1

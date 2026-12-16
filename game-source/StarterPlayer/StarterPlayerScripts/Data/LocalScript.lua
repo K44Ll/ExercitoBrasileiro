@@ -1,27 +1,18 @@
 local uis = game:GetService("UserInputService")
 local OnMobile = Instance.new("BoolValue")
 
-if uis.KeyboardEnabled == false and uis.TouchEnabled == true then
-	OnMobile.Value = true
-elseif uis.KeyboardEnabled == true then
-	OnMobile.Value = false
+local function updateMobile()
+	local preferred = uis.PreferredInput
+	if preferred == Enum.PreferredInput.Touch then
+		OnMobile.Value = true
+	elseif preferred == Enum.PreferredInput.KeyboardAndMouse or preferred == Enum.PreferredInput.Gamepad then
+		OnMobile.Value = false
+	end
 end
+
+updateMobile()
 
 OnMobile.Name = "OnMobile"
 OnMobile.Parent = script.Parent
-script.Parent = OnMobile
 
-uis.LastInputTypeChanged:Connect(function(inputtype, chat)
-	if not chat then
-		if inputtype == Enum.UserInputType.Touch then
-			OnMobile.Value = true
-			--print(inputtype)
-		elseif inputtype == Enum.UserInputType.MouseButton2 then
-			OnMobile.Value = false
-			--print(inputtype)
-		elseif inputtype == Enum.UserInputType.Keyboard then
-			OnMobile.Value = false
-			--print(inputtype)
-		end
-	end
-end)
+uis:GetPropertyChangedSignal("PreferredInput"):Connect(updateMobile)

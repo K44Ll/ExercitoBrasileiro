@@ -5,17 +5,24 @@ local http = game:GetService("HttpService")
 local teams = game:GetService("Teams")
 
 local API_BASE = "http://node62.lunes.host:3233"
--- [REDIGIDO NA CÓPIA: segredo removido; valor original presente no Studio]
 local API_PASSWORD = "<segredo>"
+
+-- Nunca escrever a senha no Output, nem quando a mensagem de erro do HttpService traz a URL.
+local function redact(value)
+	local text = tostring(value)
+	local start = text:find(API_PASSWORD, 1, true)
+	while start do
+		text = text:sub(1, start - 1) .. "<segredo>" .. text:sub(start + #API_PASSWORD)
+		start = text:find(API_PASSWORD, 1, true)
+	end
+	return text
+end
 
 function puxapat(plr)
 
 	print("[DEBUG] Iniciando puxapat para:", plr.Name)
 
 	local url = API_BASE .. "/patente/" .. API_PASSWORD .. "/" .. plr.UserId
-
-	print("[DEBUG] URL montada:")
-	print(url)
 
 	local success, result = pcall(function()
 
@@ -58,7 +65,7 @@ function puxapat(plr)
 	else
 
 		warn("[ERRO] Falha ao puxar patente:")
-		warn(result)
+		warn(redact(result))
 
 		return "[C]"
 
@@ -126,7 +133,7 @@ function dadivisao(plr)
 		divisaoStr = result
 	else
 		warn("[ERRO] Falha ao puxar divisão:")
-		warn(result)
+		warn(redact(result))
 	end
 	
 	local mapDiv = {
@@ -163,7 +170,7 @@ local function buscarDadoPerfil(plr, rota)
 	end)
 
 	if not success then
-		warn("[PERFIL] Falha ao carregar " .. rota .. " de " .. plr.Name .. ": " .. tostring(result))
+		warn("[PERFIL] Falha ao carregar " .. rota .. " de " .. plr.Name .. ": " .. redact(result))
 		return "N/A"
 	end
 
@@ -224,7 +231,11 @@ function DaItem(plr)
 	end
 end
 
-Players.PlayerAdded:Connect(function(plr)
+local function onPlayerAdded(plr)
+
+	if plr:FindFirstChild("leaderstats") then
+		return
+	end
 
 	print("[TAG SYSTEM] Player entrou:", plr.Name)
 
@@ -273,10 +284,6 @@ Players.PlayerAdded:Connect(function(plr)
 
 		print("[DEBUG] Valor retornado:", patente)
 
-		Patente.Value = patente
-
-		print("[DEBUG] Patente aplicada ao player")
-
 		datime(plr, patente)
 
 		Div.Value = dadivisao(plr)
@@ -289,11 +296,28 @@ Players.PlayerAdded:Connect(function(plr)
 		print("[DEBUG] Subdivisão aplicada:", Subdivisao.Value)
 		print("[DEBUG] Curso aplicado:", Curso.Value)
 
-		DaItem(plr)
+		Patente.Value = patente
+
+		print("[DEBUG] Patente aplicada ao player")
+
+		local ok, err = pcall(DaItem, plr)
+		if not ok then
+			warn("[ERRO] Falha ao entregar itens para " .. plr.Name .. ": " .. tostring(err))
+		end
+
+		if leaderstats.Parent then
+			leaderstats:SetAttribute("Ready", true)
+		end
 
 	end)
 
-end)
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)
+
+for _, plr in ipairs(Players:GetPlayers()) do
+	task.spawn(onPlayerAdded, plr)
+end
 
 ev_device.OnServerEvent:Connect(function(plr, device)
 

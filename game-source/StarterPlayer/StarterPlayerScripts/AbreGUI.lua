@@ -25,6 +25,9 @@ end
 local function connectPrompt(prompt)
 	if connectedPrompts[prompt] then return end
 	connectedPrompts[prompt] = true
+	prompt.Destroying:Connect(function()
+		connectedPrompts[prompt] = nil
+	end)
 	prompt.Triggered:Connect(function(triggeringPlayer)
 		if triggeringPlayer and triggeringPlayer ~= player then return end
 		openGui()

@@ -6,6 +6,14 @@ local StarterGui = game:GetService("StarterGui")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local loadingFinished = ReplicatedStorage:WaitForChild("LoadingFinished")
+
+local controls = nil
+pcall(function()
+	local playerScripts = player:WaitForChild("PlayerScripts", 10)
+	local playerModule = playerScripts and playerScripts:WaitForChild("PlayerModule", 10)
+	if not playerModule then return end
+	controls = require(playerModule):GetControls()
+end)
 local menuEvent = ReplicatedStorage:WaitForChild("Eventos"):WaitForChild("MainMenuEvent")
 
 local notifiedLoaded = false
@@ -220,6 +228,9 @@ local function notifyLoadedOnce()
 end
 
 local function showMenu()
+	if controls then
+		controls:Disable()
+	end
 	subtitle.Text = "PRONTO PARA ENTRAR"
 	progressShell.Visible = false
 	buttonHolder.Visible = true
@@ -263,6 +274,11 @@ playButton.MouseButton1Click:Connect(function()
 	creditsButton.Active = false
 	notifyLoadedOnce()
 	menuEvent:FireServer("Play")
+	if controls then
+		pcall(function()
+			controls:Enable()
+		end)
+	end
 	pcall(function()
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, true)
 	end)
@@ -288,9 +304,21 @@ local leaderstats = player:WaitForChild("leaderstats", 15)
 if leaderstats then
 	local patente = leaderstats:WaitForChild("Patente", 15)
 	if patente then
-		while patente.Value == "CARREGANDO..." do
+		local patenteDeadline = os.clock() + 20
+		while patente.Value == "CARREGANDO..." and os.clock() < patenteDeadline do
 			task.wait(0.1)
 		end
+		if patente.Value == "CARREGANDO..." then
+			warn("[LoadingUI] Patente não chegou em 20 s; liberando o menu mesmo assim.")
+		end
+	end
+
+	local readyDeadline = os.clock() + 30
+	while leaderstats:GetAttribute("Ready") ~= true and os.clock() < readyDeadline do
+		task.wait(0.1)
+	end
+	if leaderstats:GetAttribute("Ready") ~= true then
+		warn("[LoadingUI] Servidor não sinalizou Ready em 30 s; liberando o menu mesmo assim.")
 	end
 end
 

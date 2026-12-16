@@ -3,7 +3,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
 local SegurarEvent = ReplicatedStorage:WaitForChild("Eventos"):WaitForChild("SegurarEvent")
 
--- [REDIGIDO NA CÓPIA: segredo removido; valor original presente no Studio]
 local WEBHOOK_URL = "<segredo>"
 
 local holding = {} -- [Player] = TargetCharacter

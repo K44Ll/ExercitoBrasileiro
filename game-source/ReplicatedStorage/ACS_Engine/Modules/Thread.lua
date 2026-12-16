@@ -1,31 +1,4 @@
-local Thread = {}
-
-local RunService = game:GetService("RunService")
-
-function Thread:Wait(t)
-	if t ~= nil then
-		local TotalTime = 0
-		TotalTime = TotalTime + RunService.Heartbeat:Wait()
-		while TotalTime < t do
-			TotalTime = TotalTime + RunService.Heartbeat:Wait()
-		end
-	else
-		RunService.Heartbeat:Wait()
-	end
-end
-
-function Thread:Spawn(callback)
-	local bindable = Instance.new("BindableEvent")
-	bindable.Event:connect(callback)
-	bindable:Fire()
-	bindable:Destroy()
-end
-
-function Thread:Delay(t, callback)
-	self:Spawn(function()
-		self:Wait(t)
-		callback()
-	end)
-end
-
-return Thread
+-- OBSOLETO (K-15): nenhum script do projeto referencia este módulo.
+-- O antigo Wait/Spawn/Delay sobre Heartbeat e BindableEvent:connect é substituído
+-- pela task library. Tombstone para falhar de forma explícita se voltar a ser requerido.
+error("ACS_Engine.Modules.Thread está obsoleto; use task.wait/task.spawn/task.delay.", 0)

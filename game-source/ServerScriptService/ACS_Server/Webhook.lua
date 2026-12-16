@@ -1,33 +1,29 @@
 local module = {}
 local HTTPService = game:GetService('HttpService')
+-- Converte a URL do Discord para o proxy hooks.hyra.io (mantido: o proxy faz
+-- parte do funcionamento atual do webhook). Retorna nil se a URL não for reconhecida.
 local function formatUrl(url)
-	local formatted = {}
+	local id, token = nil, nil
 	if type(url) == 'table' and (url['ID'] and url['TOKEN']) then
-		formatted[1] = url['ID']
-		formatted[2] = url['TOKEN']
-	end
-	if type(url) == 'string' and string.match(url, 'discord.com') then
+		id, token = url['ID'], url['TOKEN']
+	elseif type(url) == 'string' and string.match(url, 'discord.com') then
 		local splitted = string.split(url, '/')
-		formatted[1] = splitted[6]
-		formatted[2] = splitted[7]
+		id, token = splitted[6], splitted[7]
 	end
-	return ('https://hooks.hyra.io/api/webhooks/%s/%s'):format(unpack(formatted))
-end
-
-local function _match(tbl, str)
-	local matchs = false;
-	for i,v in next, tbl do
-		if string.match(str, v) then
-			matchs = true;
-		end
+	if not id or not token then
+		return nil
 	end
-	return matchs
+	return ('https://hooks.hyra.io/api/webhooks/%s/%s'):format(id, token)
 end
 
 function module.new(url, func)
+	local formatted = formatUrl(url)
+	if not formatted then
+		error("[Webhook] URL inválida: use um webhook do Discord ou { ID = ..., TOKEN = ... }", 2)
+	end
 	local self = {}
-	self.URL = formatUrl(url)
-	self.Func = func or nil
+	self.URL = formatted
+	self.Func = func
 	return setmetatable(self, { __index = module })
 end
 
