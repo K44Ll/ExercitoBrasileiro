@@ -16,6 +16,7 @@ Cada agente tem um nome, um foco e uma área de responsabilidade. O nome serve p
 | 08 | **Rodrigo Pinheiro** | Rede | RemoteEvents/Functions, contratos, replicação, atributos, eventos internos, protocolos |
 | 09 | **Débora Lima** | Dados | DataStores (`PlayerData`, `AutoEquip_v2`, `CodigosUsados_v1`, `PrisaoEB_v1`), MemoryStore, schema, atomicidade, API externa de patentes |
 | 10 | **Otávio Fontes** | Performance | Laços, conexões, memória, contagem de instâncias, streaming, sons, malhas, custo de rede |
+| 15 | **Sofia Ramalho** | RP e Progressão | Armário, Prancheta, Recrutamento, Prisão, Segurar, KillLog, Billboard, patente→time |
 
 ## Equipe de mapa e assets (4)
 

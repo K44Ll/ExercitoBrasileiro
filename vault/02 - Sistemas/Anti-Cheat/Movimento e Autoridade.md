@@ -57,7 +57,7 @@ Validação de movimento do lado do servidor para o **Exército Brasileiro [EB]*
 |---|---|---|
 | `AntiCheatClient` | checa `PlayerGui`/`PlayerScripts`, ambiente de executor e `Humanoid.WalkSpeed/JumpPower` a cada 3 s e envia ao remote | **Nunca executa:** nas primeiras linhas faz `require(ReplicatedStorage:WaitForChild("AntiCheatConfig"))` e `WaitForChild("AntiCheatRemote")`; os dois não existem em nenhum lugar do DataModel, então o script fica esperando para sempre. Mesmo se existissem: é cliente, contornável, e o explorador pode simplesmente não reportar. |
 | `ACS_Framework` (detector de fly) | conecta `ChildAdded` nos descendentes do personagem; se aparecer `BodyGyro`/`BodyVelocity` fora da lista `ac`, dispara `Eventos.Ok:FireServer()` | Heurística de cliente; bug de precedência (`or`/`and`) dispara para todo `BodyGyro`; pode dar falso positivo em física legítima. |
-| `CDA Revision AC` | em `Eventos.Ok.OnServerEvent`, seta `plr.Banned.Value = true` e kicka; no `PlayerAdded`, se `Banned` for verdadeiro, kicka | `Player.Banned` **não existe** (varredura no DataModel) → erro `attempt to index nil`. Se existisse, qualquer cliente poderia disparar o remote e banir a si mesmo (ou outro?) sem validação. Não detecta nada no servidor. |
+| `CDA Revision AC` | em `Eventos.Ok.OnServerEvent`, seta `plr.Banned.Value = true` e kicka; no `PlayerAdded`, se `Banned` for verdadeiro, kicka | `Player.Banned` **não existe** (varredura no DataModel) → erro `attempt to index nil`. Se existisse, qualquer cliente poderia disparar o remote e banir a si mesmo sem validação. Não detecta nada no servidor. |
 
 ### Escritores server-side de posição/CFrame (o validador precisa conhecê-los)
 
@@ -192,10 +192,10 @@ Regras de lag:
 |---|---|---|---|---|---|
 | **Speed** | posição horizontal replicada | `média(horiz)/janela` vs `allowed` | 2 janelas > 1,0× | ping, rampa, plataforma móvel, empurrão | `avg`, `allowed`, `ratio`, ping |
 | **Fly / hover** | `Humanoid.FloorMaterial == Air` + deslocamento vertical | soma de subida (`airUp`) e tempo no ar (`airTime`) desde o último contato com chão | `airUp ≥ 15` e `airTime ≥ 1,0 s` | pulo (máx. 7,2 studs), escada, nado, assento, elevador | `airUp`, `airTime`, `floor`, estado |
-| **Hover** | idem + `|ΔY| < 2` por 2 s | raycast para baixo 12 studs: sem chão | 2 s parado no ar | parede/plataforma fina que o raycast erra | posição, hit do raycast |
+| **Hover** | idem + `abs(ΔY) < 2` por 2 s | raycast para baixo 12 studs: sem chão | 2 s parado no ar | parede/plataforma fina que o raycast erra | posição, hit do raycast |
 | **Noclip** | segmento entre posições | raycast do centro do HRP na direção do deslocamento, filtrando o próprio personagem e outros personagens, `RespectCanCollide = true`; confirmar se a nova posição está atrás do plano do hit (`(pos - hit.Position):Dot(hit.Normal) < 0`) | 2 hits em 10 s | canto de parede, porta que abriu, veículo | ponto do hit, normal, parte |
-| **Teleport** | salto de posição | `horiz > max(60, 600*dt)` ou `|ΔY| > max(60, 500*dt)` | 1 salto sem grant | grant vencido, respawn, prisão, admin, assento | destino, grant válido? |
-| **Impulso / queda** | `AssemblyLinearVelocity` | se `|v| > 2*cap` e decai por 2 amostras, tratar como física | - | explosão, colisão, fling | velocidade, decaimento |
+| **Teleport** | salto de posição | `horiz > max(60, 600*dt)` ou `abs(ΔY) > max(60, 500*dt)` | 1 salto sem grant | grant vencido, respawn, prisão, admin, assento | destino, grant válido? |
+| **Impulso / queda** | `AssemblyLinearVelocity` | se `velocidade > 2*cap` e decai por 2 amostras, tratar como física | - | explosão, colisão, fling | velocidade, decaimento |
 | **Integridade** | HRP/Humanoid ausentes ou posição NaN/∞ | checar `pos == pos` e limites; se NaN, respawnar e registrar | imediato | fling malicioso | posição bruta |
 | **ESP de parede** | - | **não detectável no servidor** | - | - | só sinal de cliente (advisory) ou validação de tiro/interação com linha de visão |
 
@@ -853,7 +853,7 @@ MovementAuthority.setJumpAllowance(target, jmp)
 | # | Gravidade | Achado | Evidência | Correção proposta |
 |---|---|---|---|---|
 | M-01 | **Alta** | Não há validação de movimento no servidor; `AuthorityMode = Automatic` | consulta ao Workspace + varredura de fontes | implementar este projeto (fases 1-3) |
-| M-02 | **Alta** | `AntiCheatClient` nunca roda: `AntiCheatConfig`/`AntiCheatRemote` não existem | `AntiCheatClient` linhas 7-8; varredura no DataModel | criar os módulos **no servidor** e remover a dependência de cliente, ou aposentar o script |
+| M-02 | **Alta** | `AntiCheatClient` nunca roda: `AntiCheatConfig`/`AntiCheatRemote` não existem | `AntiCheatClient` linhas 7-8; varredura no DataModel | aposentar o script e mover a checagem para o servidor; se mantiver o cliente, criar os módulos e tratar o relato como sinal advisory |
 | M-03 | **Alta** | `CDA Revision AC` bane por sinal de cliente (`Eventos.Ok`) sem validação; `Player.Banned` não existe | `CDA Revision AC` linhas 1-15; `ACS_Framework` linhas 187-193 | remover o ban por sinal de cliente; substituir por evidência de servidor |
 | M-04 | Média | `PrisaoServer` procura `workspace.CelaN`, mas as celas estão em `Workspace.PRISAO` → prisão não teleporta nem inicia contagem | `PrisaoServer` linhas 62-66, 98-102, 210-229 | corrigir o caminho (fora desta área; [[Prisão]]) e então integrar grant |
 | M-05 | Média | Arrasto do ACS ancora o `Torso` da vítima e escreve `CFrame` a cada frame; se o loop quebrar, o `Torso` fica ancorado | `ACS_Server` linhas 860-864 | `pcall`/`defer` de desancoragem + estado `Arrastado` no validador |
@@ -901,7 +901,7 @@ MovementAuthority.setJumpAllowance(target, jmp)
 - **Funções chamadas:** `Players:GetPlayers`, `Player:GetNetworkPing`, `Workspace:Raycast`, `RunService.Heartbeat`, `BasePart.AssemblyLinearVelocity`, `Humanoid:GetState`, `Humanoid.FloorMaterial`, `Player:LoadCharacter`.
 - **Eventos recebidos:** `Players.PlayerAdded/PlayerRemoving`, `Player.CharacterAdded/CharacterRemoving`, `Humanoid.Seated`, `Humanoid.Died`, grants dos sistemas legítimos.
 - **Eventos enviados:** nenhum ao cliente. Logs para console/DataStore/canal de auditoria.
-- **Dados consumidos:** posição do HRQ, estado do Humanoid, atributos do `ACS_Client`, estados dos sistemas (prisão, segurar, admin), ping.
+- **Dados consumidos:** posição do HRP, estado do Humanoid, atributos do `ACS_Client`, estados dos sistemas (prisão, segurar, admin), ping.
 - **Dados produzidos:** eventos de evidência, pontuação de sessão, mitigações, rebases.
 
 ## Integrações
