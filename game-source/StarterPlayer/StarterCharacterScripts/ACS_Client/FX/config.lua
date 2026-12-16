@@ -1,0 +1,3 @@
+return {
+	FadeOnRespawn = true;
+}

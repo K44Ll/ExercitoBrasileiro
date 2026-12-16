@@ -325,7 +325,7 @@ CreateServerFunc.OnServerInvoke = function(player, trainingInfo)
 	return { success = true, code = shortCode }
 end
 
--- ─── Handler: Entrar em Servidor ──────────────────────────────────────────────────────────────────
+-- ─── Handler: Entrar em Servidor ─────────────────────────────────────────────────────────────────────
 JoinServerFunc.OnServerInvoke = function(player, rawCode)
 	if type(rawCode) ~= "string" then
 		return { success = false, error = "Codigo invalido." }

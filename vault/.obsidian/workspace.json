@@ -207,6 +207,10 @@
   },
   "active": "98e610072ed0a8e0",
   "lastOpenFiles": [
+    "02 - Sistemas/Anti-Cheat/Detecção no Cliente.md",
+    "12 - Revisão/Rodada 1/03 - Arquitetura - Beatriz Vasconcelos.md",
+    "12 - Revisão/Rodada 1",
+    "02 - Sistemas/Anti-Cheat/Validação de Remotes.md",
     "02 - Sistemas/Anti-Cheat/Arquitetura do Anti-Cheat.md",
     "02 - Sistemas/Anti-Cheat/Logs e Auditoria.md",
     "02 - Sistemas/Anti-Cheat/Política de Punição.md",
@@ -232,16 +236,12 @@
     "04 - Comunicação/Eventos Internos.md",
     "04 - Comunicação/RemoteFunctions.md",
     "04 - Comunicação/RemoteEvents.md",
-    "03 - Gameplay/Progressão.md",
-    "03 - Gameplay/Estados.md",
-    "03 - Gameplay/Regras.md",
     "Templates",
     "11 - Relatórios",
     "10 - Problemas e Pendências",
     "09 - Código",
     "08 - Segurança",
     "07 - Performance",
-    "06 - Interface",
-    "05 - Dados e Persistência"
+    "06 - Interface"
   ]
 }
