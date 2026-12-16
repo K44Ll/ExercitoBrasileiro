@@ -1,0 +1,22 @@
+{
+  "mode": "3d",
+  "showCortex": true,
+  "nodeSize": 1,
+  "hubLabels": true,
+  "glow": true,
+  "hoverPulses": true,
+  "ambientPulses": true,
+  "ambientCount": 45,
+  "idleAnimation": true,
+  "surface": false,
+  "dof": false,
+  "idleOrbit": true,
+  "settingsVersion": 3,
+  "appearance": "auto",
+  "groupBy": "links",
+  "showOrphans": true,
+  "palette": "nebula",
+  "regionColors": [],
+  "colorRules": [],
+  "colorProperty": "color"
+}

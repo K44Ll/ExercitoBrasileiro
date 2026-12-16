@@ -8,7 +8,7 @@
         "type": "tabs",
         "children": [
           {
-            "id": "59763de4c3e0115d",
+            "id": "18fccb56d491ad8e",
             "type": "leaf",
             "state": {
               "type": "graph",
@@ -16,8 +16,29 @@
               "icon": "lucide-git-fork",
               "title": "Visualização em gráfico"
             }
+          },
+          {
+            "id": "98e610072ed0a8e0",
+            "type": "leaf",
+            "state": {
+              "type": "galaxy-view",
+              "state": {},
+              "icon": "orbit",
+              "title": "Galaxy view"
+            }
+          },
+          {
+            "id": "3574370f381d8ad8",
+            "type": "leaf",
+            "state": {
+              "type": "brain-graph-view",
+              "state": {},
+              "icon": "brain",
+              "title": "Brain Graph"
+            }
           }
-        ]
+        ],
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -179,14 +200,38 @@
       "templates:Inserir modelo": false,
       "command-palette:Abrir paleta de comandos": false,
       "bases:Criar nova base": false,
-      "galaxy-view:Abrir Galaxy View": false
+      "galaxy-view:Abrir Galaxy View": false,
+      "brain-graph:Open graph view": false
     }
   },
-  "active": "59763de4c3e0115d",
+  "active": "98e610072ed0a8e0",
   "lastOpenFiles": [
-    "00 - Índice/Mapa do Projeto.md",
-    "00 - Índice/Home.md",
-    "Templates/Brief de Análise.md",
+    "06 - Interface/HUD.md",
+    "02 - Sistemas/Códigos e Recompensas.md",
+    "01 - Arquitetura/Diagramas/Arquitetura Geral.md",
+    "07 - Performance/Recomendações.md",
+    "01 - Arquitetura/Diagramas/Mundo.md",
+    "06 - Interface/Mobile.md",
+    "01 - Arquitetura/Dependências.md",
+    "02 - Sistemas/Loja e Gamepasses.md",
+    "03 - Gameplay/Mecânicas/Combate.md",
+    "07 - Performance/Gargalos.md",
+    "06 - Interface/Configurações.md",
+    "01 - Arquitetura/Fluxo de Dados.md",
+    "02 - Sistemas/Administração.md",
+    "06 - Interface/Loading.md",
+    "02 - Sistemas/ACS - Armas e Modelos.md",
+    "01 - Arquitetura/Cliente e Servidor.md",
+    "02 - Sistemas/Som e Áudio.md",
+    "02 - Sistemas/Economia.md",
+    "01 - Arquitetura/Inicialização.md",
+    "02 - Sistemas/Private Server.md",
+    "02 - Sistemas/ACS - HUD.md",
+    "02 - Sistemas/Rádio.md",
+    "07 - Performance/Análise Geral.md",
+    "Portas e Interações do Mundo.md",
+    "02 - Sistemas/ACS - Cliente.md",
+    "01 - Arquitetura/Visão Geral.md",
     "Templates",
     "11 - Relatórios",
     "10 - Problemas e Pendências",
