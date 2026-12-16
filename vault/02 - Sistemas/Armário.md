@@ -75,11 +75,11 @@ sequenceDiagram
 
 ## Implementação
 - **Funções importantes:**
-  - `resolveAccessoryForPlayer(player, accessoryName)` → procura primeiro em `Accessories`, depois na pasta do time (`TEAM_FOLDERS`), depois no nível raiz de `Character`; retorna `(accessory, folderName)` ou `(nil, "NotAllowed")`.
-  - `accessoryKind(name)` → heurística por substring: contém `cap|helm|boina|gorro|chapeu|bone` ⇒ `Head`; contém `colt|vest|colete` ⇒ `Vest`; senão `Other`.
+  - `resolveAccessoryForPlayer(player, accessoryName)` → procura primeiro em `Accessories`, depois na pasta do time (`TEAM_FOLDERS`), depois no nível raiz de `Character`; retorna `(accessory, folderName)` ou `(nil, "NotAllowed")`.  - `accessoryKind(name)` → heurística por substring: contém `cap|helm|boina|gorro|chapeu|bone` ⇒ `Head`; contém `colt|vest|colete` ⇒ `Vest`; senão `Other`.
   - `equipAccessory(player, name)` → se já existe acessório com o mesmo nome no personagem, destrói (toggle de desequipar); se for `Head`/`Vest`, destrói os concorrentes do mesmo tipo; se `Other`, respeita `MAX_ACCESSORIES`; clona e aplica via `Humanoid:AddAccessory` (com fallback `clone.Parent = character` em pcall).
   - `applyBuffs(player)` → recalcula `MaxHealth = 100 * (1 + 0,15 por capacete + 0,15 por colete)` e limita a vida atual.
   - `setAutoEquip(player, name)` → alterna na lista salva (máx. 9), atualiza a pasta e devolve `AutoAdded`/`AutoRemoved`.
+  - `StarterGui.Armario-Armario.bg.DragScript` → arrasta a janela: em `InputBegan` (MouseButton1/Touch) guarda `dragStart`/`startPos`; em `UserInputService.InputChanged` atualiza `gui.Position` pelo delta.
 - **Variáveis relevantes:** `MAX_ACCESSORIES = 9`; `COMMON_FOLDERS = { "Accessories" }`; `TEAM_FOLDERS = { BAC = "AcessoriesBAC", PE = "AcessoriesPE", CIE = "AcessoriesCIE", FE = "AcessoriesFE" }`; `debounce[player]`.
 - **Estruturas de dados:** lista de nomes (`saved`) por UserId; `sessionData`; `buttonsByName`; `allItemRecords = { {name, button, category} }`.
 - **Algoritmos:** filtragem por busca textual (`applySearch`), exclusividade por tipo de acessório, bônus multiplicativo de vida.

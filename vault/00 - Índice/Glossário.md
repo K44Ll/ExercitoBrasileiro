@@ -16,7 +16,7 @@ Termos do domínio do jogo **Exército Brasileiro [EB]**. A coluna **Fonte** ind
 | **CIE** | **Centro de Inteligência do Exército** (`[CIE] Centro de Inteligência do Exército`). | Confirmado (nome do Team) |
 | **FE** | **Forças Especiais** (`[FE] Forças Especiais`). | Confirmado (nome do Team) |
 | **PE** | **Polícia do Exército** (`[PE] Polícia do Exército`). | Confirmado (nome do Team) |
-| **ACS** | Nome da engine de armas/combate embarcada (`ACS_Engine`, `ACS_Server`, `ACS_Client`, `ACS_Framework`). A expansão da sigla não aparece no código. | Confirmado o uso; expansão desconhecida |
+| **ACS** | Nome da engine de armas/combate embarcada (`ACS_Engine`, `ACS_Server`, `ACS_Client`, `ACS_Framework`). A expansão da sigla não aparece no código; a versão declarada em `GameRules.Config` é `ACS 2.0.1 - R6`. | Confirmado o uso e a versão; expansão desconhecida |
 | **CDA** | Sigla do fork do ACS usado no jogo (`CDA Revision AC`, rodapé "CDA AC REVISION ACS"). Expansão não documentada no código. | Desconhecida |
 | **JJS** | Sigla do `AutoJJSHandler` (toca animação em mensagens CAIXA ALTA com `!`). Expansão não documentada. | Desconhecida |
 | **TAF** | Provável **Teste de Aptidão Física** (modelos `TAF-REC`, `REC-TAF`). | Inferido |

@@ -154,7 +154,7 @@ flowchart LR
         SV_SSS["ServerScriptService"]
     end
     CL_UI <-->|"Eventos: Armario, Admin, Segurar, Radio, KillFeed, ViagemRapida, Torre"| SV_SSS
-    CL_ACS <-->|"ACS_Engine.Events (20)"| SV_SSS
+    CL_ACS <-->|"ACS_Engine.Events (21)"| SV_SSS
     CL_LOAD <-->|"LoadingFinished, MainMenuEvent"| SV_SSS
     CL_PS <-->|"PrivateServer.Events (runtime)"| SV_SSS
     CL_PR <-->|"PrisaoRemotes (6)"| SV_SSS

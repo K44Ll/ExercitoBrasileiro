@@ -50,7 +50,7 @@ flowchart TD
 ## Dependências
 - **Módulos utilizados:** nenhum; só serviços (`Players`, `UserInputService`, `RunService`, `TweenService`, `SoundService`).
 - **Funções chamadas:** `getTargetNameFromChar`, `applyResponsiveLayout`, `renderCards`, `updateCount`.
-- **Eventos recebidos:** `tool.Activated`, `tool.Unequipped`, `Tool.Equipped`? (não usa), `ScreenGui.Enabled`, `Camera.ViewportSize`, `UserInputService.InputBegan/InputChanged`.
+- **Eventos recebidos:** `tool.Activated`, `tool.Unequipped`, `ScreenGui.Enabled`, `Camera.ViewportSize`, `UserInputService.InputBegan/InputChanged`.
 - **Eventos enviados:** nenhum.
 - **Dados consumidos:** `Players:FindFirstChild(name)` (avatar headshot), `workspace:Raycast`, `player.Character` (excluído do raycast).
 - **Dados produzidos:** nenhum dado persistente; apenas estado em memória da sessão da GUI.

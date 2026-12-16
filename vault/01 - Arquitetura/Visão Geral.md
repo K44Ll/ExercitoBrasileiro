@@ -24,7 +24,7 @@ Experiência militar brasileira (inferido a partir dos times, bases, armário, p
 | `ModuleScript` | 137 | idem |
 | Times (`Teams`) | 8 | `Teams:GetChildren()` |
 | Remotes em `ReplicatedStorage.Eventos` | 22 | árvore do ReplicatedStorage |
-| Remotes em `ReplicatedStorage.ACS_Engine.Events` | 20 | idem |
+| Remotes em `ReplicatedStorage.ACS_Engine.Events` | 21 (+ `NVG`, BindableEvent) | árvore do ReplicatedStorage |
 | Remotes em `ReplicatedStorage.PrisaoRemotes` | 6 | idem |
 | Remotes estáticos em `ReplicatedStorage` | `LoadingFinished`, `TorreEvent` | idem |
 | Scripts por serviço | Workspace 89 · ServerScriptService 26 · StarterPlayer 20 (18 + 2) · StarterGui 19 · ReplicatedStorage 13 · StarterPack 2 · ServerStorage 1 | [[Catálogo de Arquivos]] |

@@ -34,7 +34,7 @@ status: analisado
 |---|---|---|
 | RemoteEvents de gameplay | `ReplicatedStorage.Eventos` (22, ex.: `ArmarioEvent`, `AdminEvent`, `SegurarEvent`, `RadioAction`, `KillFeedEvent`, `ViagemRapidaEvent`, `EnviarDevice`, `MainMenuEvent`, `Heist_*`) | comandos de cliente → servidor e feedback servidor → cliente |
 | RemoteFunctions de sistema | `Eventos.Check`, `Eventos.ID`, `PrisaoRemotes.*`, `PrivateServer.Events.CreateServer/JoinServer` | pedidos com resposta |
-| Remotes do ACS | `ReplicatedStorage.ACS_Engine.Events` (20: `Damage`, `Equip`, `Grenade`, `DoorEvent`, `Atirar`, `HitEffect`, `Stance`, `Suppression`, `Whizz`, `HeadRot`, `ServerBullet`, `SVLaser`, `SVFlash`, `Refil`, `Squad`, `Surrender`, `Drag`, `Breach`, `AcessId`, `CombatLog`) | combate e sincronização de armas |
+| Remotes do ACS | `ReplicatedStorage.ACS_Engine.Events` (21: `Damage`, `Equip`, `Grenade`, `DoorEvent`, `Atirar`, `HitEffect`, `Stance`, `Suppression`, `Whizz`, `HeadRot`, `ServerBullet`, `SVLaser`, `SVFlash`, `Refil`, `Squad`, `Surrender`, `Drag`, `Breach`, `AcessId`, `CombatLog`, `GunStance`; + `NVG` BindableEvent) | combate e sincronização de armas |
 | Remotes de prisão | `ReplicatedStorage.PrisaoRemotes`: `AbrirGUI`, `ConfirmarPrisao`, `CancelarPrisao`, `UpdateCountdown`, `LiberarPreso`, `SolicitarAlvo` | sistema de prisão |
 | Remotes de servidor privado | `PrivateServer.Events` (criado em runtime pelo `PrivateServerService`) | criar/entrar em servidor reservado |
 | Remotes criados em runtime | `Eventos.ResgataCode`, `Eventos.CodeResult`, `Eventos.CompraArmaKali`, `Eventos.CompraArmaKaliResult`, `ReplicatedStorage.RecrutamentoChatGate` | códigos, loja Kali, gate de chat |
@@ -59,7 +59,7 @@ flowchart LR
     end
     subgraph REP["ReplicatedStorage (compartilhado)"]
         EV["Eventos (22+)"]
-        ACSE["ACS_Engine.Events (20)"]
+        ACSE["ACS_Engine.Events (21)"]
         PSR["PrisaoRemotes (6)"]
         PSTATE["Valores por jogador: leaderstats, Economia, VIP..."]
     end

@@ -72,7 +72,7 @@ sequenceDiagram
   - `sendChatMessage(lineIndex, msg)` (cliente) → valida string não vazia e ≤ 500 caracteres, invoca o gate e só então `SendAsync`.
   - `buildGUI()` → cria painel arrastável 400x500, título "SCRIPT DE RECRUTAMENTO", botão fechar, scroll e uma entrada por fala.
 - **Variáveis relevantes:** `REMOTE_NAME = "RecrutamentoChatGate"`, `MAX_LINE_INDEX = 70`, `COOLDOWN = 30`, `lastSent`.
-- **Estruturas de dados:** `Falas` (array de strings, 68 falas + cabeçalhos `#`), `savedScrollPos` (Vector2).
+- **Estruturas de dados:** `Falas` (array de 68 entradas: 12 cabeçalhos iniciados por `#` e 56 falas enviáveis), `savedScrollPos` (Vector2).
 - **Regras de negócio:**
   - Só militares com a Tool podem anunciar pelo script.
   - Uma fala a cada 30 s (cooldown duplo: cliente e servidor).

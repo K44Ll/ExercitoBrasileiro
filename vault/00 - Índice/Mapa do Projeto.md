@@ -9,7 +9,9 @@ Visão estrutural do jogo **Exército Brasileiro [EB]** no estado atual do DataM
 | Métrica | Valor |
 |---|---|
 | Descendentes totais do DataModel | 44.314 |
-| BaseScripts (Script/LocalScript/ModuleScript) | 170 |
+| Scripts e LocalScripts | 170 |
+| ModuleScripts | 137 |
+| Total de containers de código Luau | 307 |
 | BaseParts no Workspace | 23.745 (apenas 42 não ancoradas) |
 | RemoteEvents | 47 |
 | RemoteFunctions | 4 |
