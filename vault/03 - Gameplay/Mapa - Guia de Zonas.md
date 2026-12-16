@@ -95,13 +95,13 @@ flowchart TB
 ### Muralha e portão - `Workspace.segmento-muro` (x=1405)
 - **O que é:** muro de 2.048 studs (z 4.349..5.486) separando cidade e quartel, com `Portao-base` (portão levadiço em z=5213) e uma porta de gamepass (`Part` 1×8×7 em z=4996).
 - **Quem entra:** portão libera todos menos `[C] Civil` e `[PR] Praças` (Cabo tem exceção); a porta de gamepass (id 1836212393) libera quem tem o passe.
-- **Estado:** o script do portão aponta para `Workspace["Portao-base"]`, que não existe → **nunca abre** (M-03). A porta de gamepass alterna colisão mas fica sempre invisível (M-14).
+- **Estado:** portão funcional desde a Rodada 2 (W-04: o script resolve `segmento-muro.Portao-base` e aceita Cabo). A porta de gamepass alterna colisão mas fica sempre invisível (M-14).
 - **Leia mais:** [[Portas e Interações do Mundo]], [[Regras]].
 
 ### Fila - `Workspace.fila` (1333, 1, 5213)
 - **O que é:** corredor de 67 partes, ~129 studs de comprimento por 3 de largura (z 5212..5215), alinhado ao portão da muralha.
 - **Função:** organiza a fila de acesso ao quartel/recrutamento.
-- **Observação:** termina exatamente no portão quebrado.
+- **Observação:** termina exatamente no portão da muralha (z 5213).
 
 ### Scanner - `Workspace.Scanner` (1470, 7, 5204)
 - **O que é:** detector de armas (5 partes, Script e Sound), 12 × 11 studs.
@@ -141,13 +141,13 @@ flowchart TB
 | Base | Instância | Centro | Time | Portão |
 |---|---|---|---|---|
 | BAC | `Workspace.Base-BAC` | (3136, 40, 3931) | `[BAC] Comandos` | `PORTAO-BAC` |
-| PE | `Workspace.Base-PE` | (2657, 40, 3931) | `[PE] Polícia do Exército` | `PORTAO-BAC` (nome errado) |
-| FE | `Workspace.Base-FE` | (2658, 40, 4486) | `[FE] Forças Especiais` | `PORTAO-BAC` (nome errado) + prompt "C.I.E." |
+| PE | `Workspace.Base-PE` | (2657, 40, 3931) | `[PE] Polícia do Exército` | `PORTAO-BPE` |
+| FE | `Workspace.Base-FE` | (2658, 40, 4486) | `[FE] Forças Especiais` | `PORTAO-BFE` |
 | CIE | `Workspace.Base-CIE` | (3137, 40, 4485) | `[CIE] Centro de Inteligência do Exército` | `PORTAO-CIE` |
 
 - **O que são:** ~4.900 descendentes cada, 305 × 341 studs, com 5 SpawnLocations, 4 armários, portão com tween de 5 s, porta interna (Union) e barreira letal que só deixa passar o time da base.
 - **Quem entra:** só o time da base no interior (Part letal e porta). O portão de cada base verifica o time no script.
-- **Problemas:** 1 SpawnLocation por base com cor `Black` sem time (M-01); BAC e PE são a mesma construção (M-06); FE/PE usam `PORTAO-BAC` (M-05); barreira letal de espessura 0 (M-13).
+- **Problemas:** 1 SpawnLocation por base com cor `Black` sem time (M-01, desativado por W-02); BAC e PE são a mesma construção (M-06, só plano); barreira letal com guarda de `plr` corrigida na Rodada 2 (M-13).
 - **Leia mais:** [[Regras]], [[Mundo]], [[Portas e Interações do Mundo]].
 
 ### Base de treino - `Workspace.BASE-TREINO` (3115, 65, 4886)
@@ -179,9 +179,9 @@ flowchart TB
 - **O que são:** percursos com pontes de corda e botões `botao-parkour1..4`.
 - **Leia mais:** [[Parkour e Obby]].
 
-### Kit-Obby - `Workspace.Kit-Obby` (2949, -4, 5602)
+### Kit-Obby - `Workspace.Kit-Obby` (2949, 5602)
 - **O que é:** mini-percurso de 4 partes com `botao-torre`, `Passou-torre` e `fim-torre`.
-- **Problema:** está **enterrado** (y -9..-4, abaixo do piso em y≈1,5) - finding M-02. Na prática, inacessível.
+- **Estado:** elevado +10,5 studs na Rodada 2 (M-02); agora apoia no piso (y 1,5..10,5) e o botão fica a 6,25 studs.
 
 ## Rápido: quem entra onde
 
@@ -189,7 +189,7 @@ flowchart TB
 |---|---|
 | Portão BAC / CIE / FE / PE | só o time da base |
 | Portão BASE-TREINO | Oficiais e divisões (bloqueia Civil, Praças e Graduados) |
-| Portão da muralha | todos menos Civil e Praças (Cabo tem exceção) - **quebrado** |
+| Portão da muralha | todos menos Civil e Praças (Cabo tem exceção) |
 | Porta de gamepass da muralha | gamepass `1836212393` ou militar |
 | Interior das bases | Part letal: só o time sobrevive |
 | Viagem Rápida | civis bloqueados; 4 destinos exclusivos por time |
@@ -220,15 +220,28 @@ Civis são bloqueados; combate bloqueia a viagem por 15 s. Mais em [[Viagem Ráp
 
 1. **Civil** nasce na cidade (3 spawns em LADO DE FORA) e circula pela cidade, Refeitório, Joalheria e Kali.
 2. Para virar militar, vai ao **recrutamento** (fila → Scanner → STS-REC → ZONA-REC-NEW → TAF-REC).
-3. Oficiais e divisões usam a **muralha/portão** (hoje quebrado) ou a **Viagem Rápida** para chegar ao quartel.
+3. Oficiais e divisões usam a **muralha/portão** ou a **Viagem Rápida** para chegar ao quartel.
 4. No quartel: **Build-EB** (fardamento/armário), **BASE-TREINO**, **bases de divisão** e **PRISAO**.
-5. Para provas: **Torres**, **Parkour 1–4** e **Kit-Obby** (enterrado) a norte.
+5. Para provas: **Torres**, **Parkour 1–4** e **Kit-Obby** (elevado na Rodada 2) a norte.
 
 ## Lacunas conhecidas deste guia
 
 - O fluxo de recrutamento/TAF em detalhe pertence a [[Recrutamento]].
 - O Refeitório, o Scanner e o STS-REC não têm documento técnico próprio; o que está aqui veio da leitura do Workspace.
 - O interior da Casa Civil está detalhado como partes soltas, sem pastas (ver [[11 - Mapa - Vera Nogueira]], M-08).
+
+## Organização da raiz do Workspace (Rodada 2)
+
+As partes que ficavam soltas na raiz (todas chamadas "Part") foram agrupadas sem exclusão em 4 pastas:
+
+| Pasta | Conteúdo | Itens |
+|---|---|---|
+| `Mapa-Pisos` | lajes de piso e plataformas (Grass/Ground) | 10 |
+| `Mapa-Ruas` | ruas e faixas de asfalto | 18 |
+| `Mapa-Limites` | muros e limites do mapa | 22 |
+| `Mapa-Legado` | `Baseplate`, `FE_BASE`, `chao_planalto` (não ancorado) | 3 |
+
+Só `Terrain` permanece na raiz (exigência do Roblox) e o `MCP_Test_Marker` foi removido. Detalhe e reversão em [[12 - Revisão/Rodada 2/11 - Mapa - Vera Nogueira|Relatório da Rodada 2]].
 
 ## Links
 

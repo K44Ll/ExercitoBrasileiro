@@ -95,6 +95,23 @@ As 55 BaseParts da raiz incluem 50 chamadas "Part", os dois planos de chão de 2
 4. As portas das celas devem ficar colidíveis quando o controlador da prisão for corrigido?
 5. As ponte de corda (39 pranchas não ancoradas) devem continuar físicas ou ser fixas?
 
+## Correções pós-playtest (Rodada 2.1)
+
+Dois erros confirmados em playtest, corrigidos com `multi_edit` e verificados por `loadstring`.
+
+| ID | Gravidade | Erro | Mudança aplicada | Verificação | Status |
+|----|-----------|------|------------------|-------------|--------|
+| E-01 | Alta | `portaconfig` linha 22: `Touched is not a valid member of Model "Workspace.LADO DE FORA.Joalheria.Porta"` | Resolução defensiva: se `objeto.Porta` não for `BasePart`, procura `Porta` descendente, depois `PrimaryPart`, depois a primeira `BasePart`; sem parte tocável, `warn` + `continue` (não aborta mais o loop). A rotação continua sendo `PivotTo` na Model, como antes; portas `UnionOperation` (celas) não mudam de comportamento | `loadstring(portaconfig.Source)` → **OK** | **Corrigido** |
+| E-02 | Alta | `Workspace.Refeitório.Edvaldo.Head.Script` linha 94: `Selected is not a valid member of DialogChoice ".Cumprimentar.Feijão"` | `DialogChoice.Selected` (inexistente) trocado por uma tabela `escolhasPorDialogo` + um único handler em `dialog.DialogChoiceSelected(player, choice)`, a mesma API já usada para o cumprimento | `loadstring(Edvaldo.Source)` → **OK** | **Corrigido** |
+
+### Nova passada nos scripts do Workspace
+
+- Compilação via `loadstring`: **89 scripts do Workspace, 0 falhas** (e `portaconfig` OK).
+- Revisão de propriedades/eventos usados: `flag["N"].Transparency` (16 quadros existem em todas as 13 bandeiras), `luz.Sound` do Scanner, `portao.Sound`/`Aberto` dos 5 portões, `porta.Sound`/`aberto` do portão da muralha, `PointLight`/`Sound` da luz da CIE (confirmados como filhos da Part correta), `ProximityPrompt.Triggered` e `ScreenGui.Enabled` do armário.
+- Barreira letal: os scripts atuais (`Workspace.Base-*/Barreira-Letal.Script`) já têm guarda `if plr and char:FindFirstChild("Humanoid")`; nada a corrigir.
+- Nenhum outro uso de propriedade inexistente encontrado.
+- Snapshots atualizados: `game-source/ServerScriptService/portaconfig.lua` e `game-source/Workspace/Refeitório/Edvaldo/Head/Script.lua` (estado corrigido). Os snapshots das Barreiras na Rodada 1 (`Base-*/Part.lua`) são de uma cópia antiga do script; a versão atual vive em `Base-*/Barreira-Letal.Script`.
+
 ## Links
 
 [[Home]] · [[Equipe de Revisão]] · [[Manual da Revisão]] · [[05 - Construção - Horácio Mendes]] · [[Mundo]] · [[Portas e Interações do Mundo]] · [[Regras]] · [[Estados]]

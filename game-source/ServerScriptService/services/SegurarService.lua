@@ -91,9 +91,16 @@ local function release(player)
 			end
 			local hum = targetChar:FindFirstChildOfClass("Humanoid")
 			if hum then
-				hum.WalkSpeed = 16
-				hum.JumpPower = 50
-				hum.PlatformStand = false
+				-- Restaura os valores originais (guardados no grab), nao valores fixos
+				local ws = hum:GetAttribute("WasWalkSpeed")
+				local jp = hum:GetAttribute("WasJumpPower")
+				local ps = hum:GetAttribute("WasPlatformStand")
+				hum.WalkSpeed = type(ws) == "number" and ws or 16
+				hum.JumpPower = type(jp) == "number" and jp or 50
+				hum.PlatformStand = ps == true
+				hum:SetAttribute("WasWalkSpeed", nil)
+				hum:SetAttribute("WasJumpPower", nil)
+				hum:SetAttribute("WasPlatformStand", nil)
 			end
 		end
 	end
@@ -126,6 +133,9 @@ local function grab(player, targetChar)
 	
 	local hum = targetChar:FindFirstChildOfClass("Humanoid")
 	if hum then
+		hum:SetAttribute("WasWalkSpeed", hum.WalkSpeed)
+		hum:SetAttribute("WasJumpPower", hum.JumpPower)
+		hum:SetAttribute("WasPlatformStand", hum.PlatformStand)
 		hum.WalkSpeed = 0
 		hum.JumpPower = 0
 		hum.PlatformStand = true
@@ -139,14 +149,39 @@ end
 
 local MAX_GRAB_DISTANCE = 12
 local MAX_HOLD_SECONDS = 30
+local GRAB_COOLDOWN = 3
 
-local function isAllowedToGrab(player)
-	if player.Team and player.Team.Name == "[C] Civil" then return false end
-	local ls = player:FindFirstChild("leaderstats")
+-- Ordem hierarquica das patentes (menor = mais baixo). Desconhecida = nil.
+local PATENTE_ORDEM = {
+	["[C]"] = 1,
+	["[Rcr]"] = 2, ["[Sd]"] = 3, ["[Cb]"] = 4,
+	["[3\xc2\xb0 Sgt]"] = 5, ["[2\xc2\xb0 Sgt]"] = 6, ["[1\xc2\xb0 Sgt]"] = 7, ["[ST]"] = 8,
+	["[Asp]"] = 9, ["[2\xc2\xb0 Ten]"] = 10, ["[1\xc2\xb0 Ten]"] = 11, ["[Cap]"] = 12,
+	["[Maj]"] = 13, ["[Ten-Cel]"] = 14, ["[Cel]"] = 15,
+	["[Gen-Brig]"] = 16, ["[Gen-Div]"] = 17, ["[Gen-Ex]"] = 18,
+	["[SCmdt]"] = 19, ["[Cmdt]"] = 20,
+}
+
+local function rankOf(plr)
+	local ls = plr and plr:FindFirstChild("leaderstats")
 	local pat = ls and ls:FindFirstChild("Patente")
-	if pat and pat.Value == "[C]" then return false end
+	return pat and PATENTE_ORDEM[pat.Value] or nil
+end
+
+local function isAllowedToGrab(player, targetChar)
+	if player.Team and player.Team.Name == "[C] Civil" then return false end
+	local myRank = rankOf(player)
+	if not myRank then return false end
+	local targetPlayer = Players:GetPlayerFromCharacter(targetChar)
+	if targetPlayer then
+		local targetRank = rankOf(targetPlayer)
+		-- Alvo de patente desconhecida nao e algemado; exige patente estritamente menor
+		if not targetRank or myRank <= targetRank then return false end
+	end
 	return true
 end
+
+local lastGrab = {}
 
 SegurarEvent.OnServerEvent:Connect(function(player, action, targetEntity)
 	if action ~= "Toggle" then return end
@@ -184,7 +219,11 @@ SegurarEvent.OnServerEvent:Connect(function(player, action, targetEntity)
 	if not targetHum or not targetRoot or targetHum.Health <= 0 then return end
 	if heldBy[targetChar] then return end
 	if (myRoot.Position - targetRoot.Position).Magnitude > MAX_GRAB_DISTANCE then return end
-	if not isAllowedToGrab(player) then return end
+	if not isAllowedToGrab(player, targetChar) then return end
+
+	local now = os.clock()
+	if now - (lastGrab[player.UserId] or 0) < GRAB_COOLDOWN then return end
+	lastGrab[player.UserId] = now
 
 	grab(player, targetChar)
 	task.delay(MAX_HOLD_SECONDS, function()
@@ -206,6 +245,7 @@ local function onCharacterRemoving(char)
 end
 
 Players.PlayerRemoving:Connect(function(player)
+	lastGrab[player.UserId] = nil
 	if holding[player] then release(player) end
 	if player.Character and heldBy[player.Character] then
 		release(heldBy[player.Character])

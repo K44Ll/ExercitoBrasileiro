@@ -313,11 +313,17 @@ if leaderstats then
 		end
 	end
 
+	local function isReady()
+		if leaderstats:GetAttribute("Ready") == true then return true end
+		local readyValue = leaderstats:FindFirstChild("Ready")
+		return readyValue ~= nil and readyValue:IsA("BoolValue") and readyValue.Value
+	end
+
 	local readyDeadline = os.clock() + 30
-	while leaderstats:GetAttribute("Ready") ~= true and os.clock() < readyDeadline do
+	while not isReady() and os.clock() < readyDeadline do
 		task.wait(0.1)
 	end
-	if leaderstats:GetAttribute("Ready") ~= true then
+	if not isReady() then
 		warn("[LoadingUI] Servidor não sinalizou Ready em 30 s; liberando o menu mesmo assim.")
 	end
 end

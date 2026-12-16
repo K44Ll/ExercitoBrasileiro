@@ -1,6 +1,8 @@
-local player = game.Players.LocalPlayer
-return {
-	"Saudações a todos. Eu me chamo " .. player.Name .. " e serei o responsável pelo recrutamento desta sessão.",
+-- Modulo puro: recebe o nome do jogador e devolve a lista de falas.
+-- Puro de proposito: o servidor tambem exige este modulo para validar o conteudo enviado.
+return function(playerName)
+	return {
+	"Saudações a todos. Eu me chamo " .. playerName .. " e serei o responsável pelo recrutamento desta sessão.",
 	"Agora iniciaremos a apresentação das normas. Solicito que todos prestem máxima atenção.",
 	"Regras:",
 	"# --Parte I: Regras: --",
@@ -67,5 +69,6 @@ return {
 	"# Parte IX - Aplicação prática",
 	"Excelente. Agora poderemos prosseguir para a etapa prática do recrutamento.",
 	"# Agora aplique os parkours, os JJ's, os comandos volver e, por fim, solicite que os civis redijam um pequeno texto, utilizando corretamente a gramática, sobre um tema de sua preferência.",
-	"# Bom recrutamento!"
-}
+		"# Bom recrutamento!"
+	}
+end

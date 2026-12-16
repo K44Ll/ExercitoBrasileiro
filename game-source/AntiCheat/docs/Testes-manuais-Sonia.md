@@ -15,6 +15,36 @@ Convenções:
 
 ---
 
+## Resultado da execução (16/12/2026)
+
+Runtime: **Lune 0.11.2** (`C:\Users\Dell\.local\bin\lune.exe`), executado em staging a partir de `game-source/AntiCheat`, sem tocar no jogo.
+
+```powershell
+& "C:\Users\Dell\.local\bin\lune.exe" run tests\acconfig_test.luau
+& "C:\Users\Dell\.local\bin\lune.exe" run tests\acevidence_test.luau
+& "C:\Users\Dell\.local\bin\lune.exe" run tests\aceventbus_test.luau
+& "C:\Users\Dell\.local\bin\lune.exe" run tests\acdecisionengine_test.luau
+& "C:\Users\Dell\.local\bin\lune.exe" run tests\integration_test.luau
+```
+
+| Suíte | Arquivo | Cenários | Pass | Fail |
+|-------|---------|----------|------|------|
+| ACConfig | `tests/acconfig_test.luau` | 12 + 1 extra | 13 | 0 |
+| ACEvidence | `tests/acevidence_test.luau` | 30 | 30 | 0 |
+| ACEventBus | `tests/aceventbus_test.luau` | 17 | 17 | 0 |
+| ACDecisionEngine | `tests/acdecisionengine_test.luau` | 20 + DEC-03b | 21 | 0 |
+| Integração | `tests/integration_test.luau` | 4 | 4 | 0 |
+| **Total (meus módulos)** | | **85** | **85** | **0** |
+
+Correções feitas durante a rodada (módulos da equipe):
+- `ACDecisionEngine`: o tipo `EngineConfig` tinha `limits?:` (inválido em tipo de tabela) - erro de sintaxe que impedia o módulo de carregar. Corrigido para `limits: ...?`.
+- `ACDecisionEngine`: `self._TierFor(rounded)` (ponto) passava o score como `self` - corrigido para `self:_TierFor(rounded)`.
+- Nenhum módulo dos colegas precisou de correção. `math.isfinite` (usado por `ACValidate`, `ACRemoteGuard` e `ACRateLimiter`) é uma adição recente do Luau ausente no Lune 0.11.2; o sandbox de teste (`tests/sandbox.luau`) supre a função. Não é bug do código.
+
+Nenhum cenário é declarado aprovado sem execução real. Os anexos A e B no fim do documento registram cada ID e a cobertura dos módulos dos colegas.
+
+---
+
 ## 1. ACConfig
 
 | ID | Cenário | Entrada | Saída esperada |
@@ -142,4 +172,31 @@ Config de teste: `ACConfig` padrão. `now` explícito. Pesos citados conforme `A
 2. No Roblox Studio (place de teste, **não** o jogo): colar cada módulo em um ModuleScript e rodar os cenários pelo command bar / `execute_luau` puro.
 3. Em CI: Luau CLI + runner (a definir em `roblox-tooling`).
 
-Estado atual: **não executado** - não há runtime Luau instalado na máquina desta rodada. Nenhum resultado é declarado como aprovado até a execução real.
+Estado atual: **executado em 16/12/2026** com Lune 0.11.2 - 85/85 dos cenários deste documento passaram (ver "Resultado da execução" no início). Os anexos abaixo registram cada ID.
+
+---
+
+## Anexo A - Resultado por cenário
+
+Todos os IDs abaixo foram executados (o harness não tem skip: cada caso é PASS ou FAIL).
+
+- **ACConfig (13/13):** CFG-01 PASS, CFG-02 PASS, CFG-03 PASS, CFG-04 PASS, CFG-05 PASS, CFG-06 PASS, CFG-07 PASS, CFG-08 PASS, CFG-09 PASS, CFG-10 PASS, CFG-11 PASS, CFG-12 PASS, extra `GetRule` na derivada PASS.
+- **ACEvidence (30/30):** EVD-01 PASS, EVD-02 PASS, EVD-03 PASS, EVD-04 PASS, EVD-05 PASS, EVD-06 PASS, EVD-07 PASS, EVD-08 PASS, EVD-09 PASS, EVD-10 PASS, EVD-11 PASS, EVD-12 PASS, EVD-13 PASS, EVD-14 PASS, EVD-15 PASS, EVD-16 PASS, EVD-17 PASS, EVD-18 PASS, EVD-19 PASS, EVD-20 PASS, EVD-21 PASS, EVD-22 PASS, EVD-23 PASS, EVD-24 PASS, EVD-25 PASS, EVD-26 PASS, EVD-27 PASS, EVD-28 PASS, EVD-29 PASS, EVD-30 PASS.
+- **ACEventBus (17/17):** BUS-01 PASS, BUS-02 PASS, BUS-03 PASS, BUS-04 PASS, BUS-05 PASS, BUS-06 PASS, BUS-07 PASS, BUS-08 PASS, BUS-09 PASS, BUS-10 PASS, BUS-11 PASS, BUS-12 PASS, BUS-13 PASS, BUS-14 PASS, BUS-15 PASS, BUS-16 PASS, BUS-17 PASS.
+- **ACDecisionEngine (21/21):** DEC-01 PASS, DEC-02 PASS, DEC-03 PASS, DEC-04 PASS, DEC-05 PASS, DEC-06 PASS, DEC-07 PASS, DEC-08 PASS, DEC-09 PASS, DEC-10 PASS, DEC-11 PASS, DEC-12 PASS, DEC-03b PASS, DEC-13 PASS, DEC-14 PASS, DEC-15 PASS, DEC-16 PASS, DEC-17 PASS, DEC-18 PASS, DEC-19 PASS, DEC-20 PASS.
+- **Integração (4/4):** INT-01 PASS, INT-02 PASS, INT-03 PASS, INT-04 PASS.
+
+## Anexo B - Cobertura dos módulos dos colegas nesta rodada
+
+| Módulo | Roteiro | Executado em Lune | Resultado |
+|--------|---------|-------------------|-----------|
+| `ACRateLimiter` | `docs/Testes-manuais.md` §2 | Sim, `tests/acratelimiter_test.luau` (13 cenários) | 13/13 PASS |
+| `ACValidate` | `docs/Testes-manuais.md` §1 | Parcial, `tests/acvalidate_test.luau` (22 cenários de tipos puros) | 22/22 PASS. Validadores de `Vector3`, `CFrame`, `Color3`, `Instance`, `Player`, `Humanoid` e `Tool` exigem runtime Roblox - **pendentes** |
+| `ACRemoteGuard` | `docs/Testes-manuais.md` §3 | Parcial, `tests/acremoteguard_test.luau` (12 cenários) com mocks de `game`/`script`/`require` | 12/12 PASS. `attach` com `RemoteEvent` real e a janela de dedup de 5 s - **pendentes** |
+| `ACMovement` / `ACGrants` | `docs/Testes-manuais-Movimento.md` | Não | Dependem de `workspace`, `Players`, personagem, `RunService`, `task` e física real; em Lune isso testaria os mocks, não o módulo. Roteiro permanece no documento do colega para playtest autorizado |
+
+Divergências doc↔código observadas (não corrigidas para não editar módulo de colega):
+- `docs/Testes-manuais.md` chama `reg:wrap(...)` e `reg:attach()` com dois-pontos, mas `ACRemoteGuard` expõe `reg.wrap(...)` e `reg.attach()` sem `self` (ponto).
+- O caso de rate do mesmo roteiro espera a 4ª chamada bloqueada, mas em modo sombra o guard deixa passar por design; o teste só bloqueia com `setEnforce(..., true)`.
+- O caso de dedup espera 1 evento em 10 chamadas inválidas, mas após 3 chamadas o rate limit gera um motivo diferente e, portanto, um segundo evento. O teste isola dedup com rate alto.
+

@@ -84,6 +84,8 @@ dialog.DialogChoiceSelected:Connect(function(player, choice)
 	end
 end)
 
+local escolhasPorDialogo = {}
+
 for _, item in ipairs(itens) do
 	local escolha = Instance.new("DialogChoice")
 	escolha.Name = item.nome
@@ -91,24 +93,32 @@ for _, item in ipairs(itens) do
 	escolha.ResponseDialog = item.fala
 	escolha.Parent = cumprimento
 
-	escolha.Selected:Connect(function(player)
-		local sucesso, asset = pcall(function()
-			return InsertService:LoadAsset(item.id)
-		end)
-
-		if not sucesso then
-			warn("Erro ao carregar " .. item.nome .. ": " .. tostring(asset))
-			return
-		end
-
-		local tool = asset:FindFirstChildWhichIsA("Tool", true)
-
-		if tool then
-			tool.Parent = player:WaitForChild("Backpack")
-		else
-			warn("O asset " .. item.nome .. " não contém uma Tool.")
-		end
-
-		asset:Destroy()
-	end)
+	escolhasPorDialogo[escolha] = item
 end
+
+dialog.DialogChoiceSelected:Connect(function(player, escolha)
+	local item = escolhasPorDialogo[escolha]
+
+	if not item then
+		return
+	end
+
+	local sucesso, asset = pcall(function()
+		return InsertService:LoadAsset(item.id)
+	end)
+
+	if not sucesso then
+		warn("Erro ao carregar " .. item.nome .. ": " .. tostring(asset))
+		return
+	end
+
+	local tool = asset:FindFirstChildWhichIsA("Tool", true)
+
+	if tool then
+		tool.Parent = player:WaitForChild("Backpack")
+	else
+		warn("O asset " .. item.nome .. " não contém uma Tool.")
+	end
+
+	asset:Destroy()
+end)

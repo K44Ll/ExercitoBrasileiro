@@ -219,7 +219,7 @@ end
 
 local presoGui = nil
 local countdownLabel = nil
-local countdownThread = nil
+local motivoLabel = nil
 
 local function formatarTempo(seg)
     local m = math.floor(seg / 60)
@@ -267,6 +267,7 @@ local function criarGUIPreso(tempoInicial, motivo, nomeOficial)
     lblMotivo.TextSize = 13
     lblMotivo.TextWrapped = true
     lblMotivo.Parent = topBar
+    motivoLabel = lblMotivo
 
     -- Countdown central
     local cdFrame = Instance.new("Frame")
@@ -296,6 +297,8 @@ end
 UpdateCountdown.OnClientEvent:Connect(function(tempoRestante, motivo, nomeOficial, celaIndex)
     if not presoGui then
         criarGUIPreso(tempoRestante, motivo, nomeOficial)
+    elseif motivoLabel then
+        motivoLabel.Text = "Motivo: " .. motivo .. "  |  Preso por: " .. nomeOficial
     end
     if countdownLabel then
         countdownLabel.Text = formatarTempo(tempoRestante)
@@ -318,6 +321,17 @@ LiberarPreso.OnClientEvent:Connect(function()
         presoGui:Destroy()
         presoGui = nil
         countdownLabel = nil
+        motivoLabel = nil
+    end
+end)
+
+-- Morte/respawn: a pena continua no servidor, mas a UI antiga nao deve sobreviver ao personagem
+localPlayer.CharacterAdded:Connect(function()
+    if presoGui then
+        presoGui:Destroy()
+        presoGui = nil
+        countdownLabel = nil
+        motivoLabel = nil
     end
 end)
 

@@ -2,7 +2,7 @@ local tool = script.Parent
 local player = game.Players.LocalPlayer
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local chatGate = ReplicatedStorage:WaitForChild("RecrutamentoChatGate")
-local falas = require(script:WaitForChild("Falas"))
+local falas = require(script:WaitForChild("Falas"))(player.Name)
 
 local guiName = "RecrutamentoGUI"
 local screenGui = nil
@@ -11,26 +11,27 @@ local lastSent = 0
 local savedScrollPos = Vector2.new(0, 0)
 
 local function sendChatMessage(lineIndex, msg)
-	if type(msg) ~= "string" or msg == "" or #msg > 500 then return end
+	if type(msg) ~= "string" or msg == "" or #msg > 500 then return false end
 
 	local gateOk, approved = pcall(function()
-		return chatGate:InvokeServer(lineIndex)
+		return chatGate:InvokeServer(lineIndex, msg)
 	end)
-	if not gateOk or not approved then return end
+	if not gateOk or not approved then return false end
 
 	local tcs = game:GetService("TextChatService")
-	if tcs.ChatVersion ~= Enum.ChatVersion.TextChatService then return end
+	if tcs.ChatVersion ~= Enum.ChatVersion.TextChatService then return false end
 
 	local channels = tcs:FindFirstChild("TextChannels")
 	local channel = channels and channels:FindFirstChild("RBXGeneral")
-	if channel then
-		local ok, err = pcall(function()
-			channel:SendAsync(msg)
-		end)
-		if not ok then
-			warn("[Recrutamento] Falha ao enviar mensagem pelo TextChatService:", err)
-		end
+	if not channel then return false end
+	local ok, err = pcall(function()
+		channel:SendAsync(msg)
+	end)
+	if not ok then
+		warn("[Recrutamento] Falha ao enviar mensagem pelo TextChatService:", err)
+		return false
 	end
+	return true
 end
 
 local function buildGUI()
@@ -160,10 +161,14 @@ local function buildGUI()
 			btnSend.MouseButton1Click:Connect(function()
 				local now = os.time()
 				if now - lastSent >= 30 then
-					lastSent = now
-					sendChatMessage(i, fala)
-					btnSend.Text = "OK!"
-					btnSend.BackgroundColor3 = Color3.fromRGB(100, 150, 100)
+					if sendChatMessage(i, fala) then
+						lastSent = now
+						btnSend.Text = "OK!"
+						btnSend.BackgroundColor3 = Color3.fromRGB(100, 150, 100)
+					else
+						btnSend.Text = "Negado."
+						btnSend.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+					end
 					task.delay(1, function()
 						if btnSend and btnSend.Parent then
 							btnSend.Text = "Enviar."

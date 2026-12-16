@@ -7,13 +7,13 @@ status: concluido
 
 ## Resumo
 
-Correções aplicadas apenas nos scripts exclusivamente meus: `Thread` e `Shared.Hello` (tombstones), `Webhook` (helper morto, proxy documentado, URL inválida com erro claro), `TextSafety` (limite em caracteres UTF-8), `Hitmarker` (número mágico), `Ragdoll` (constraint duplicada) e `CombatLog` (API `Push`/`Clear`). Cada alteração foi relida no Studio depois do `multi_edit` (evidência abaixo). `K-03` (Signal/Trove) ficou só documentado com plano, e os findings cujos donos nesta rodada são outros agentes ficaram adiados.
+Correções aplicadas apenas nos scripts exclusivamente meus: `Thread` (shim de compatibilidade sobre `task.*`, após a regressão do tombstone), `Shared.Hello` (tombstone), `Webhook` (helper morto, proxy documentado, URL inválida com erro claro), `TextSafety` (limite em caracteres UTF-8), `Hitmarker` (número mágico), `Ragdoll` (constraint duplicada) e `CombatLog` (API `Push`/`Clear`). Cada alteração foi relida no Studio depois do `multi_edit` (evidência abaixo). `K-03` (Signal/Trove) ficou só documentado com plano, e os findings cujos donos nesta rodada são outros agentes ficaram adiados.
 
 ## Correções
 
 | Finding | Mudança aplicada | Verificação (releitura pós-edit) | Status |
 |---|---|---|---|
-| **K-15** `Thread` morto | Fonte substituída por tombstone: comentário + `error("ACS_Engine.Modules.Thread está obsoleto; use task.wait/task.spawn/task.delay.", 0)`. Não há ferramenta de exclusão de instância no MCP, então o tombstone é o mais próximo de "apagar": falha alto se alguém requerer. | `script_read` → 4 linhas, começa com `-- OBSOLETO (K-15)` e termina em `error(...)`. Nenhuma referência a `Thread` no DataModel (grep da Rodada 1). | **Resolvido (tombstone)** |
+| **K-15** `Thread` morto | Primeira tentativa: tombstone com `error(...)`. **Regressão no playtest** (consumidor real: `ACS_Framework`). Correção final: shim de compatibilidade sobre `task.*` — ver "Regressão pós-playtest". | `script_grep('WaitForChild%("Thread"%)')` → único consumidor `ACS_Framework` l. 26; `loadstring(Thread.Source)` → sintaxe ok; execução → `Wait`/`Spawn`/`Delay` funcionam. | **Resolvido (shim)** |
 | **K-16** `Shared.Hello` morto | Mesmo padrão: tombstone com `error("Shared.Hello está obsoleto e sem referências; remova o require.", 0)`. | `script_read` → 3 linhas + newline; sem referências (`Shared%.Hello` sem matches). | **Resolvido (tombstone)** |
 | **K-18** `Webhook` | `_match` removida; `formatUrl` agora devolve `nil` quando a URL não é reconhecida; `module.new` erra com mensagem explícita; proxy `hooks.hyra.io` mantido de propósito e documentado em comentário. | `script_read` → arquivo de 45 linhas; `_match` não existe mais; `if not id or not token then return nil end`; `error("[Webhook] URL inválida...", 2)` em `new`. | **Resolvido** |
 | **K-19** `TextSafety` | `ValidateIdentifier` passou a usar `pcall(utf8.len, normalized)` como `ValidateFreeText` já fazia: conta caracteres, não bytes, e rejeita UTF-8 inválido. | `script_read` → l. 37-43: `local ok, length = pcall(utf8.len, normalized)` / `if not ok or not length then return nil, "invalid_utf8"` / `if length == 0 or length > maxCharacters then return nil, "invalid_length"`. | **Resolvido** |
@@ -64,9 +64,53 @@ Passos propostos (em rodada futura, com teste):
 | K-20/K-21/K-22 | UI e configs de terceiros; fora da lista. |
 | Refatoração das branches do `Hitmarker` (K-05) | Não há como garantir equivalência visual sem playtest. |
 
+## Regressão pós-playtest
+
+**Sintoma:** no playtest, `ACS_Framework` falhou com "Requested module experienced an error while loading" porque a l. 26 ainda requer o `Thread` (`local Thread = require(Mods:WaitForChild("Thread"))`) e o tombstone da primeira tentativa lançava `error(...)` no topo do módulo.
+
+**Causa raiz da conclusão errada na Rodada 1:** `script_grep("Thread")` é limitado a 50 resultados e os comentários do `TopbarPlus` esgotaram o limite antes de chegar ao `ACS_Framework`. O padrão específico `Modules%.Thread` não casou porque o require é `Mods:WaitForChild("Thread")`, sem a palavra "Modules". Lição: ausência de consumidores nunca é concluída por um grep truncado; usar padrões específicos e confirmar por leitura.
+
+**Consumidores reais (verificados):** `StarterPlayer.StarterCharacterScripts.ACS_Client.ACS_Framework` é o único:
+- l. 26: require do módulo.
+- l. 1328: `Thread:Wait(0.05)`; l. 2512: `Thread:Wait()`.
+- l. 1672, 1677, 1682: `Thread:Spawn(function() ... end)`.
+- l. 2001, 2007, 2019, 2025, 2038, 2044, 2053, 2058: `Thread:Spawn(CreateBullet)` / `Thread:Spawn(Recoil)`.
+- `Thread:Delay` não é usado hoje, mas foi mantido na API.
+
+**Correção aplicada (shim):**
+
+```lua
+local Thread = {}
+
+function Thread:Wait(t)
+	task.wait(t)
+end
+
+function Thread:Spawn(callback)
+	task.spawn(callback)
+end
+
+function Thread:Delay(t, callback)
+	task.delay(t, callback)
+end
+
+return Thread
+```
+
+Semântica preservada: `Wait(t)` equivale ao antigo laço de `Heartbeat:Wait()` até `t`; `Wait()` espera um frame; `Spawn(fn)` roda `fn` sem argumentos em nova thread (o antigo `BindableEvent.Event:connect` + `:Fire()`); `Delay(t, fn)` agenda a execução.
+
+**Verificação sem playtest:**
+- `loadstring(Thread.Source)` → sintaxe ok.
+- Execução do módulo → tabela com `Wait`, `Spawn`, `Delay` (funções).
+- `Spawn` chamou o callback imediatamente; `Delay(0.01)` disparou após `Wait(0.05)`.
+- Releitura do Source: 18 linhas, `return Thread` no final.
+
+**Nova passada por tombstones:** `script_grep("OBSOLETO")` só encontra `ReplicatedStorage.Shared.Hello` (K-16) e um comentário do `Economia`. `Hello` não tem consumidores (`WaitForChild("Hello")` sem matches; `%.Hello`/`"Hello"` só aparecem em strings de pacotes) e permanece como tombstone.
+
 ## Erros novos encontrados ao reler
 
-Nenhum. As releituras pós-edit mostram sintaxe íntegra nos 7 scripts; os tombstones não têm código após o `error`; o `CombatLog` mantém a tabela retornada (o `table.insert` do `ACS_Server` continua funcionando no array, as funções ficam em chaves de hash). O único ponto de atenção é comportamento, não sintaxe: se algum script requerer `Thread`/`Hello` por caminho dinâmico não detectado no grep, o tombstone agora lança erro explícito em vez de funcionar silenciosamente - o que é o objetivo.
+- **Regressão K-15 (corrigida):** o tombstone quebrou um consumidor real. Não é erro de sintaxe, é erro de contrato: módulo com consumidor não pode ser tombstonado sem migrar o consumidor. A correção está na seção "Regressão pós-playtest"; o `Thread` agora é shim.
+- Nas releituras após as correções não há erro de sintaxe; os demais scripts alterados (`Hello`, `Webhook`, `TextSafety`, `Hitmarker`, `Ragdoll`, `CombatLog`) não têm consumidores que dependam da API removida (`_match` era local; `ValidateIdentifier` só ficou mais permissivo para UTF-8).
 
 ## Snapshot atualizado em `game-source/`
 

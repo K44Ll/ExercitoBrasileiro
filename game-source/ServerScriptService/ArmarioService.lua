@@ -80,13 +80,31 @@ local function resolveAccessoryForPlayer(player, accessoryName)
 	return nil, "NotAllowed"
 end
 
-local function accessoryKind(accessoryName)
-	local lowerName = string.lower(accessoryName)
-	if string.find(lowerName, "cap") or string.find(lowerName, "helm") or string.find(lowerName, "boina") or string.find(lowerName, "gorro") or string.find(lowerName, "chapeu") or string.find(lowerName, "bone") then
-		return "Head"
+-- Classificacao por TOKENS do nome (evita "CAPA" virar capacete).
+-- Heuristica: o catalogo nao expoe um campo de tipo, entao o nome e a unica pista.
+local HEAD_TOKENS = { cap = true, capacete = true, helm = true, boina = true, gorro = true, chapeu = true, bone = true }
+local HEAD_PREFIXES = { "capacete", "helm", "boina", "gorro", "chapeu", "bone" }
+local VEST_TOKENS = { colete = true, vest = true }
+local VEST_PREFIXES = { "colete" }
+
+local function startsWithAny(token, prefixes)
+	for _, prefix in ipairs(prefixes) do
+		if string.sub(token, 1, #prefix) == prefix then
+			return true
+		end
 	end
-	if string.find(lowerName, "colt") or string.find(lowerName, "vest") or string.find(lowerName, "colete") then
-		return "Vest"
+	return false
+end
+
+local function accessoryKind(accessoryName)
+	local lowerName = string.lower(tostring(accessoryName))
+	for token in string.gmatch(lowerName, "[%a]+") do
+		if HEAD_TOKENS[token] or startsWithAny(token, HEAD_PREFIXES) then
+			return "Head"
+		end
+		if VEST_TOKENS[token] or startsWithAny(token, VEST_PREFIXES) then
+			return "Vest"
+		end
 	end
 	return "Other"
 end
@@ -217,15 +235,22 @@ local function applyBuffs(player)
 	if hasHelmet then multiplier += 0.15 end
 	if hasVest then multiplier += 0.15 end
 
-	local newMaxHealth = 100 * multiplier
+	-- Base original do personagem (nao fixa em 100): preserva MaxHealth de outros sistemas.
+	local base = humanoid:GetAttribute("ArmarioBaseMaxHealth")
+	if type(base) ~= "number" then
+		base = humanoid.MaxHealth
+		humanoid:SetAttribute("ArmarioBaseMaxHealth", base)
+	end
+	local newMaxHealth = base * multiplier
 	humanoid.MaxHealth = newMaxHealth
 	humanoid.Health = math.min(humanoid.Health, newMaxHealth)
 end
 
-local function countEquippedAccessories(character)
+-- Conta apenas acessorios gerenciados pelo sistema (catalogo), nao o avatar padrao.
+local function countEquippedAccessories(player, character)
 	local count = 0
 	for _, child in ipairs(character:GetChildren()) do
-		if child:IsA("Accessory") then
+		if child:IsA("Accessory") and resolveAccessoryForPlayer(player, child.Name) then
 			count += 1
 		end
 	end
@@ -267,7 +292,7 @@ local function equipAccessory(player, accessoryName)
 				child:Destroy()
 			end
 		end
-	elseif countEquippedAccessories(character) >= MAX_ACCESSORIES then
+	elseif countEquippedAccessories(player, character) >= MAX_ACCESSORIES then
 		return false, "Limite de acessorios atingido.", "LimitReached"
 	end
 

@@ -201,11 +201,41 @@ if not hasClearPath(oficialRoot, alvoRoot) then return end
 
 **Status:** Corrigido estaticamente.
 
+### S-07 (parcial) - `CDA Revision AC` indexa `plr.Banned`, que não existe (Alta) - `ServerScriptService.CDA Revision AC`
+
+**Antes**
+```lua
+if plr.Banned.Value then
+	plr:Kick("Você foi banido por: "..script.Name)
+end
+...
+plr.Banned.Value = true
+plr:Kick("Você foi banido por: "..script.Name)
+```
+**Depois**
+```lua
+-- punicao automatica desativada; sinal do cliente nao e prova
+local LOG_COOLDOWN = 10
+local lastLog = {}
+rmt.OnServerEvent:Connect(function(plr)
+	local now = os.clock()
+	if lastLog[plr] and now - lastLog[plr] < LOG_COOLDOWN then return end
+	lastLog[plr] = now
+	warn(("[CDA-AC] sinal Eventos.Ok de %s (%d) - apenas log, sem punicao"):format(plr.Name, plr.UserId))
+end)
+```
+**Por que desativar em vez de banir:** `plr.Banned` nunca existiu (o `Banned` do grep é o `Settings` do HD Admin, não uma propriedade do Player) - o erro confirmado em playtest é `Banned is not a valid member of Player`. Além disso, `Eventos.Ok` é disparado pelo `ACS_Framework` no **cliente**, e o detector de fly tem falso-positivo (BodyGyro legítimo). Banir por esse sinal puniria inocentes e seria trivialmente abusável (o próprio executor escolhe quando disparar). O ban real e persistente do jogo é o nativo do Roblox: `AdminService` usa `Players:BanAsync` e `Players.BanningEnabled` está `true` no lugar. Até a equipe de anti-cheat entregar validação server-side, o CDA fica só como log.
+
+**Como verificar:** `loadstring`: OK. Em playtest: disparar `Eventos.Ok` não deve mais gerar erro nem kick; deve aparecer no Output no máximo um warn a cada 10 s por jogador.
+
+**Status:** Corrigido estaticamente (log-only, sem punição).
+
 ## Verificação executada
 
-- Compilação sem execução (`loadstring(source)` em Edit mode): `ACS_Server` OK, `SegurarService` OK, `PrisaoServer` OK, `HeistJoalheriaV2` OK, `HeistClientSystem` OK, `CodigosModule` OK.
+- Compilação sem execução (`loadstring(source)` em Edit mode): `ACS_Server` OK, `SegurarService` OK, `PrisaoServer` OK, `HeistJoalheriaV2` OK, `HeistClientSystem` OK, `CodigosModule` OK, `CDA Revision AC` OK.
 - Snapshots em `game-source/` sincronizados por substituição textual: `ServerScriptService/ACS_Server.lua`, `ServerScriptService/services/SegurarService.lua`, `ReplicatedStorage/CodigosModule.lua`.
 - Checagem de integridade dos snapshots contra o Studio por hash polinomial (mod 1e9+7, segredo normalizado): `SegurarService` e `CodigosModule` idênticos byte a byte; `ACS_Server` idêntico após correção de uma linha só com tab e remoção do newline final (`39903|557580813` nos dois lados).
+- Nova passada por erros do mesmo tipo (membro inexistente/API morta) nos scripts tocados, checada no DataModel: `BasePart.Massless` existe, `RaycastParams.RespectCanCollide` existe, `Model.GetPivot` existe, `Humanoid.PlatformStand`/`JumpPower`/`Health` existem, `Tool` ok, `Players.BanAsync` existe (`BanningEnabled = true`), `StarterPlayer.CharacterWalkSpeed` existe. Nenhuma outra propriedade inexistente encontrada; o único `.Banned` restante no projeto é o `Settings` do HD Admin (config de rank, não propriedade de Player).
 - **Não** foi feito playtest (proibido nesta rodada): nenhum dos patches foi exercitado em runtime.
 
 ## Nova passada de segurança (achados da releitura)
@@ -220,7 +250,7 @@ if not hasClearPath(oficialRoot, alvoRoot) then return end
 ## Findings adiados (justificativa)
 
 - **S-06 (DataStores, Alta):** dono é a Débora; instrução explícita de não mexer nesta rodada.
-- **S-07 (anti-cheat inerte, Alta):** outra equipe está construindo o anti-cheat novo; não toquei em `CDA Revision AC`/`AntiCheatClient`.
+- **S-07 (anti-cheat inerte, Alta):** parcialmente tratado - o `CDA Revision AC` agora é log-only (seção acima); `AntiCheatClient` segue intocado porque outra equipe está construindo o anti-cheat novo.
 - **S-08 (segredos/webhooks, Alta):** etapa coordenada; nada foi rotacionado nem removido.
 - **S-09 (fuga da prisão, Alta):** depende de `MainMenuService`/`LoadingUI` (Beatriz) e de `ViagemRapidaEvent` (não listado nesta rodada). Recomendo corrigir junto com a revisão de prisão: bloquear respawn/teleporte/grab para quem está em `celaState`.
 - **S-11 a S-24, S-25 a S-37:** não autorizados nesta rodada (assédio via Whizz/Suppression, relays ACS, granada, Equip, Torre, honeypots, PIX, compras, LoadingFinished, HD Admin, servidor privado, ViagemRapida, gate de Recrutamento, AcessId, ban temporário, Surrender, Drag, remotes órfãos, admin, detector de fly).

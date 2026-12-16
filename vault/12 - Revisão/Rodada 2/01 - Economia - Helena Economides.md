@@ -124,6 +124,41 @@ end)
 - Erros novos encontrados na releitura: **nenhum**.
 - Playtest: **não executado** (proibido nesta rodada) - comportamento em runtime não comprovado.
 
+## Correção pós-playtest: `WaitForChild("Kali")` infinito (E-26)
+
+**Erro confirmado em playtest:** `Infinite yield possible on 'Workspace:WaitForChild("Kali")'` em `StarterPlayer.StarterPlayerScripts.HeistClientSystem` (linha 273).
+
+**Causa raiz (confirmada por consulta pura à hierarquia):** `Workspace.Kali` como filho direto = **0 instâncias**; `Workspace["LADO DE FORA"].Kali` = **1**. O `WaitForChild` sem timeout em caminho inexistente trava a thread para sempre. O mesmo erro existia no servidor: `ServerScriptService.HeistJoalheriaV2` linha 8 `Workspace:WaitForChild("Joalheria")` (Joalheria também só existe dentro de `LADO DE FORA`) e linha 50 `Workspace:WaitForChild("Kali")` - como a linha 8 vem antes de tudo, **o script inteiro do heist no servidor nunca iniciava** (prompts e handlers depois dela jamais eram conectados).
+
+**Mudança aplicada (código apenas, nenhum modelo movido):**
+- Helper `esperarModelo(nome, timeout)` nos dois scripts: procura na raiz do Workspace, depois em `LADO DE FORA`, em loop de até 10 s (0,5 s por passo), devolvendo `nil` se não achar.
+- `HeistClientSystem`: `kaliModel` pode ser `nil`; o handler de prompt já checava, e o `task.spawn` agora sai cedo (`if not kaliModel then return end`). O resto do heist continua funcionando sem a Kali.
+- `HeistJoalheriaV2`: guardas em `botaoMain`/`porta1`/`porta2`/`porta2Forcefield`/`sirene` e nos 3 laços sobre `joalheria` (`joalheria and joalheria:GetChildren() or {}`); avisos quando os modelos não existem.
+
+**Verificação:** `loadstring(Source)` compilou os dois scripts sem erro de sintaxe; trechos alterados relidos do Studio; snapshots conferidos por checksum. **Sem playtest nesta rodada** - em runtime, ainda não comprovado.
+
+**Status:** Corrigido em código (cliente e servidor alinhados).
+
+> Nota de concorrência: `HeistJoalheriaV2` está sendo editado em paralelo pelo agente dono do heist. Durante esta correção, dois guardas meus nos laços de `joalheria` chegaram a ser revertidos por uma escrita concorrente e foram reaplicados. O snapshot é um retrato verificado no momento do checksum (14892 bytes / soma 1259979); se o dono editar de novo, o snapshot dele é que fica válido.
+
+## Nova passada: `WaitForChild` sem timeout / caminhos inexistentes
+
+| Script | Ocorrência | Caminho existe? | Classificação |
+|---|---|---|---|
+| `HeistClientSystem` | `Workspace:WaitForChild("Kali")` | ❌ (está em `LADO DE FORA`) | **Corrigido (E-26)** |
+| `HeistJoalheriaV2` | `Workspace:WaitForChild("Joalheria")`, `Workspace:WaitForChild("Kali")` | ❌ (ambos em `LADO DE FORA`) | **Corrigido (E-26)** |
+| `EconomiaGUI.MainScript` | `WaitForChild("Economia")`, `WaitForChild("Dinheiro")`, `ResgataCode`, `CodeResult` | ✅ (criados pelo servidor; resolvem quando `Economia`/`CodigosService` carregam) | Aceito: não são caminhos errados; travam só se o servidor nunca criar (coberto por E-01/E-07) |
+| `MoneyService` | `WaitForChild("Economia")` em `AddMoney` | ✅ (existe após a carga) | Aceito: API interna sem chamadores; `2xMoney` já usa timeout de 5 s |
+| `GamepassesService` | `LoadingFinished`, `VIP/2xMoney/Radio` (com timeout de 5 s) | ✅ | Aceito |
+| `radioconfig` | `Eventos.RadioAction`, `Eventos.ID`, `Character.Radio`, `TextSafety` | ✅ | Aceito |
+| `OPENLOJA`, `DragScript`, `BTN_FECHA`, `PixClientSystem` | `Frame`, `PlayerGui`, `Data` (timeout 10 s), `Knit` | ✅ | Aceito |
+| `CodigosService`, `Launch`, `CodigosModule` | `TextSafety`, `CodigosModule`, `Knit` | ✅ | Aceito |
+
+## Snapshots atualizados nesta correção
+
+- Novos: `game-source/StarterPlayer/StarterPlayerScripts/HeistClientSystem.lua` (10330 bytes, soma 861884) e `game-source/ServerScriptService/HeistJoalheriaV2.lua` (14892 bytes, soma 1259979).
+- Os 11 arquivos alterados por mim nesta sessão foram conferidos contra o `Source` atual: **11 OK, 0 divergências**.
+
 ## Links
 
 [[Home]] · [[Equipe de Revisão]] · [[01 - Economia - Helena Economides]] · [[Economia]] · [[Loja e Gamepasses]] · [[Códigos e Recompensas]] · [[PIX]] · [[DataStores]] · [[Salvamento e Carregamento]]

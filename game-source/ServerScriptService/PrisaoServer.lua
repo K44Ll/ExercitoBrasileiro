@@ -21,17 +21,21 @@ local SolicitarAlvo  = remotes:WaitForChild("SolicitarAlvo")
 -- DataStore para persistência
 local PrisaoStore = DataStoreService:GetDataStore("PrisaoEB_v1")
 
--- Patentes que NAO podem prender
-local NAO_OFICIAIS = {
-    ["[C]"]     = true,
-    ["[Rcr]"]   = true,
-    ["[Sd]"]    = true,
-    ["[Cb]"]    = true,
-    ["[3\xc2\xb0 Sgt]"] = true,
-    ["[2\xc2\xb0 Sgt]"] = true,
-    ["[1\xc2\xb0 Sgt]"] = true,
-    ["[ST]"]    = true,
-    ["CARREGANDO..."] = true,
+-- [SEGURANCA] Lista POSITIVA: so estas patentes podem prender.
+-- Patente desconhecida (ou com grafia diferente) fica sem a Tool.
+local OFICIAIS = {
+    ["[Asp]"]      = true,
+    ["[2\xc2\xb0 Ten]"] = true,
+    ["[1\xc2\xb0 Ten]"] = true,
+    ["[Cap]"]      = true,
+    ["[Maj]"]      = true,
+    ["[Ten-Cel]"]  = true,
+    ["[Cel]"]      = true,
+    ["[Gen-Brig]"] = true,
+    ["[Gen-Div]"]  = true,
+    ["[Gen-Ex]"]   = true,
+    ["[SCmdt]"]    = true,
+    ["[Cmdt]"]     = true,
 }
 
 -- Estado das celas: celaState[i] = {ocupado=bool, preso=Player, countdown=int, thread=coroutine}
@@ -40,9 +44,6 @@ local celaState = {}
 for i = 1, NUM_CELAS do
     celaState[i] = {ocupado = false, preso = nil, countdown = 0}
 end
-
--- Pendencias de prisao: userId -> {tempo=int (segundos)}
-local pendencias = {}
 
 -- Espera o alvo da GUI do oficial: oficialId -> alvoPlayer
 local aguardandoConfirmacao = {}
@@ -53,52 +54,72 @@ local function isOficial(plr)
     if not ls then return false end
     local pat = ls:FindFirstChild("Patente")
     if not pat then return false end
-    return not NAO_OFICIAIS[pat.Value]
+    return OFICIAIS[pat.Value] == true
+end
+
+-- Helper: localiza a cela. As celas vivem em Workspace.PRISAO (Cela1..Cela8);
+-- o fallback mantem compatibilidade com o layout antigo (CelaN na raiz do Workspace).
+local function getCela(celaIndex)
+    local prisao = workspace:FindFirstChild("PRISAO")
+    local cela = prisao and prisao:FindFirstChild("Cela" .. celaIndex)
+    if cela then return cela end
+    return workspace:FindFirstChild("Cela" .. celaIndex)
 end
 
 -- Helper: abre/fecha porta via Tween (desliza para cima para abrir)
 local portaOrigins = {}
+local portaTweens = {}
 
 local function getPorta(celaIndex)
-    local cela = workspace:FindFirstChild("Cela" .. celaIndex)
+    local cela = getCela(celaIndex)
     if not cela then return nil end
     return cela:FindFirstChild("Porta")
 end
 
-local function fecharPorta(celaIndex)
+local function tweenPorta(celaIndex, offset)
     local porta = getPorta(celaIndex)
     if not porta then return end
-    -- Garante que a posição original está salva
     if not portaOrigins[celaIndex] then
         portaOrigins[celaIndex] = porta.CFrame
     end
-    local targetCF = portaOrigins[celaIndex]
+    local anterior = portaTweens[celaIndex]
+    if anterior then anterior:Cancel() end
     porta.Anchored = true
-    porta.CanCollide = true
+    local targetCF = portaOrigins[celaIndex] + (offset or Vector3.new(0, 0, 0))
     local tween = TweenService:Create(porta, TweenInfo.new(0.8, Enum.EasingStyle.Quad), {CFrame = targetCF})
+    portaTweens[celaIndex] = tween
     tween:Play()
+end
+
+local function fecharPorta(celaIndex)
+    -- CanCollide=true ja no inicio do fechamento
+    local porta = getPorta(celaIndex)
+    if porta then porta.CanCollide = true end
+    tweenPorta(celaIndex)
 end
 
 local function abrirPorta(celaIndex)
     local porta = getPorta(celaIndex)
     if not porta then return end
-    if not portaOrigins[celaIndex] then
-        portaOrigins[celaIndex] = porta.CFrame
-    end
-    local origem = portaOrigins[celaIndex]
-    local targetCF = origem + Vector3.new(0, 5.5, 0)
-    porta.Anchored = true
-    local tween = TweenService:Create(porta, TweenInfo.new(0.8, Enum.EasingStyle.Quad), {CFrame = targetCF})
-    tween:Play()
-    tween.Completed:Wait()
+    -- CanCollide=false ja no inicio da abertura: a liberacao nunca fica presa atras do tween
     porta.CanCollide = false
+    tweenPorta(celaIndex, Vector3.new(0, 5.5, 0))
 end
 
 -- Helper: calcula centro geometrico da cela
 local function getCelaSpawnCFrame(celaIndex)
-    local cela = workspace:FindFirstChild("Cela" .. celaIndex)
+    local cela = getCela(celaIndex)
     if not cela then return nil end
     return cela:GetPivot()
+end
+
+-- [COORDENACAO] portaconfig gira qualquer Model com uma Part "Porta" ao toque - inclusive as celas.
+-- As celas sao controladas por este servidor: desliga o toque nas portas para nao brigar com o controlador.
+for i = 1, NUM_CELAS do
+    local porta = getPorta(i)
+    if porta then
+        porta.CanTouch = false
+    end
 end
 
 -- Helper: escolhe cela para prender
@@ -113,23 +134,8 @@ local function escolherCela()
     if #livres > 0 then
         return livres[math.random(1, #livres)]
     end
-    -- 2) Menor numero de presos (todas ocupadas = 1 por cela, pega qualquer)
-    -- Conta ocupantes
-    local counts = {}
-    for i = 1, NUM_CELAS do
-        counts[i] = celaState[i].ocupado and 1 or 0
-    end
-    local menorCount = math.huge
-    local candidatos = {}
-    for i = 1, NUM_CELAS do
-        if counts[i] < menorCount then
-            menorCount = counts[i]
-            candidatos = {i}
-        elseif counts[i] == menorCount then
-            table.insert(candidatos, i)
-        end
-    end
-    return candidatos[math.random(1, #candidatos)]
+    -- 2) Todas ocupadas: NAO sobrepor presos (corromperia o estado das celas)
+    return nil
 end
 
 -- Fila de escrita por jogador: serializa SetAsync/RemoveAsync e coalesce saves duplicados.
@@ -222,6 +228,8 @@ local function iniciarCountdown(preso, celaIndex, tempoSegundos, motivo, nomeOfi
         local remaining = tempoSegundos
         while remaining > 0 do
             task.wait(1)
+            -- A cela pode ter sido liberada e reutilizada: nao escrever no estado de outro preso
+            if celaState[celaIndex].preso ~= preso then return end
             remaining -= 1
             celaState[celaIndex].countdown = remaining
             -- Atualiza a cada segundo (ou a cada 5 para economizar)
@@ -238,7 +246,8 @@ local function iniciarCountdown(preso, celaIndex, tempoSegundos, motivo, nomeOfi
             end
         end
 
-        -- Tempo acabou: libera
+        -- Tempo acabou: libera somente se a cela ainda pertence a este preso
+        if celaState[celaIndex].preso ~= preso then return end
         if preso and preso.Parent then
             limparPendencia(preso.UserId)
             celaState[celaIndex].ocupado = false
@@ -268,10 +277,12 @@ local function prenderJogador(preso, celaIndex, tempoSegundos, motivo, nomeOfici
         char = preso.CharacterAdded:Wait()
     end
     local hrp = char:WaitForChild("HumanoidRootPart", 5)
-    if hrp then
-        -- Teletransporta ligeiramente acima do pivot da cela
-        hrp.CFrame = cf * CFrame.new(0, 3, 0)
+    if not hrp then
+        warn("[PrisaoServer] HumanoidRootPart do alvo não encontrado; prisão cancelada")
+        return
     end
+    -- Teletransporta ligeiramente acima do pivot da cela
+    hrp.CFrame = cf * CFrame.new(0, 3, 0)
 
     iniciarCountdown(preso, celaIndex, tempoSegundos, motivo, nomeOficial)
 end
@@ -340,9 +351,11 @@ SolicitarAlvo.OnServerEvent:Connect(function(oficial, alvo)
         return
     end
 
-    -- Verifica se o alvo já está preso
+    -- Verifica se o alvo já está preso (normaliza Player x personagem)
+    local alvoChar = alvo:IsA("Player") and alvo.Character or alvo
     for i = 1, NUM_CELAS do
-        if celaState[i].preso == alvo then
+        local ocupante = celaState[i].preso
+        if ocupante == alvo or (alvoChar and ocupante == alvoChar) then
             warn("[PrisaoServer] " .. alvo.Name .. " já está preso")
             return
         end
@@ -361,6 +374,29 @@ ConfirmarPrisao.OnServerEvent:Connect(function(oficial, motivo, tempoMinutos)
     if not alvo or not alvo.Parent then
         aguardandoConfirmacao[oficial.UserId] = nil
         warn("[PrisaoServer] Alvo ja saiu do jogo")
+        return
+    end
+
+    -- [SEGURANCA] revalida na confirmacao: o alvo pode ter morrido ou se afastado desde o clique
+    local oficialRoot = oficial.Character and oficial.Character:FindFirstChild("HumanoidRootPart")
+    if not oficialRoot then return end
+    local alvoRoot, alvoHum
+    if alvo:IsA("Player") then
+        local char = alvo.Character
+        alvoRoot = char and char:FindFirstChild("HumanoidRootPart")
+        alvoHum = char and char:FindFirstChildOfClass("Humanoid")
+    else
+        alvoRoot = alvo:FindFirstChild("HumanoidRootPart") or alvo.PrimaryPart
+        alvoHum = alvo:FindFirstChildOfClass("Humanoid")
+    end
+    if not alvoRoot or not alvoHum or alvoHum.Health <= 0 then
+        aguardandoConfirmacao[oficial.UserId] = nil
+        warn("[PrisaoServer] Alvo invalido no momento da confirmacao")
+        return
+    end
+    if (oficialRoot.Position - alvoRoot.Position).Magnitude > MAX_PRISON_DISTANCE then
+        aguardandoConfirmacao[oficial.UserId] = nil
+        warn("[PrisaoServer] Alvo fora do alcance na confirmacao")
         return
     end
 
@@ -400,6 +436,10 @@ ConfirmarPrisao.OnServerEvent:Connect(function(oficial, motivo, tempoMinutos)
 
     aguardandoConfirmacao[oficial.UserId] = nil
     local celaIndex = escolherCela()
+    if not celaIndex then
+        warn("[PrisaoServer] Todas as celas ocupadas; prisao nao aplicada")
+        return
+    end
     prenderJogador(alvo, celaIndex, tempo, safeReason, oficial.Name)
 end)
 
@@ -449,11 +489,20 @@ local function darTool(plr)
             if bpNow and not bpNow:FindFirstChild("Prisão") then
                 toolTemplate:Clone().Parent = bpNow
             end
+            local sgNow = plr:FindFirstChild("StarterGear")
+            if sgNow and not sgNow:FindFirstChild("Prisão") then
+                toolTemplate:Clone().Parent = sgNow
+            end
         else
-            -- Remove a tool se não é mais oficial
+            -- Remove a tool se não é mais oficial (Backpack E StarterGear)
             local bpNow = plr:FindFirstChild("Backpack")
             if bpNow then
                 local t = bpNow:FindFirstChild("Prisão")
+                if t then t:Destroy() end
+            end
+            local sgNow = plr:FindFirstChild("StarterGear")
+            if sgNow then
+                local t = sgNow:FindFirstChild("Prisão")
                 if t then t:Destroy() end
             end
         end
@@ -468,6 +517,7 @@ local function verificarPendencia(plr)
         local penalidade = 5 * 60
         task.wait(2) -- aguarda personagem spawnar
         local celaIndex = escolherCela()
+        if not celaIndex then return end
         prenderJogador(plr, celaIndex, penalidade, "Fuga durante cumprir pena", "Sistema")
     end
 end
@@ -486,9 +536,11 @@ Players.PlayerRemoving:Connect(function(plr)
             if remaining and remaining > 0 then
                 salvarPendencia(plr.UserId, remaining)
             end
+            -- Libera a cela ja; o thread do countdown confere o dono antes de limpar
             celaState[i].preso = nil
-            -- Cela permanece "ocupada" pelo contador, mas sem preso ativo
-            -- O thread do countdown cuida de liberar
+            celaState[i].ocupado = false
+            celaState[i].countdown = 0
+            abrirPorta(i)
         end
     end
 end)

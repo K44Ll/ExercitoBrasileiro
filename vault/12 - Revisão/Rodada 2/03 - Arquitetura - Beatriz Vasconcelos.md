@@ -24,6 +24,28 @@ Resultado: 6 corrigidos (A-01, A-04, A-05, A-06, A-08, A-12), 1 justificado (A-0
 | A-07 | Baixa | **Corrigido (vazamento) · Adiado (duplicação)** | `AbreGUI`: ao conectar um prompt, registra `prompt.Destroying` e remove a entrada de `connectedPrompts` (antes a tabela crescia com prompts destruídos pelo streaming). A duplicação de abertura continua: `AbreGUI` e o LocalScript de cada prompt fazem o mesmo `Enabled = true`; remover um dos lados exige decidir o dono e mexer em 24 LocalScripts do Workspace (área do Horácio). | Ler `AbreGUI` linhas 25-35; `script_grep "Armario"` mostra o LocalScript do prompt. |
 | A-10 | Média | **Corrigido (espera) · Adiado (teleporte)** | `SoftShutdown`: `ReserveServer` em `pcall`, com warn e `return` se falhar; a espera do `BindToClose` agora tem limite (`os.clock() + 20`) em vez de `while` sem fim. `TeleportToPrivateServer` (obsoleto) foi mantido: migrar para `TeleportAsync` + `ReservedServerId` mudaria a detecção de servidor reservado (`VIPServerId`/`VIPServerOwnerId`) usada no `PlayerAdded` e precisa de playtest. | Ler `SoftShutdown` (reserve em `pcall`, bloco de espera limitado). |
 
+## Pós-playtest (A-01)
+
+**Diagnóstico:** o playtest verificou `leaderstats.Ready` como *filho* do Folder. A implementação da Rodada 2 criava apenas o atributo `leaderstats:SetAttribute("Ready", true)` (o código está no lugar certo, logo após o `pcall(DaItem, plr)`); atributo não aparece como filho, então `leaderstats.Ready` era nil mesmo com o sinal existindo. Não era erro de posição no `LS`.
+
+**Correção:** o `LS` agora cria `leaderstats.Ready` como `BoolValue` (`false`) junto dos demais valores e, após a entrega dos itens, seta `Ready.Value = true` e o atributo homônimo. O `LoadingUI` passou a consumir os dois formatos (`isReady()` lê atributo e `BoolValue`) e mantém o deadline de 30 s com fallback, então não trava o loading em caso de erro.
+
+**EconomiaGUI × Economia:** `Economia` é criado pelo script `Economia` (área da Helena) e não é referenciado pelo `LS`; o `WaitForChild("Economia")` infinito está no `EconomiaGUI` (StarterGui), fora da minha área. Nada a corrigir no `LS`; recomendo timeout/guarda no `EconomiaGUI` (Helena/Lúcia).
+
+**Nova passada "valor esperado que nunca é criado" (bootstrap):**
+
+| Espera por | Onde | Existe? |
+|---|---|---|
+| `leaderstats`, `Patente`, `Ready` | `LoadingUI` | Sim — criados pelo `LS` |
+| `PlayerModule` | `LoadingUI` | Sim — engine (wait com timeout de 10 s) |
+| `LoadingFinished`, `Eventos.MainMenuEvent` | `LoadingUI`, `MainMenuService` | Sim — estáticos no `ReplicatedStorage` |
+| `Eventos.EnviarDevice` | `LS` | Sim — estático |
+| `Teams[...]` (8), `Gd.Prancheta/Segurar/Recrutamento` | `LS` | Sim |
+| `Armario-Armario` (ScreenGui) | `AbreGUI` | Sim — `StarterGui` |
+| `Money2x` | `services.MoneyService` | **Não** — `Economia` cria `2xMoney` (A-03, Helena) |
+| `VIP`, `2xMoney`, `Radio` | `services.GamepassesService` | Sim, mas com timeout de 5 s (tolerante) |
+| `Economia` | `EconomiaGUI` | Depende do script `Economia`, sem timeout (fora da área) |
+
 ## Novos findings
 
 Nenhum confirmado na nova passada. Observação sem ação: `LS` ainda imprime a resposta bruta da API (`print(response)`) no Output — não é segredo, mas é ruído de depuração.

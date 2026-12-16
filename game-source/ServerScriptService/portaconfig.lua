@@ -10,7 +10,19 @@ local portas = {}
 for _, objeto in ipairs(workspace:GetDescendants()) do
 	if objeto:IsA("Model") and objeto:FindFirstChild("Porta") then
 
+		-- "Porta" pode ser Model (ex.: Joalheria): resolve para uma BasePart tocável
 		local porta = objeto.Porta
+
+		if not porta:IsA("BasePart") then
+			porta = porta:FindFirstChild("Porta", true)
+				or porta.PrimaryPart
+				or porta:FindFirstChildWhichIsA("BasePart", true)
+		end
+
+		if not porta or not porta:IsA("BasePart") then
+			warn("[portaconfig] ignorando Model sem parte tocável:", objeto:GetFullName())
+			continue
+		end
 
 		portas[objeto] = {
 			model = objeto,

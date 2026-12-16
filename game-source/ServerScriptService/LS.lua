@@ -274,6 +274,12 @@ local function onPlayerAdded(plr)
 	Dispositivo.Value = "-"
 	Dispositivo.Parent = leaderstats
 
+	-- Sinal explícito de "carregamento do servidor concluído" (o atributo homônimo é mantido por compatibilidade).
+	local Ready = Instance.new("BoolValue")
+	Ready.Name = "Ready"
+	Ready.Value = false
+	Ready.Parent = leaderstats
+
 	print("[DEBUG] Dispositivo criado")
 
 	task.spawn(function()
@@ -306,6 +312,7 @@ local function onPlayerAdded(plr)
 		end
 
 		if leaderstats.Parent then
+			Ready.Value = true
 			leaderstats:SetAttribute("Ready", true)
 		end
 

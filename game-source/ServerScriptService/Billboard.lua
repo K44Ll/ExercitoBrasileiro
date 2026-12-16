@@ -35,7 +35,7 @@ Players.PlayerAdded:Connect(function(player)
 	if not dispositivo then warn("[TAG] Dispositivo não existe") return end
 	if not subdivisao then warn("[TAG] Subdivisão não existe") return end
 	if not curso then warn("[TAG] Curso não existe") return end
-	if not vip then warn("[TAG] VIP não existe (nunca apareceu)") return end
+	if not vip then warn("[TAG] VIP não apareceu; a tag segue sem o dourado") end
 
 	print("[TAG SYSTEM] Stats carregados:", player.Name)
 
@@ -109,13 +109,16 @@ Players.PlayerAdded:Connect(function(player)
 			print("[TAG SYSTEM] Atualizando tag:", player.Name)
 
 			local teamColor = player.Team and player.Team.TeamColor.Color or Color3.fromRGB(255, 255, 255)
-			local accentColor = vip.Value == true and Color3.fromRGB(255, 215, 0) or teamColor
+			-- Reconsulta o VIP: ele pode aparecer depois do timeout de 30 s
+			local vipNow = player:FindFirstChild("VIP")
+			local isVip = vipNow ~= nil and vipNow.Value == true
+			local accentColor = isVip and Color3.fromRGB(255, 215, 0) or teamColor
 
 			nome.TextColor3 = accentColor
 			infos.TextColor3 = teamColor
 			infos.Text = divisao.Value .. " | " .. subdivisao.Value .. " | " .. curso.Value
 
-			if vip.Value == true then
+			if isVip then
 				nome.Text = player.Name .. " - " .. patente.Value .. " [VIP]"
 			else
 				nome.Text = player.Name .. " - " .. patente.Value
@@ -135,8 +138,9 @@ Players.PlayerAdded:Connect(function(player)
 		patente:GetPropertyChangedSignal("Value"):Connect(atualizar)
 		subdivisao:GetPropertyChangedSignal("Value"):Connect(atualizar)
 		curso:GetPropertyChangedSignal("Value"):Connect(atualizar)
-		dispositivo:GetPropertyChangedSignal("Value"):Connect(atualizar)
-		vip:GetPropertyChangedSignal("Value"):Connect(atualizar)
+		if vip then
+			vip:GetPropertyChangedSignal("Value"):Connect(atualizar)
+		end
 		player:GetPropertyChangedSignal("Team"):Connect(atualizar)
 
 		print("[TAG SYSTEM] Eventos conectados")

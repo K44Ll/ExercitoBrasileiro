@@ -644,7 +644,9 @@ local function renderCards()
 		makeCorner(6, scoreBox)
 		makeStroke(STROKE, 1, scoreBox, 0.3)
 		scoreBox.FocusLost:Connect(function()
-			local val = tonumber(scoreBox.Text)
+			-- Aceita virgula decimal (teclado pt-BR): "5,5" -> "5.5"
+			local texto = scoreBox.Text:gsub(",", "."):gsub("%s", "")
+			local val = tonumber(texto)
 			playerScores[name] = val or 0
 			if not val then scoreBox.Text = "0" end
 		end)
