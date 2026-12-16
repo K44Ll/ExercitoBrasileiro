@@ -299,4 +299,81 @@ H:test("REG-20 ACRuntime faz fallback de RemoteFunction", function()
 	Harness.equal(remote.OnServerInvoke, handler)
 end)
 
+local function realisticWeaponData()
+	local t = {}
+	for i = 1, 61 do
+		t["campo" .. i] = i
+	end
+	t.camRecoil = { camRecoilUp = { 12, 15 }, camRecoilTilt = { 10, 15 } }
+	t.gunRecoil = { gunRecoilUp = { 20, 25 } }
+	t.FireModes = { Semi = true, Auto = true }
+	t.TracerColor = roblox.Color3.new(1, 1, 1)
+	return t
+end
+
+local function realisticModTable()
+	return {
+		camRecoilMod = { RecoilTilt = 1, RecoilUp = 1, RecoilLeft = 1, RecoilRight = 1 },
+		gunRecoilMod = { RecoilUp = 1, RecoilTilt = 1, RecoilLeft = 1, RecoilRight = 1 },
+		ZoomValue = 70, Zoom2Value = 70, AimRM = 1, SpreadRM = 1, DamageMod = 1, minDamageMod = 1,
+		MinRecoilPower = 1, MaxRecoilPower = 1, RecoilPowerStepAmount = 1,
+		MinSpread = 1, MaxSpread = 1, AimInaccuracyStepAmount = 1, AimInaccuracyDecrease = 1,
+		WalkMult = 1, adsTime = 1, MuzzleVelocity = 1,
+	}
+end
+
+local function realisticAnim()
+	local t = {}
+	for i = 1, 29 do
+		t["campo" .. i] = 1
+	end
+	t.SV_RightArmPos = roblox.CFrame.new()
+	t.SV_LeftArmPos = roblox.CFrame.new()
+	t.SV_GunPos = roblox.CFrame.new()
+	return t
+end
+
+H:test("REG-21 payloads reais do ACS passam nos limites calibrados", function()
+	local guard, registered = newFakeGuard()
+	ACRemoteRegistry.install(guard, fullDeps())
+	local weapon = realisticWeaponData()
+	local mods = realisticModTable()
+
+	Harness.equal(registered["acs.damage"].args[5](weapon), true, "Damage WeaponData")
+	Harness.equal(registered["acs.damage"].args[6](mods), true, "Damage ModTable")
+	Harness.equal(registered["acs.equip"].args[3](weapon), true, "Equip Settings")
+	Harness.equal(registered["acs.equip"].args[4](realisticAnim()), true, "Equip Anim")
+	Harness.equal(registered["acs.hitEffect"].args[5](weapon), true, "HitEffect Settings")
+	Harness.equal(registered["acs.serverBullet"].args[3](weapon), true, "ServerBullet WeaponData")
+	Harness.equal(registered["acs.serverBullet"].args[4](mods), true, "ServerBullet ModTable")
+end)
+
+H:test("REG-22 limites continuam rejeitando abuso", function()
+	local guard, registered = newFakeGuard()
+	ACRemoteRegistry.install(guard, fullDeps())
+	local weaponValidator = registered["acs.hitEffect"].args[5]
+
+	local deep = { a = { b = { c = { d = { e = 1 } } } } }
+	Harness.equal(weaponValidator(deep), false, "profundidade 5")
+
+	local huge = {}
+	for i = 1, 10000 do
+		huge["k" .. i] = i
+	end
+	Harness.equal(weaponValidator(huge), false, "10k chaves")
+
+	Harness.equal(weaponValidator({ a = function() end }), false, "funcao")
+	Harness.equal(weaponValidator(setmetatable({}, {})), false, "metatable")
+end)
+
+H:test("REG-23 enforcement promovido por evidencia", function()
+	local ACRuntime = Sandbox.load("src/ACRuntime.lua", {})
+	for _, key in { "acs.equip", "acs.hitEffect", "acs.serverBullet", "world.torre", "acs.stance" } do
+		Harness.equal(ACRuntime.isEnforced(key), true, key)
+	end
+	for _, key in { "acs.damage", "acs.doorEvent", "world.segurar", "remote.loadingFinished" } do
+		Harness.equal(ACRuntime.isEnforced(key), false, key)
+	end
+end)
+
 H:finish()

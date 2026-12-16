@@ -10,15 +10,15 @@ Relatório da ligação dos remotes ao `ACRemoteGuard`. Complementa [[Registros-
 | `src/ACRemoteRegistry.lua` | passou a devolver `report.registrations` (objeto de registro por chave) |
 | `ACBootstrap` | publica `guard` e `report.registrations` no `ACRuntime` após instalar os schemas |
 | Handlers do jogo | 15 remotes envolvidos por `ACRuntime.bindEvent`/`bindFunction` (11 em `ACS_Server`, 1 em `SegurarService`, 1 em `HeistJoalheriaV2`, 1 em `TorreServer`, 1 em `ViagemRapidaServer`) |
-| Enforcement | **9 remotes ligados**, **6 em sombra**, **1 fora do wiring** |
+| Enforcement | **12 remotes ligados**, **3 em sombra**, **1 fora do wiring** |
 | Flags do bootstrap | `ENABLED`, `ENABLE_GUARD`, `ENFORCE = false` e demais **inalteradas**; o enforcement por remote é feito pelo `ACRuntime.ENFORCED` em `setEnforce`, não pela flag global |
 
 ## Estados
 
 - **Registrado:** schema existe no guard (16).
 - **Conectado (bound):** o `ACRuntime` fez `registration.wrap(handler)` + `registration.attach()`, então o guard é o dono da conexão (15).
-- **Enforcement:** `setEnforce(true)` no bind (9). O guard rejeita a chamada inválida antes do handler.
-- **Sombra:** `setEnforce(false)` no bind (6). O guard valida e registra evidência, mas o handler roda com os argumentos originais.
+- **Enforcement:** `setEnforce(true)` no bind (12). O guard rejeita a chamada inválida antes do handler.
+- **Sombra:** `setEnforce(false)` no bind (3). O guard valida e registra evidência, mas o handler roda com os argumentos originais.
 - **Fora:** não conectado (1).
 
 ## Os 16 remotes
@@ -29,12 +29,12 @@ Relatório da ligação dos remotes ao `ACRemoteGuard`. Complementa [[Registros-
 | `ACS_Engine.Events.DoorEvent` | sombra | `ACS_Server` | vivo; ≤12 studs; breach no modo 4 (se configurado) |
 | `Eventos.SegurarEvent` | sombra | `services.SegurarService` | vivo; Tool `Segurar`; ≤8 studs; não eu; alvo com Humanoid |
 | `Eventos.Heist_HackSubmit` | **enforcement** | `HeistJoalheriaV2` | ladrão/assalto quando `deps.heist` existir (hoje não é passado) |
-| `ACS_Engine.Events.Equip` | sombra | `ACS_Server` | vivo; Tool do jogador; CFrames de animação finitos |
+| `ACS_Engine.Events.Equip` | **enforcement** | `ACS_Server` | vivo; Tool do jogador; CFrames de animação finitos |
 | `ACS_Engine.Events.Stance` | **enforcement** | `ACS_Server` | vivo; `ACS_Client` |
 | `ACS_Engine.Events.Whizz` | **enforcement** | `ACS_Server` | vivo; vítima é `Player` |
 | `ACS_Engine.Events.Suppression` | **enforcement** | `ACS_Server` | vivo; vítima é `Player` |
-| `ACS_Engine.Events.HitEffect` | sombra | `ACS_Server` | vivo; ≤1000 studs |
-| `ACS_Engine.Events.ServerBullet` | sombra | `ACS_Server` | vivo; origem ≤50 studs |
+| `ACS_Engine.Events.HitEffect` | **enforcement** | `ACS_Server` | vivo; ≤1000 studs |
+| `ACS_Engine.Events.ServerBullet` | **enforcement** | `ACS_Server` | vivo; origem ≤50 studs |
 | `ACS_Engine.Events.SVLaser` | **enforcement** | `ACS_Server` | vivo; Tool do jogador |
 | `ACS_Engine.Events.SVFlash` | **enforcement** | `ACS_Server` | vivo; Tool do jogador |
 | `ReplicatedStorage.TorreEvent` | **enforcement** | `TorreServer` | vivo |
@@ -42,17 +42,22 @@ Relatório da ligação dos remotes ao `ACRemoteGuard`. Complementa [[Registros-
 | `ReplicatedStorage.LoadingFinished` | **fora** | - | ver justificativa abaixo |
 | `ACS_Engine.Events.Refil` | **enforcement** | `ACS_Server` | honeypot (sempre rejeita) |
 
-Total: 9 em enforcement, 6 em sombra, 1 fora.
+Total: 12 em enforcement, 3 em sombra, 1 fora.
 
-### Enforcement (9)
-`acs.stance`, `acs.svFlash`, `acs.svLaser`, `acs.whizz`, `acs.suppression`, `heist.hackSubmit`, `world.torre`, `world.viagemRapida`, `acs.refil`.
+### Enforcement (12)
+`acs.stance`, `acs.svFlash`, `acs.svLaser`, `acs.whizz`, `acs.suppression`, `acs.equip`, `acs.hitEffect`, `acs.serverBullet`, `heist.hackSubmit`, `world.torre`, `world.viagemRapida`, `acs.refil`.
 
-Critério: payload legítimo conhecido e limitado no código do cliente (números/enums/bool, vítima `Player`, destino existente, duração da UI). Os schemas de `Heist_HackSubmit` e dos relays foram conferidos contra o cliente atual.
+Critério: payload legítimo conhecido e limitado no código do cliente (números/enums/bool, vítima `Player`, destino existente, duração da UI) e, para `Equip`/`HitEffect`/`ServerBullet`, limites de tabela calibrados com playtest real (AK-47) sem rejeições de schema.
 
-### Sombra (6)
-`acs.damage`, `acs.doorEvent`, `world.segurar`, `acs.equip`, `acs.hitEffect`, `acs.serverBullet`.
+### Sombra (3)
+`acs.damage`, `acs.doorEvent`, `world.segurar`.
 
-Motivo: dependem de payloads do cliente ainda não calibrados com playtest (tabelas `WeaponData`/`ModTable`/`Settings`/`Anim`, distância de porta/alvo, `HitPart` que pode ser Terrain). Em sombra, o schema mede o falso positivo sem bloquear. Para promover, basta marcar a chave em `ACRuntime.ENFORCED` e reiniciar o servidor.
+Critério de promoção (o que observar antes de marcar em `ACRuntime.ENFORCED`):
+- **`acs.damage`:** uma sessão de tiro real (FAL/AK) sem nenhuma rejeição `REMOTE_DAMAGE_SCHEMA` para jogador legítimo (arg2/arg5/arg6/arg9) **e** a autoridade de combate do `ACCombatGuard` ativa (LOS, alcance, zona, cadência). Bloquear `Damage` só com schema, sem autoridade, negaria dano legítimo sem fechar a brecha.
+- **`acs.doorEvent`:** abrir/fechar portas legítimas nas três formas (porta comum, porta com chave, modo 2/3) sem rejeição de `arg1` (container/distância) ou `arg2`; confirmar que todas as portas interativas estão sob `ACS_WorkSpace.Doors` (ou ajustar o container do schema).
+- **`world.segurar`:** apreensão legítima por patente autorizada, com a Tool `Segurar` equipada e alvo a ≤8 studs, sem rejeição `arg2`/`tool`/`distance`; se o serviço permitir 12 studs, alinhar o schema para 12.
+
+Promoção é sempre: marcar a chave em `ACRuntime.ENFORCED`, atualizar o REG-23 de `acregistry_test` e reiniciar o servidor. Rebaixar é remover a chave (ou `guard:setEnforce(chave, false)` em runtime).
 
 ## Por que `LoadingFinished` ficou fora
 
@@ -113,7 +118,7 @@ A espera pelo bootstrap é limitada a 5 s (`awaitRegistration`), porque a ordem 
 | `ServerScriptService.services.SegurarService` | 3 edições | `loadstring` OK |
 | `ServerScriptService.AntiCheat.src.ACRemoteGuard` | sem mudança nesta rodada | já era a versão do staging |
 
-Probe final no Studio (somente leitura, sem conectar remotes): **16 registrados, 0 ignorados, 16 objetos de registro, 9 em enforcement** (`acs.refil`, `acs.stance`, `acs.suppression`, `acs.svFlash`, `acs.svLaser`, `acs.whizz`, `heist.hackSubmit`, `world.torre`, `world.viagemRapida`).
+Probe final no Studio (somente leitura, sem conectar remotes): **16 registrados, 0 ignorados, 16 objetos de registro, 12 em enforcement** (`acs.equip`, `acs.hitEffect`, `acs.serverBullet`, `acs.refil`, `acs.stance`, `acs.suppression`, `acs.svFlash`, `acs.svLaser`, `acs.whizz`, `heist.hackSubmit`, `world.torre`, `world.viagemRapida`).
 
 ## Testes (Lune)
 
@@ -124,10 +129,10 @@ Executado em `game-source/AntiCheat` com `lune run tests/<arquivo>`:
 | `acvalidate_test.luau` | 22 pass, 0 fail |
 | `acratelimiter_test.luau` | 13 pass, 0 fail |
 | `acremoteguard_test.luau` | 12 pass, 0 fail |
-| `acregistry_test.luau` | 20 pass, 0 fail |
+| `acregistry_test.luau` | 23 pass, 0 fail |
 | Demais 10 suítes do staging | todas 0 fail |
 
-Total: **14 suítes, 214 testes, 0 falhas**.
+Total: **14 suítes, 217 testes, 0 falhas**.
 
 ## Correção pós-playtest (bug real de wiring)
 
@@ -148,6 +153,39 @@ Total: **14 suítes, 214 testes, 0 falhas**.
 **Estado após a correção:** 15 binds usam o caminho corrigido; testes 20/20 na suíte ACReg e 214 no total do staging.
 
 **Verificação no Studio:** `reg.wrap(function() end)` (dot) devolve `function`; o probe de `bindEvent` em Edit falhou apenas no `attach` (`OnServerEvent can only be used on the server`), e a falha foi registrada em `ACRuntime.getFailures()` - o que confirma o caminho de captura/registro. A conexão real será exercitada no playtest do coordenador.
+
+## Calibração dos limites de tabela (playtest com arma real)
+
+Playtest com a FAL equipada e disparada gerou rejeições em sombra de payloads legítimos: `acs.equip arg3`, `acs.hitEffect arg5`, `acs.serverBullet arg3` - todas "profundidade maxima".
+
+**O que o cliente manda (confirmado em `ACS_Framework`):**
+- `Equip`: `Evt.Equip:FireServer(Tool, 1, WeaponData, AnimData)` - arg3 = `require(Tool.ACS_Settings)`, arg4 = `require(Tool.ACS_Animations)`.
+- `HitEffect`: `Evt.HitEffect:FireServer(Position, HitPart, Normal, Material, WeaponData)` - arg5 = `ACS_Settings`.
+- `ServerBullet`: `Evt.ServerBullet:FireServer(Origin, Direction, WeaponData, ModTable)` - arg3 = `ACS_Settings`, arg4 = `ModTable`.
+
+**Medição no DataModel (todos os `ACS_Settings`/`ACS_Animations` de `ReplicatedStorage.Armas`):**
+
+| Payload | Profundidade máx. | Chaves máx. na raiz |
+|---|---|---|
+| `ACS_Settings` (FN FAL e golden AK-47) | 3 | 65 |
+| `ACS_Animations` | 1 | 32 |
+| `ModTable` do cliente | 2 | 18 |
+
+`ACS_Settings` tem sub-tabelas de recuo (`camRecoil.camRecoilUp` etc.) - daí profundidade 3. `ModTable` tem `camRecoilMod`/`gunRecoilMod` - profundidade 2.
+
+**Limites antes → depois:**
+
+| Remote/arg | Payload | Antes | Depois |
+|---|---|---|---|
+| `acs.damage` arg5 | `WeaponData` | 64 chaves, prof. 2 | **96 chaves, prof. 4** |
+| `acs.damage` arg6 | `ModTable` | 16 chaves, prof. 2 | **32 chaves, prof. 3** |
+| `acs.equip` arg3 | `Settings` | 64 chaves, prof. 2 | **96 chaves, prof. 4** |
+| `acs.equip` arg4 | `Anim` | 16 chaves, prof. 2 | **48 chaves, prof. 2** |
+| `acs.hitEffect` arg5 | `Settings` | 32 chaves, prof. 2 | **96 chaves, prof. 4** |
+| `acs.serverBullet` arg3 | `WeaponData` | 64 chaves, prof. 2 | **96 chaves, prof. 4** |
+| `acs.serverBullet` arg4 | `ModTable` | 16 chaves, prof. 2 | **32 chaves, prof. 3** |
+
+**Justificativa:** valores medidos + margem (não um chute): profundidade 4 permite uma camada futura de recuo/attachment sem quebrar arma nova; 96 chaves cobrem as 65 atuais com folga. O validador continua rejeitando tabela com metatable, chave não string/número, função/thread/userdata, profundidade acima do limite e tabela gigante. `tableOf` com whitelist continua nos campos em que o schema é conhecido; os handlers continuam validando os campos específicos (`Anim.SV_*` CFrame, `secureSettings` do ACS). A fronteira não virou "aceita qualquer coisa": 10.000 chaves e profundidade 5 continuam rejeitadas (testes REG-21/REG-22).
 
 ## Limitações e próximos passos
 

@@ -47,15 +47,22 @@ local failures: { Failure } = {}
 --   * ViagemRapidaEvent: nome de destino existente no Workspace.
 --   * Heist_HackSubmit: resposta do anagrama (string ≤32); a autoridade fica no handler.
 --   * Refil: honeypot, nenhum cliente legítimo dispara.
+--   * Equip, HitEffect, ServerBullet: promovidos após playtest com AK-47 real sem
+--     rejeições de schema nos payloads legítimos (limites medidos no DataModel).
 --
--- Em sombra até calibrar com playtest:
---   * Damage, DoorEvent, SegurarEvent, Equip, HitEffect, ServerBullet.
+-- Em sombra até observar tráfego legítimo com evidência:
+--   * Damage: 1 sessão de tiro real sem rejeição arg5/arg6 + autoridade do ACCombatGuard.
+--   * DoorEvent: portas legítimas (comum, com chave, modo 2/3) sem rejeição de container/distância.
+--   * SegurarEvent: apreensão legítima por patente autorizada sem rejeição de Tool/distância.
 ACRuntime.ENFORCED = {
 	["acs.stance"] = true,
 	["acs.svFlash"] = true,
 	["acs.svLaser"] = true,
 	["acs.whizz"] = true,
 	["acs.suppression"] = true,
+	["acs.equip"] = true,
+	["acs.hitEffect"] = true,
+	["acs.serverBullet"] = true,
 	["heist.hackSubmit"] = true,
 	["world.torre"] = true,
 	["world.viagemRapida"] = true,

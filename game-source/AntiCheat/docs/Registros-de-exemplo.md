@@ -151,8 +151,8 @@ local damageReg = guard:register("acs.damage", {
         V.optional(V.humanoid()),           -- 2 Humanoid da vitima
         V.optional(V.number(0, 5000)),      -- 3 distancia declarada
         V.optional(V.integer(1, 3)),        -- 4 zona (cabeca/torso/membro)
-        V.optional(V.boundedTable(64, 2)),  -- 5 WeaponData (so forma)
-        V.optional(V.boundedTable(16, 2)),  -- 6 ModTable (so forma; dominio ignora)
+        V.optional(V.boundedTable(96, 4)),  -- 5 WeaponData (so forma)
+        V.optional(V.boundedTable(32, 3)),  -- 6 ModTable (so forma; dominio ignora)
         V.optional(V.boolean()),           -- 7 flag de auto-dano
         V.optional(V.number(0, 100)),       -- 8 dano de auto-dano
         V.string(64),                      -- 9 codigo de acesso ACS
@@ -176,7 +176,7 @@ end)
 Observações:
 - Este registro fecha **DoS e argumento malformado**, não a brecha C-01. A autoridade de dano (raycast, LOS, alcance, zona pelo `HitPart`, dano recalculado só com `ACS_Settings` do servidor) é do `ACCombatGuard` (L2).
 - `WeaponData`/`ModTable` são validadas apenas na forma; o domínio **não pode** confiar nelas.
-- `V.boundedTable(64, 2)` é um palpite de calibração: no modo sombra, ajuste o limite com os valores reais da FAL antes de `enforce = true`.
+- `V.boundedTable(96, 4)` foi calibrado em playtest: `ACS_Settings` tem profundidade 3 e 65 chaves na raiz; `ModTable` tem sub-tabelas de recoil (profundidade 2, 18 chaves). Margem para novas armas sem virar "aceita qualquer coisa".
 
 ## 2. `DoorEvent`
 
@@ -381,12 +381,8 @@ local equipReg = guard:register("acs.equip", {
     args = {
         V.optional(V.instanceOf("Tool")),
         V.enumOf({ [1] = true, [2] = true }), -- 1 equipar, 2 desequipar
-        V.optional(V.boundedTable(64, 2)),    -- Settings
-        V.optional(V.tableOf({               -- Anim (calibrar no modo sombra)
-            SV_RightArmPos = V.cframe(50),
-            SV_LeftArmPos = V.cframe(50),
-            SV_GunPos = V.cframe(50),
-        }, 8)),
+        V.optional(V.boundedTable(96, 4)),   -- Settings (WeaponData)
+        V.optional(V.boundedTable(48, 2)),   -- Anim (32 chaves planas; CFrames checados no contexto)
     },
     rate = { burst = 2, perSecond = 1 },
     context = function(player, args)

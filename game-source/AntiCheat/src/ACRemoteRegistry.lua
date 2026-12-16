@@ -145,8 +145,8 @@ local Definitions: { Definition } = {
 					V.optional(V.humanoid()), -- vítima
 					V.optional(V.number(0, 5000)), -- distância declarada
 					V.optional(V.integer(1, 3)), -- zona
-					V.optional(V.boundedTable(64, 2)), -- WeaponData (só forma)
-					V.optional(V.boundedTable(16, 2)), -- ModTable (só forma)
+					V.optional(V.boundedTable(96, 4)), -- WeaponData (só forma)
+					V.optional(V.boundedTable(32, 3)), -- ModTable (só forma)
 					V.optional(V.boolean()), -- flag de auto-dano
 					V.optional(V.number(0, 100)), -- dano de auto-dano
 					V.string(64), -- código ACS
@@ -277,8 +277,8 @@ local Definitions: { Definition } = {
 				args = {
 					V.optional(V.toolOwned()),
 					V.enumOf({ [1] = true, [2] = true }),
-					V.optional(V.boundedTable(64, 2)),
-					V.optional(V.boundedTable(16, 2)),
+					V.optional(V.boundedTable(96, 4)), -- Settings (WeaponData)
+					V.optional(V.boundedTable(48, 2)), -- Anim (ACS_Animations)
 				},
 				context = function(player, args)
 					local alive, reason = ctx.alive(player)
@@ -376,7 +376,7 @@ local Definitions: { Definition } = {
 					V.instanceOf("BasePart", deps.workspace),
 					V.unitVector(0.1),
 					V.enumItem(Enum.Material),
-					V.boundedTable(32, 2),
+					V.boundedTable(96, 4), -- Settings (WeaponData)
 				},
 				context = function(player, args)
 					local alive, reason = ctx.alive(player)
@@ -403,8 +403,8 @@ local Definitions: { Definition } = {
 				args = {
 					V.vector3(1e5),
 					V.unitVector(0.2),
-					V.boundedTable(64, 2),
-					V.boundedTable(16, 2),
+					V.boundedTable(96, 4), -- WeaponData
+					V.boundedTable(32, 3), -- ModTable (tem sub-tabelas de recoil)
 				},
 				context = function(player, args)
 					local alive, reason = ctx.alive(player)
