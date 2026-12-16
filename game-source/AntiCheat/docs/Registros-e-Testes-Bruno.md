@@ -17,7 +17,7 @@ Documento da camada advisory de cliente: **schema do pacote**, **tabela de sinai
 | `SCHEMA_VERSION` | `1` |
 | `SIGNALS_VERSION` | `ac-signals-1` |
 | Nome do remote | `AntiCheatReport` (RemoteEvent, criado pelo servidor em `ReplicatedStorage.AntiCheatRemotes`) |
-| Enum de sinais | fechado, espelhado nos dois arquivos (23 IDs) |
+| Enum de sinais | fechado, espelhado nos dois arquivos (22 IDs) |
 | MAC | DJB2 (via `ACEvidence.Hash`) sobre a serialização canônica; **não é criptográfico** |
 
 O cliente e o servidor **precisam** da mesma `SIGNALS_VERSION` e do mesmo enum. Mudou o enum ou o formato? Suba a versão e atualize este documento e os dois arquivos juntos.
@@ -94,7 +94,7 @@ Peso da regra = `ACConfig.rules[regra].weight`. Confiança = teto aplicado pelo 
 | Sinal | Detector | Regra ACConfig | Peso | Confiança | Contrib. máx. | Implementado no cliente |
 |---|---|---|---|---|---|---|
 | `G-01` | ScreenGui não registrada no PlayerGui | `CLIENT_GUI` | 5 | 0,15 | 0,75 | sim |
-| `G-02` | Descendente não registrado em GUI oficial protegida | `CLIENT_GUI` | 5 | 0,10 | 0,50 | reservado (só com `clientProtectedGui`) |
+| `G-02` | Descendente não registrado em GUI oficial protegida | `CLIENT_GUI` | 5 | 0,10 | 0,50 | sim (protegidas) |
 | `G-03` | GUI oficial protegida removida do PlayerGui | `CLIENT_GUI` | 5 | 0,15 | 0,75 | sim (protegidas) |
 | `G-04` | Propriedade de GUI protegida alterada | `CLIENT_GUI` | 5 | 0,10 | 0,50 | sim (protegidas) |
 | `G-05` | Script não registrado em PlayerGui/PlayerScripts | `CLIENT_EXECUTOR` | 5 | 0,20 | 1,00 | sim |
@@ -160,6 +160,15 @@ Estatísticas expostas: `aceitos`, `rejeitados`, `rateLimit`, `hello`, `publicad
 
 Limpeza: `PlayerRemoving` remove sessão e baldes do limitador.
 
+### 4.1 Correção pós-playtest - `newNonce` (16/12/2026)
+
+- **Sintoma (servidor):** `ServerScriptService.AntiCheat.src.ACSignalReceiver:510: invalid argument #2 to 'random' (interval is empty)`, em `newNonce`, chamada por `issueSession` e `handle`.
+- **Causa:** `math.random(0, 0xFFFFFFFF)`. O `math.random` do Roblox usa inteiros de 32 bits com sinal; `0xFFFFFFFF` é convertido a `-1`, deixando o intervalo vazio (`max < min`). Não apareceu nos testes Lune anteriores porque todos injetavam `sessionFactory`, e `newNonce` nunca era executada.
+- **Correção:** gerar 16 bits por chamada, sempre em intervalo válido - `for index = 1, 8 do parts[index] = string.format("%04x", math.random(0, 0xFFFF)) end` - mantendo 32 caracteres hex (128 bits) e a unicidade por sessão.
+- **Testes:** `CLI-14` (32 hex, dois nonces distintos) e `CLI-15` (hello sem `sessionFactory` não lança e cria sessão). Harness Lune: **17 PASS, 0 FAIL**.
+- **Reinstalação:** `ServerScriptService.AntiCheat.src.ACSignalReceiver` atualizado (somente essa instância). Verificação por leitura de volta: Source normalizado com **767 linhas** e hash DJB2 **2429911167**, idêntico ao arquivo local; trecho de `newNonce` conferido (linhas 507-515). O `len` em bytes difere do `len` em caracteres do PowerShell por causa dos acentos UTF-8 - o hash sobre bytes é o que vale.
+- **Pendente:** repetir o playtest da integração (não autorizado nesta rodada).
+
 ## 5. Cliente
 
 - Token bucket local: 40 eventos de burst, 2/s (120/min); 10 lotes de burst, 0,1/s (6/min).
@@ -219,6 +228,8 @@ Limpeza: `PlayerRemoving` remove sessão e baldes do limitador.
 | ADV-06 | Desligar o `ACClientSignals` | servidor continua; cobertura vira `silent`; nenhuma punição |
 | ADV-07 | Forjar relatório com sinais fortes | só afeta a própria conta; score advisory nunca pune |
 | ADV-08 | Flood sustentado | descarte silencioso; servidor estável |
+
+> **Execução real (Lune, 16/12/2026):** harness temporário rodado e removido depois - **17 asserções, 17 PASS**. Cobriu: compilação dos dois arquivos; lote válido aceito e publicado no barramento; nonce de outra sessão; `seq` repetido; `NaN` no detalhe; string longa; 33 eventos; lote > 8 KB; chave desconhecida; MAC divergente; flood cortado pelo limitador; decisão advisory sem `referral`/ação; hello válido e com chave extra; tabela com metatable; `newNonce` sem `sessionFactory` (32 hex, únicos); hello sem `sessionFactory`. A suite permanente ainda precisa ser adicionada a `tests/`.
 
 ## 7. O que fica pendente de runtime Roblox
 

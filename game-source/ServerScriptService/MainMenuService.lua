@@ -9,6 +9,10 @@ local playerLoaded = {}
 local playerPlayed = {}
 
 loadingFinished.OnServerEvent:Connect(function(player)
+	-- Rate limit por jogador: o cliente pode disparar LoadingFinished repetidamente;
+	-- só a primeira ocorrência tem efeito (idempotente).
+	if not player:IsA("Player") then return end
+	if playerLoaded[player] then return end
 	playerLoaded[player] = true
 end)
 

@@ -82,12 +82,13 @@ H:test("AU-03 extra e sanitizado por allowlist", function()
 end)
 
 H:test("AU-04 registro inteiro cabe em 2 KB", function()
+	-- Dados proximos do teto do ACEvidence: o registro inteiro ainda precisa caber.
 	local big = {}
-	for index = 1, 100 do
-		big["k" .. index] = string.rep("B", 500)
+	for index = 1, 8 do
+		big["k" .. index] = string.rep("B", 240)
 	end
 	local log = newLog()
-	Harness.truthy(log:Record(evidence({ data = big })))
+	Harness.truthy(log:Record(evidence({ data = big }), { meta = { origem = "teste" } }))
 	local record = log:PeekBuffer()[1]
 	Harness.truthy(ACEvidence.SizeOf(record) <= 2048, "tamanho do registro")
 	Harness.truthy(record.meta and record.meta.truncated, "marca de truncamento")
@@ -169,7 +170,7 @@ H:test("AU-09 HMAC deterministico e sensivel a chave", function()
 	Harness.equal(first:HashUid(7), first:HashUid(7))
 	Harness.truthy(first:HashUid(7) ~= second:HashUid(7), "chaves diferentes")
 	Harness.equal(#first:HashUid(7), 64)
-	Harness.equal(newLog({ hmacKey = nil }):HashUid(7), nil)
+	Harness.equal(ACAuditLog.New({ codec = ACEvidence, sessionId = SESSION }):HashUid(7), nil)
 end)
 
 H:test("AU-10 RTBF redige registros e apaga indice", function()
@@ -200,7 +201,7 @@ H:test("AU-10 RTBF redige registros e apaga indice", function()
 end)
 
 H:test("AU-11 RTBF sem chave falha", function()
-	local log = newLog({ hmacKey = nil })
+	local log = ACAuditLog.New({ codec = ACEvidence, sessionId = SESSION })
 	local summary, err = log:EraseUser(123)
 	Harness.equal(summary, nil)
 	Harness.contains(err, "hmacKey")

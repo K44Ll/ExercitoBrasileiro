@@ -185,6 +185,8 @@ local lastGrab = {}
 
 SegurarEvent.OnServerEvent:Connect(function(player, action, targetEntity)
 	if action ~= "Toggle" then return end
+	-- [RP] Preso nao algema (nem troca de lugar com o guarda)
+	if player:GetAttribute("Preso") then return end
 	if not player.Character then return end
 
 	-- [SEGURANCA] exige a Tool Segurar equipada
@@ -214,6 +216,9 @@ SegurarEvent.OnServerEvent:Connect(function(player, action, targetEntity)
 	end
 
 	if not targetChar or targetChar == player.Character then return end
+	-- [RP] Preso nao pode ser algemado/carregado para fora da cela
+	local targetPlayer = Players:GetPlayerFromCharacter(targetChar)
+	if targetPlayer and targetPlayer:GetAttribute("Preso") then return end
 	local targetHum = targetChar:FindFirstChildOfClass("Humanoid")
 	local targetRoot = targetChar:FindFirstChild("HumanoidRootPart")
 	if not targetHum or not targetRoot or targetHum.Health <= 0 then return end

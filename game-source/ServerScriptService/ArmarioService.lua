@@ -391,13 +391,20 @@ Players.PlayerAdded:Connect(function(player)
 		syncAutoEquipFolder(player, refreshed)
 	end)
 
-	player.CharacterAdded:Connect(function()
+	player.CharacterAdded:Connect(function(character)
 		task.wait(1)
 		local refreshed = cleanSavedList(player, readSaved(player))
 		syncAutoEquipFolder(player, refreshed)
 		for _, accName in ipairs(refreshed) do
 			equipAccessory(player, accName)
 		end
+
+		-- Recalcula o buff quando um acessorio e removido por outro sistema (ex.: PatenteService.LimpaCorpo)
+		character.ChildRemoved:Connect(function(child)
+			if child:IsA("Accessory") then
+				task.defer(applyBuffs, player)
+			end
+		end)
 	end)
 end)
 

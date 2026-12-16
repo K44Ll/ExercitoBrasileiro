@@ -73,6 +73,12 @@ local MIN_SEND_INTERVAL = 10
 local DEDUP_SECONDS = 30
 local SETTLE_SECONDS = 10
 
+-- Limites de detalhe/contexto por evento: espelho do ACSignalReceiver.
+local EVENT_LIMITS: any = {
+	maxBytes = 2048, maxDepth = 3, maxKeys = 16,
+	maxArray = 16, maxString = 96, maxKeyLength = 32,
+}
+
 local SIGNALS: { [string]: boolean } = {
 	["G-01"] = true, ["G-02"] = true, ["G-03"] = true, ["G-04"] = true,
 	["G-05"] = true, ["G-06"] = true, ["G-07"] = true,
@@ -160,9 +166,9 @@ end
 local eventBucket = newBucket(40, 2) -- 120 eventos/min
 local batchBucket = newBucket(10, 0.1) -- 6 lotes/min
 
-local function sanitize(value: any): any
+local function sanitize(value: any, limits: any?): any
 	if ACEvidence ~= nil and type(ACEvidence.Sanitize) == "function" then
-		local ok, result = pcall(ACEvidence.Sanitize, value, LIMITS)
+		local ok, result = pcall(ACEvidence.Sanitize, value, limits or LIMITS)
 		if ok then
 			return result
 		end
@@ -284,8 +290,8 @@ local function queueSignal(signal: string, detail: any, context: any?): ()
 		s = signal,
 		t = os.clock(),
 		st = Workspace:GetServerTimeNow(),
-		d = sanitize(detail or {}),
-		c = sanitize(context or snapshotContext()),
+		d = sanitize(detail or {}, EVENT_LIMITS),
+		c = sanitize(context or snapshotContext(), EVENT_LIMITS),
 	})
 end
 
@@ -472,6 +478,15 @@ local function watchProtected(instance: Instance): ()
 			if parent == nil then
 				report("G-03", { caminho = pathOf(screen), campo = "Parent", valor = "nil" })
 			end
+		end)
+	end)
+	-- G-02: descendente novo em GUI protegida (scripts sao tratados como G-05).
+	screen.DescendantAdded:Connect(function(descendant: Instance)
+		safely("Gui", function()
+			if descendant:IsA("LocalScript") or descendant:IsA("ModuleScript") or descendant:IsA("Script") then
+				return
+			end
+			report("G-02", { caminho = pathOf(descendant), classe = descendant.ClassName })
 		end)
 	end)
 end

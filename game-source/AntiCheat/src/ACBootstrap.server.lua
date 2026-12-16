@@ -5,6 +5,7 @@
 -- Ordem de load (dependencias reais entre modulos):
 --   ACConfig -> ACEvidence -> ACEventBus -> ACValidate -> ACRateLimiter
 --   -> ACRemoteGuard -> ACGrants -> ACMovement -> ACDecisionEngine
+--   -> ACSignalReceiver
 --
 -- Hierarquia esperada no Studio:
 --   ServerScriptService.AntiCheat.ACBootstrap (Script)
@@ -20,6 +21,7 @@ local ENABLED = true
 local ENABLE_MOVEMENT = true
 local ENABLE_GUARD = true
 local ENABLE_ENGINE = true
+local ENABLE_SIGNALS = true
 local ENFORCE = false -- modo sombra obrigatorio nesta etapa
 local MODULE_TIMEOUT = 15
 
@@ -62,11 +64,13 @@ local ACRemoteGuard = loadModule("ACRemoteGuard")
 local ACGrants = loadModule("ACGrants")
 local ACMovement = loadModule("ACMovement")
 local ACDecisionEngine = loadModule("ACDecisionEngine")
+local ACSignalReceiver = loadModule("ACSignalReceiver")
 
-log(("dependencias: config=%s evidence=%s bus=%s validate=%s limiter=%s guard=%s grants=%s movement=%s decision=%s"):format(
+log(("dependencias: config=%s evidence=%s bus=%s validate=%s limiter=%s guard=%s grants=%s movement=%s decision=%s signals=%s"):format(
 	tostring(ACConfig ~= nil), tostring(ACEvidence ~= nil), tostring(ACEventBus ~= nil),
 	tostring(ACValidate ~= nil), tostring(ACRateLimiter ~= nil), tostring(ACRemoteGuard ~= nil),
-	tostring(ACGrants ~= nil), tostring(ACMovement ~= nil), tostring(ACDecisionEngine ~= nil)
+	tostring(ACGrants ~= nil), tostring(ACMovement ~= nil), tostring(ACDecisionEngine ~= nil),
+	tostring(ACSignalReceiver ~= nil)
 ))
 
 local config = nil
@@ -164,7 +168,8 @@ end
 -- ── Remote guard (observacao) ────────────────────────────────
 local guard = nil
 if ENABLE_GUARD and ACRemoteGuard then
-	local ok, result = pcall(ACRemoteGuard.New, {
+	-- ACRemoteGuard exporta o proprio Guard: o construtor e .new (minusculo).
+	local ok, result = pcall(ACRemoteGuard.new, {
 		enforce = ENFORCE,
 		discover = false,
 		eventBus = bus,
@@ -178,7 +183,39 @@ if ENABLE_GUARD and ACRemoteGuard then
 		pcall(guard.setEnabled, guard, true)
 		log("remote guard em observacao (registros por sistema ficam para a etapa de enforcement)")
 	else
-		warn("[AntiCheat] ACRemoteGuard.New falhou: " .. tostring(result))
+		warn("[AntiCheat] ACRemoteGuard.new falhou: " .. tostring(result))
+	end
+end
+
+-- ── Sinais advisory do cliente (recebidos no servidor) ──────
+-- O receiver cria o RemoteEvent AntiCheatReport e emite o nonce da sessao.
+-- Roda no servidor, antes de qualquer jogador entrar.
+local receiver = nil
+if ENABLE_SIGNALS and ACSignalReceiver then
+	local ok, result = pcall(ACSignalReceiver.new, {
+		eventBus = bus,
+		evidence = ACEvidence,
+		decision = engine,
+		config = config,
+		discover = false,
+		logger = function(...)
+			local parts = {}
+			for index = 1, select("#", ...) do
+				parts[index] = tostring(select(index, ...))
+			end
+			log("signals: " .. table.concat(parts, " "))
+		end,
+	})
+	if ok then
+		receiver = result
+		local startedOk, started = pcall(receiver.start, receiver)
+		if startedOk and started then
+			log("signal receiver ativo (AntiCheatReport criado; confianca advisory <= 0.2)")
+		else
+			warn("[AntiCheat] ACSignalReceiver.start falhou: " .. tostring(started))
+		end
+	else
+		warn("[AntiCheat] ACSignalReceiver.new falhou: " .. tostring(result))
 	end
 end
 
@@ -240,6 +277,10 @@ local function shutdown(reason)
 	shuttingDown = true
 	log("shutdown: " .. reason)
 
+	if receiver then
+		pcall(receiver.stop, receiver)
+	end
+
 	if guard then
 		pcall(guard.setEnabled, guard, false)
 		pcall(guard.stop, guard)
@@ -280,9 +321,10 @@ game:BindToClose(function()
 	shutdown("BindToClose")
 end)
 
-log(("bootstrap pronto: modo=%s movement=%s guard=%s engine=%s"):format(
+log(("bootstrap pronto: modo=%s movement=%s guard=%s engine=%s signals=%s"):format(
 	ENFORCE and "enforce" or "shadow",
 	tostring(ENABLE_MOVEMENT and ACMovement ~= nil),
 	tostring(ENABLE_GUARD and guard ~= nil),
-	tostring(engine ~= nil)
+	tostring(engine ~= nil),
+	tostring(ENABLE_SIGNALS and receiver ~= nil)
 ))

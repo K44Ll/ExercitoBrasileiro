@@ -272,14 +272,14 @@ end
 
 -- ─── Metricas (injetadas; ausentes nos testes unitarios) ─────────────────────
 
-function ACAuditLog:_increment(self: any, name: string, amount: number?): ()
+function ACAuditLog._increment(self: any, name: string, amount: number?): ()
 	local metrics = self._metrics
 	if metrics and type(metrics.Increment) == "function" then
 		metrics:Increment(name, amount)
 	end
 end
 
-function ACAuditLog:_gauge(self: any, name: string, value: number): ()
+function ACAuditLog._gauge(self: any, name: string, value: number): ()
 	local metrics = self._metrics
 	if metrics and type(metrics.Gauge) == "function" then
 		metrics:Gauge(name, value)
@@ -292,7 +292,7 @@ local function makeId(timestamp: number, seq: number, hash: any): string
 	return string.format("%d-%06d-%s", math.floor(timestamp), seq, string.sub(tostring(hash or "0"), 1, 8))
 end
 
-function ACAuditLog:_applyExtra(self: any, record: any, extra: any): ()
+function ACAuditLog._applyExtra(self: any, record: any, extra: any): ()
 	if type(extra) ~= "table" then
 		return
 	end
@@ -315,7 +315,7 @@ end
 
 -- Garante o teto de bytes do registro inteiro: reduz `data` e, se preciso,
 -- descarta campos opcionais. O registro bruto nunca e maior que 2 KB.
-function ACAuditLog:_fit(self: any, record: any): any
+function ACAuditLog._fit(self: any, record: any): any
 	local codec = self._codec
 	local maxBytes = self._maxRecordBytes
 	if codec.SizeOf(record) <= maxBytes then
@@ -352,7 +352,7 @@ function ACAuditLog:_fit(self: any, record: any): any
 	return record
 end
 
-function ACAuditLog:_push(self: any, record: any): string
+function ACAuditLog._push(self: any, record: any): string
 	table.insert(self._buffer, record)
 	while #self._buffer > self._maxBufferRecords do
 		table.remove(self._buffer, 1)
@@ -428,7 +428,7 @@ end
 
 -- ─── Persistencia ───────────────────────────────────────────────────────────
 
-function ACAuditLog:_restore(self: any, batch: { any }): ()
+function ACAuditLog._restore(self: any, batch: { any }): ()
 	for index = #batch, 1, -1 do
 		table.insert(self._buffer, 1, batch[index])
 	end
@@ -438,7 +438,7 @@ function ACAuditLog:_restore(self: any, batch: { any }): ()
 	end
 end
 
-function ACAuditLog:_writeSessionMeta(self: any, now: number): ()
+function ACAuditLog._writeSessionMeta(self: any, now: number): ()
 	self._store:UpdateAsync("ses/" .. self._session, function(old: any): any
 		old = old or { v = 0, iniciado = now }
 		old.v += 1
@@ -449,7 +449,7 @@ function ACAuditLog:_writeSessionMeta(self: any, now: number): ()
 	end)
 end
 
-function ACAuditLog:_writeDayIndex(self: any, now: number): ()
+function ACAuditLog._writeDayIndex(self: any, now: number): ()
 	local day = dayKey(now)
 	if self._dayIndexed == day then
 		return
@@ -478,7 +478,7 @@ function ACAuditLog:_writeDayIndex(self: any, now: number): ()
 end
 
 -- Indice por jogador: base do RTBF. Uma escrita por UID por lote (capado).
-function ACAuditLog:_indexBatch(self: any, batch: { any }, now: number): ()
+function ACAuditLog._indexBatch(self: any, batch: { any }, now: number): ()
 	local byUser: { [number]: { any } } = {}
 	for _, record in batch do
 		if type(record.uid) == "number" and record.uid > 0 then
@@ -559,9 +559,12 @@ function ACAuditLog.Flush(self: any): (number, string?)
 		self._memoryParts = self._memoryParts or {}
 		local key = self._session .. "/" .. tostring(self._part)
 		local part = self._memoryParts[key]
-		if part == nil or #part.registros + #batch > self._maxRecordsPerPart then
+		if part ~= nil and #part.registros + #batch > self._maxRecordsPerPart then
 			self._part += 1
 			key = self._session .. "/" .. tostring(self._part)
+			part = nil
+		end
+		if part == nil then
 			part = { v = 1, parte = self._part, versao = 0, registros = {}, bytes = 0, criado = now }
 		end
 		for _, record in batch do

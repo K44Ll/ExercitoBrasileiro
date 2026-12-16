@@ -69,8 +69,14 @@ function CodigosModule.item(player, location)
 		end
 	end
 
+	local backpack = player:FindFirstChild("Backpack")
+	if not backpack then
+		warn("[CodigosModule] Backpack do jogador não encontrado:", player.Name)
+		return false
+	end
+
 	local clone = obj:Clone()
-	clone.Parent = player.Backpack
+	clone.Parent = backpack
 	return true
 end
 

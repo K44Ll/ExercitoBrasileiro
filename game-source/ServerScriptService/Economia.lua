@@ -14,10 +14,9 @@ local AUTOSAVE_DEBOUNCE = 15
 local JOB_ID = tostring(game.JobId)
 local LOCK_FIELD = "__sessionLock"
 
-local claimed = {}    -- [userId] = true quando este servidor e dono do lock
-local saving = {}     -- [userId] = true enquanto um save esta em andamento
-local finalizado = {} -- [userId] = true depois do save final bem-sucedido
-local encerrado = {}  -- [userId] = true quando o save final comecou (bloqueia autosave)
+-- Estado POR SESSAO: um rejoin no mesmo servidor substitui a tabela, e threads
+-- da sessao antiga nao conseguem mais bloquear nem sobrescrever a nova.
+local sessions = {} -- [userId] = { claimed, saving, finalizado, encerrado }
 
 local function backoff(attempt)
 	return math.min(2 ^ attempt, 10) + math.random()
@@ -49,7 +48,7 @@ local function migrate(dados)
 end
 
 -- Carrega e reivindica o lock da sessao. Retorna os dados ou nil se nao conseguiu.
-local function carregarDados(plr)
+local function carregarDados(plr, session)
 	for attempt = 1, LOAD_RETRIES do
 		local ok, result = pcall(function()
 			return store:UpdateAsync(plr.UserId, function(old)
@@ -66,7 +65,7 @@ local function carregarDados(plr)
 			end)
 		end)
 		if ok and result ~= nil then
-			claimed[plr.UserId] = true
+			session.claimed = true
 			return migrate(result)
 		end
 		if attempt < LOAD_RETRIES then
@@ -77,13 +76,13 @@ local function carregarDados(plr)
 end
 
 -- Salva o saldo mantendo (ou liberando) o lock. Retorna true se persistiu.
-local function salvarDados(plr, liberarLock)
+local function salvarDados(plr, liberarLock, session)
 	local eco = plr:FindFirstChild("Economia")
 	local dinheiro = eco and eco:FindFirstChild("Dinheiro")
 	if not dinheiro then return false end
 
 	local uid = plr.UserId
-	local valor = dinheiro.Value
+	local valor = dinheiro.Value -- reserva para quando o jogador ja saiu
 
 	for attempt = 1, SAVE_RETRIES do
 		local ok, result = pcall(function()
@@ -91,15 +90,19 @@ local function salvarDados(plr, liberarLock)
 				if old ~= nil and type(old) ~= "table" then
 					return nil
 				end
+				if sessions[uid] ~= session then
+					return nil -- sessao substituida (rejoin): nao sobrescreve a nova
+				end
 				old = old or {}
-				if not liberarLock and (plr.Parent ~= players or encerrado[uid]) then
+				if not liberarLock and (plr.Parent ~= players or session.encerrado) then
 					return nil -- jogador saiu ou save final comecou: nao regrava o lock
 				end
 				local lock = getLock(old)
 				if lock and lock.jobId ~= JOB_ID and isLockFresh(lock) then
 					return nil -- outra sessao assumiu: nao sobrescreve
 				end
-				old.Dinheiro = valor
+				-- F-06: le o saldo no momento da escrita, nao o valor capturado antes do retry
+				old.Dinheiro = (plr.Parent == players) and dinheiro.Value or valor
 				old.version = SCHEMA_VERSION
 				if liberarLock then
 					old[LOCK_FIELD] = nil
@@ -111,7 +114,7 @@ local function salvarDados(plr, liberarLock)
 		end)
 		if ok and result ~= nil then
 			if liberarLock then
-				claimed[uid] = nil
+				session.claimed = false
 			end
 			return true
 		end
@@ -129,12 +132,13 @@ local function salvarDados(plr, liberarLock)
 	return false
 end
 
-local function liberarLock(plr)
-	if not claimed[plr.UserId] then return end
-	claimed[plr.UserId] = nil
+local function liberarLock(plr, session)
+	if not session.claimed then return end
+	session.claimed = false
 	pcall(function()
 		store:UpdateAsync(plr.UserId, function(old)
 			if type(old) ~= "table" then return nil end
+			if sessions[plr.UserId] ~= session then return nil end
 			local lock = getLock(old)
 			if lock and lock.jobId ~= JOB_ID then return nil end
 			old[LOCK_FIELD] = nil
@@ -145,7 +149,11 @@ end
 
 local function onPlayerAdded(plr)
 
-	local dados = carregarDados(plr)
+	-- Nova sessao para este jogador: rejoin no mesmo servidor reseta o ciclo
+	local session = { player = plr, claimed = false, saving = false, finalizado = false, encerrado = false }
+	sessions[plr.UserId] = session
+
+	local dados = carregarDados(plr, session)
 
 	if not dados then
 		plr:Kick("Problema ao carregar seus dados. Por favor, entre novamente em instantes.")
@@ -153,7 +161,7 @@ local function onPlayerAdded(plr)
 	end
 
 	if plr.Parent ~= players then
-		liberarLock(plr)
+		liberarLock(plr, session)
 		return
 	end
 
@@ -170,7 +178,7 @@ local function onPlayerAdded(plr)
 	local function createValue(className, name, parent, defaultValue)
 		local val = parent:FindFirstChild(name) or Instance.new(className)
 		val.Name = name
-		if not parent:FindFirstChild(name) then
+		if not parent:FindFirstChild(name) and val:IsA("ValueBase") then
 			val.Value = defaultValue
 		end
 		val.Parent = parent
@@ -191,25 +199,25 @@ local function onPlayerAdded(plr)
 		pendingSave = true
 		task.delay(AUTOSAVE_DEBOUNCE, function()
 			pendingSave = false
-			if plr.Parent == players and not saving[plr.UserId] and not encerrado[plr.UserId] then
-				saving[plr.UserId] = true
-				salvarDados(plr, false)
-				saving[plr.UserId] = nil
+			if plr.Parent == players and sessions[plr.UserId] == session and not session.saving and not session.encerrado then
+				session.saving = true
+				salvarDados(plr, false, session)
+				session.saving = false
 			end
 		end)
 	end)
 
 	task.spawn(function()
 		local elapsed = 0
-		while plr.Parent == players do
+		while plr.Parent == players and sessions[plr.UserId] == session do
 			task.wait(5)
 			elapsed += 5
 			if elapsed >= AUTOSAVE_INTERVAL then
 				elapsed = 0
-				if plr.Parent == players and not saving[plr.UserId] and not encerrado[plr.UserId] then
-					saving[plr.UserId] = true
-					salvarDados(plr, false)
-					saving[plr.UserId] = nil
+				if plr.Parent == players and sessions[plr.UserId] == session and not session.saving and not session.encerrado then
+					session.saving = true
+					salvarDados(plr, false, session)
+					session.saving = false
 				end
 			end
 		end
@@ -219,24 +227,26 @@ end
 players.PlayerAdded:Connect(onPlayerAdded)
 
 local function onPlayerRemoving(plr)
-	if finalizado[plr.UserId] then return end
-	encerrado[plr.UserId] = true
+	local session = sessions[plr.UserId]
+	-- a sessao precisa ser desta instancia de Player (PlayerRemoving atrasado de um join antigo nao pode afetar o novo)
+	if not session or session.player ~= plr or session.finalizado then return end
+	session.encerrado = true
 
 	-- espera um save em andamento terminar antes do save final
 	local waited = 0
-	while saving[plr.UserId] and waited < 10 do
+	while session.saving and waited < 10 do
 		task.wait(0.1)
 		waited += 0.1
 	end
 
-	saving[plr.UserId] = true
-	local ok = salvarDados(plr, true)
-	saving[plr.UserId] = nil
+	session.saving = true
+	local ok = salvarDados(plr, true, session)
+	session.saving = false
 
 	if ok then
-		finalizado[plr.UserId] = true
+		session.finalizado = true
 	else
-		liberarLock(plr)
+		liberarLock(plr, session)
 	end
 end
 

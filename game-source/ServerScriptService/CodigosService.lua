@@ -57,20 +57,25 @@ local function carregarCodigos(player)
 	return false
 end
 
--- Persiste a marcacao com UpdateAsync: nunca apaga o historico existente.
+-- Persiste a marcacao com UpdateAsync de forma idempotente:
+-- se o codigo ja estiver marcado (outra sessao), nao premia de novo.
+-- Retorna "ok", "jaUsado" ou "falha".
 local function marcarCodigo(uid, codigo)
 	gravando[uid] = (gravando[uid] or 0) + 1
-	local sucesso = false
+	local resultado = "falha"
 	for attempt = 1, SAVE_RETRIES do
-		local ok = pcall(function()
+		local ok, ret = pcall(function()
 			return codesStore:UpdateAsync(uid, function(old)
 				old = type(old) == "table" and old or {}
+				if old[codigo] then
+					return nil -- ja marcado: cancela a escrita
+				end
 				old[codigo] = true
 				return old
 			end)
 		end)
 		if ok then
-			sucesso = true
+			resultado = ret ~= nil and "ok" or "jaUsado"
 			break
 		end
 		if attempt < SAVE_RETRIES then
@@ -79,7 +84,7 @@ local function marcarCodigo(uid, codigo)
 	end
 	gravando[uid] -= 1
 	if gravando[uid] <= 0 then gravando[uid] = nil end
-	return sucesso
+	return resultado
 end
 
 -- Desfaz a marcacao se a recompensa falhar (best-effort).
@@ -146,18 +151,13 @@ end)
 -- Resgate de codigo
 -- ===================================================
 resgataEvent.OnServerEvent:Connect(function(player, codigo)
-	if type(codigo) ~= "string" or #codigo > 64 then return end
+	if type(codigo) ~= "string" then return end
 	codigo = string.upper(string.gsub(codigo, "%s+", ""))
+	if #codigo > MAX_CODE_LENGTH then return end
 
 	local validatedCode = TextSafety.ValidateIdentifier(codigo, MAX_CODE_LENGTH, "^[A-Z0-9_-]+$")
 	if not validatedCode then return end
 	codigo = validatedCode
-
-	local allowed, remaining = TextSafety.CheckRateLimit(player, "RedeemCode", CODE_COOLDOWN)
-	if not allowed then
-		codeResult:FireClient(player, false, ("Aguarde %ds para tentar outro codigo."):format(remaining), "cooldown")
-		return
-	end
 
 	local uid = tostring(player.UserId)
 
@@ -181,6 +181,13 @@ resgataEvent.OnServerEvent:Connect(function(player, codigo)
 		return
 	end
 
+	-- Rate limit so consome quando ha um resgate real para processar
+	local allowed, remaining = TextSafety.CheckRateLimit(player, "RedeemCode", CODE_COOLDOWN)
+	if not allowed then
+		codeResult:FireClient(player, false, ("Aguarde %ds para tentar outro codigo."):format(remaining), "cooldown")
+		return
+	end
+
 	-- Pre-checagem: nao consome o codigo se a recompensa nao puder ser aplicada
 	if data.rewardType == "money" then
 		local eco = player:FindFirstChild("Economia")
@@ -193,8 +200,13 @@ resgataEvent.OnServerEvent:Connect(function(player, codigo)
 		return
 	end
 
-	-- Marca como usado no DataStore ANTES de aplicar a recompensa
-	if not marcarCodigo(uid, codigo) then
+	-- Marca como usado no DataStore ANTES de aplicar a recompensa (idempotente)
+	local marca = marcarCodigo(uid, codigo)
+	if marca == "jaUsado" then
+		cache[uid][codigo] = true
+		codeResult:FireClient(player, false, "Voce ja usou esse codigo!", "used")
+		return
+	elseif marca ~= "ok" then
 		codeResult:FireClient(player, false, "Erro ao salvar. Tente novamente.", "error")
 		return
 	end

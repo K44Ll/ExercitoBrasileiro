@@ -292,8 +292,14 @@ makeDraggableByHeader(popup, header)
 -- ===================================================
 -- LOGICA
 -- ===================================================
-local eco      = plr:WaitForChild("Economia")
-local dinheiro = eco:WaitForChild("Dinheiro")
+-- Timeout defensivo: a Economia só cria esses valores depois do carregamento do DataStore
+-- (com retries, pode demorar). Sem timeout o LocalScript ficava em yield infinito.
+local eco      = plr:WaitForChild("Economia", 30)
+local dinheiro = eco and eco:WaitForChild("Dinheiro", 30)
+if not dinheiro then
+	warn("[EconomiaGUI] Economia/Dinheiro não carregou em 30 s - HUD e resgate de códigos inativos nesta sessão.")
+	return
+end
 
 local function atualizaMoney(valor)
 	moneyLabel.Text = "$" .. fmt(valor)

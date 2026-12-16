@@ -101,14 +101,18 @@ H:test("INT-04 RTBF atravessa log e fila", function()
 	world.bus:Publish(event)
 	world.audit:Flush()
 
+	local record = world.eventStore:GetAsync("log/srv1/1").registros[1]
 	local caseId = world.queue:Open({
 		uid = event.userId,
 		nome = "jogador",
 		score = 50,
 		severidade = "high",
 		regras = { event.ruleId },
-		eventos = { world.eventStore:GetAsync("log/srv1/1").registros[1].id },
+		eventos = { record.id },
 	})
+	-- O registro que encaminha o caso carrega o caseId no indice do jogador.
+	world.audit:Record(event, { caseId = caseId })
+	world.audit:Flush()
 
 	local summary, err = world.audit:EraseUser(event.userId, {
 		caseHandler = function(id, uidHash)

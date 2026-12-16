@@ -173,3 +173,63 @@ Procedimento completo:
 - [ ] Nada copiado para `ReplicatedStorage`.
 - [ ] Reversão testada em servidor local (desabilitar o Script e ver o jogo seguir normal).
 - [ ] Coordenador autorizou salvar/publicar.
+
+---
+
+## 10. Resultado da inserção (16/12/2026)
+
+Inserção executada via `execute_luau` (`datamodel_type = "Edit"`, `studio_id = f4086611-5482-4136-b54c-4a6a44edff81`) em 6 lotes de 1-3 itens. Apenas instâncias novas foram criadas; **nenhum script existente do jogo foi alterado**. Playtest **não** iniciado (fica para o coordenador).
+
+| Caminho no Studio | Classe | Bytes | Hash DJB2 | Verificação |
+|---|---|---|---|---|
+| `ServerScriptService.AntiCheat` | Folder | - | - | OK |
+| `...AntiCheat.src` | Folder | - | - | OK |
+| `...src.ACAuditLog` | ModuleScript | 25237 | `b12be873` | OK |
+| `...src.ACConfig` | ModuleScript | 14040 | `118e2d3e` | OK |
+| `...src.ACDecisionEngine` | ModuleScript | 10715 | `bec3b2ba` | OK |
+| `...src.ACEventBus` | ModuleScript | 4915 | `549ef33f` | OK |
+| `...src.ACEvidence` | ModuleScript | 11981 | `21c11713` | OK |
+| `...src.ACGrants` | ModuleScript | 8197 | `4327ac43` | OK |
+| `...src.ACMetrics` | ModuleScript | 4616 | `54a68b6d` | OK |
+| `...src.ACMovement` | ModuleScript | 25582 | `a6517b9c` | OK |
+| `...src.ACRateLimiter` | ModuleScript | 5118 | `f2a22dc4` | OK |
+| `...src.ACRemoteGuard` | ModuleScript | 25368 | `5182993e` | OK |
+| `...src.ACReviewQueue` | ModuleScript | 23972 | `4c669ea3` | OK |
+| `...src.ACSignalReceiver` | ModuleScript | 22688 | `e3f16670` | OK |
+| `...src.ACValidate` | ModuleScript | 13342 | `3d7b6bde` | OK |
+| `...AntiCheat.ACBootstrap` | Script (`RunContext = Server` confirmado) | 8506 | `a4dfdea3` | OK |
+| `StarterPlayer.StarterPlayerScripts.ACClientSignals` | LocalScript | 29380 | `ba9e7d6a` | OK |
+
+**Total: 15/15 OK, 0 FAIL.** Tamanho em bytes e hash calculados sobre o `Source` lido de volta do Studio, comparados com o arquivo local (mesmo DJB2 sobre bytes UTF-8, dos dois lados).
+
+Observações:
+- `ACClientSignals` é o único item de cliente: `LocalScript` em `StarterPlayer.StarterPlayerScripts`, fora de `src`.
+- O bootstrap carrega hoje 9 módulos; `ACAuditLog`, `ACMetrics`, `ACReviewQueue`, `ACSignalReceiver` e `ACClientSignals` estão estagiados, mas ainda não são iniciados por ele.
+- `ACClientSignals` fica inerte até o remote `AntiCheatReport` existir (o `ACSignalReceiver`, quando iniciado, sabe criá-lo) - por isso nenhuma funcionalidade de cliente muda nesta etapa.
+- A tabela da seção 2 reflete o plano original; a tabela desta seção é a fonte da verdade do que foi efetivamente inserido.
+- Os hashes acima são o snapshot inserido: se um arquivo local mudar, o hash muda e a divergência fica detectável.
+
+---
+
+## 11. Correção pós-playtest (16/12/2026)
+
+Sintomas no Output do playtest:
+- `[AntiCheat] ACRemoteGuard.New falhou: attempt to call a nil value` → `guard=false`;
+- cliente: `[ACClientSignals] AntiCheatReport ausente; deteccao advisory desligada`.
+
+Causas:
+1. **API do guard:** `ACRemoteGuard.lua` retorna o próprio `Guard` (`return Guard`), cujo construtor é `Guard.new`. O bootstrap chamava `ACRemoteGuard.New` (inexistente).
+2. **Remote ausente:** o `ACSignalReceiver` não era iniciado pelo bootstrap, então ninguém criava `ReplicatedStorage.AntiCheatRemotes.AntiCheatReport` nem emitia o nonce de sessão. O `ACClientSignals` (corretamente em `StarterPlayerScripts`) espera o remote por até 20 s e desiste.
+
+Correções em `ACBootstrap.server.lua`:
+- `ACRemoteGuard.new(...)` no lugar de `.New`.
+- nova flag `ENABLE_SIGNALS = true`; `ACSignalReceiver` é carregado e iniciado com `eventBus`, `evidence`, `decision`, `config` e `discover = false`. O `start` cria o remote e emite a sessão aos jogadores (inclusive `PlayerAdded`).
+- `shutdown` chama `receiver.stop()` antes de desconectar o barramento.
+- log final agora inclui `signals=`.
+
+Verificação:
+- Harness Lune: **136/136** (9 suítes), nenhum módulo alterado nesta correção.
+- `ACBootstrap` reinserido no Studio via `execute_luau`: **9865 bytes**, hash DJB2 `beb12726`, `RunContext = Server`, Source idêntico ao local.
+- `ACClientSignals` permanece em `StarterPlayer.StarterPlayerScripts` como `LocalScript` (29380 bytes, hash `ba9e7d6a`).
+- O MAC do lote do cliente fica vazio quando `ACEvidence` não está acessível ao cliente; o receiver aceita e marca `macVerificado = false` (o MAC não é segurança) - comportamento documentado, não bloqueante.
+- Novo playtest fica com o coordenador.

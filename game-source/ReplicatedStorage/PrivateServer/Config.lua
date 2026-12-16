@@ -39,8 +39,8 @@ Config.MemoryStoreName = "PrivateServerCodes_v1"
 Config.PlaceId = game.PlaceId
 
 -- ─── Webhook de Treinamento ──────────────────────────────────────────────────
--- URL do webhook do Discord para anúncios de treinamento de patente.
-Config.TrainingWebhookUrl = "<segredo>"
+-- [SEGURANCA] O webhook NAO fica mais neste modulo (replicado ao cliente).
+-- Valor server-only em ServerScriptService.ServerSecrets (TrainingWebhookUrl).
 
 -- Quantos segundos até a mensagem do webhook ser deletada automaticamente
 Config.WebhookDeleteDelay = 60

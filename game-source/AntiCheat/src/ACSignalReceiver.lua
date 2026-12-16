@@ -357,16 +357,16 @@ local function normalizeBatch(raw: any, nonce: string, evidence: any): (any?, st
 	end
 	local eventCount = 0
 	for key in pairs(rawEvents) do
-		if not isInteger(key, 1, MAX_EVENTS) then
+		if type(key) ~= "number" or key ~= math.floor(key) or key < 1 then
 			return nil, "events-indice"
 		end
 		eventCount += 1
 	end
-	if eventCount ~= #rawEvents then
-		return nil, "events-buraco"
-	end
 	if eventCount > MAX_EVENTS then
 		return nil, "events-demais"
+	end
+	if eventCount ~= #rawEvents then
+		return nil, "events-buraco"
 	end
 	local events: { any } = {}
 	for index = 1, eventCount do
@@ -504,10 +504,12 @@ end
 
 -- ── Sessoes ────────────────────────────────────────────────
 
+-- Roblox: math.random usa inteiros de 32 bits com sinal; 0xFFFFFFFF vira -1
+-- e o intervalo fica vazio. Gera 16 bits por chamada (sempre valido): 8 x 4 hex.
 local function newNonce(): string
 	local parts: { string } = {}
-	for index = 1, 4 do
-		parts[index] = string.format("%08x", math.random(0, 0xFFFFFFFF))
+	for index = 1, 8 do
+		parts[index] = string.format("%04x", math.random(0, 0xFFFF))
 	end
 	return table.concat(parts)
 end
@@ -540,7 +542,7 @@ function Receiver.new(options: Options?): Receiver
 		global = { burst = 12, perSecond = 0.5 },
 		clock = self._clock,
 	})
-	self._limiter:setChannel("AntiCheatReport", 6, 0.2)
+	self._limiter.setChannel("AntiCheatReport", 6, 0.2)
 
 	if opts.discover ~= false then
 		if self._bus == nil or self._evidence == nil then
@@ -657,7 +659,7 @@ function Receiver.handle(self: Receiver, player: Player, payload: any): (boolean
 		if allowed ~= 3 then
 			return false, "hello-campos"
 		end
-		if not self._limiter:consume(player, "AntiCheatReport", 1) then
+		if not self._limiter.consume(player, "AntiCheatReport", 1) then
 			self._stats.rateLimit += 1
 			return false, "rate"
 		end
@@ -666,7 +668,7 @@ function Receiver.handle(self: Receiver, player: Player, payload: any): (boolean
 		return true, nil
 	end
 
-	if not self._limiter:consume(player, "AntiCheatReport", 1) then
+	if not self._limiter.consume(player, "AntiCheatReport", 1) then
 		self._stats.rateLimit += 1
 		return false, "rate"
 	end
@@ -718,7 +720,7 @@ function Receiver.start(self: Receiver): boolean
 	end))
 	table.insert(self._connections, Players.PlayerRemoving:Connect(function(player: Player)
 		self._sessions[player.UserId] = nil
-		self._limiter:cleanup(player)
+		self._limiter.cleanup(player)
 	end))
 	for _, player in Players:GetPlayers() do
 		self:issueSession(player)

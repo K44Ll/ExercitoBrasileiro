@@ -2,7 +2,7 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local player = Players.LocalPlayer
 
-local hookedCharacters = {}
+local hookedCharacters = setmetatable({}, {__mode = "k"})
 
 local function setupCharacter(character)
 	if hookedCharacters[character] then return end

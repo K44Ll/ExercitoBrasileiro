@@ -219,6 +219,23 @@ local function iniciarCountdown(preso, celaIndex, tempoSegundos, motivo, nomeOfi
     celaState[celaIndex].preso = preso
     celaState[celaIndex].countdown = tempoSegundos
 
+    -- [RP] Estado de prisao exposto aos outros sistemas (Viagem Rapida, Segurar, ...)
+    preso:SetAttribute("Preso", true)
+
+    -- Mantem o preso na cela mesmo apos morrer/respawnar
+    local respawnConn
+    respawnConn = preso.CharacterAdded:Connect(function(char)
+        if celaState[celaIndex].preso ~= preso then
+            if respawnConn then respawnConn:Disconnect() end
+            return
+        end
+        local hrp = char:WaitForChild("HumanoidRootPart", 5)
+        local cf = getCelaSpawnCFrame(celaIndex)
+        if hrp and cf then
+            hrp.CFrame = cf * CFrame.new(0, 3, 0)
+        end
+    end)
+
     fecharPorta(celaIndex)
 
     -- Notifica o cliente
@@ -248,6 +265,8 @@ local function iniciarCountdown(preso, celaIndex, tempoSegundos, motivo, nomeOfi
 
         -- Tempo acabou: libera somente se a cela ainda pertence a este preso
         if celaState[celaIndex].preso ~= preso then return end
+        if respawnConn then respawnConn:Disconnect() end
+        preso:SetAttribute("Preso", nil)
         if preso and preso.Parent then
             limparPendencia(preso.UserId)
             celaState[celaIndex].ocupado = false
@@ -400,6 +419,19 @@ ConfirmarPrisao.OnServerEvent:Connect(function(oficial, motivo, tempoMinutos)
         return
     end
 
+    -- Nao consome o cooldown de 30 s do motivo se nao ha cela livre
+    local temCelaLivre = false
+    for i = 1, NUM_CELAS do
+        if not celaState[i].ocupado then
+            temCelaLivre = true
+            break
+        end
+    end
+    if not temCelaLivre then
+        warn("[PrisaoServer] Todas as celas ocupadas; prisao nao aplicada")
+        return
+    end
+
     local validatedReason, validationError = TextSafety.ValidateFreeText(motivo, PRISON_REASON_MAX_LENGTH)
     if not validatedReason then
         warn("[PrisaoServer] Motivo rejeitado:", validationError)
@@ -529,6 +561,7 @@ end)
 
 Players.PlayerRemoving:Connect(function(plr)
     aguardandoConfirmacao[plr.UserId] = nil
+    plr:SetAttribute("Preso", nil)
     -- Verifica se estava preso
     for i = 1, NUM_CELAS do
         if celaState[i].preso == plr then

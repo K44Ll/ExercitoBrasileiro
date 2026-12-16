@@ -35,6 +35,8 @@ for _, player in ipairs(game.Players:GetPlayers()) do
 end
 
 viagemEvent.OnServerEvent:Connect(function(player, destinoName)
+	-- [RP] Preso nao pode usar a Viagem Rapida para sair da cela
+	if player:GetAttribute("Preso") then return end
 	if player.Team and player.Team.Name == "[C] Civil" then return end
 	
 	local pastaViagem = Workspace:FindFirstChild("Viagem Rapida")

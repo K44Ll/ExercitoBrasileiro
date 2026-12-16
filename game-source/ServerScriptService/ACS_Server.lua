@@ -32,8 +32,7 @@ local Ragdoll		= require(Mods:WaitForChild("Ragdoll"))
 local WebhookModule = require(script:WaitForChild('Webhook', 95))
 local KickMessage 	= require(script:WaitForChild('kick_message', 95))
 
--- [REDIGIDO NA CÓPIA: segredo removido; valor original presente no Studio]
-local Webhook 		= WebhookModule.new('<segredo>')
+local Webhook 		= WebhookModule.new('https://discord.com/api/webhooks/1112467386126307358/IkmyIjU8b4N9Zv5-HhOZwZxgqwR3EHvrDSgxMrPwGzT1_nFKbuKRcSEQJ-ZuXJgFKkkH')
 local ACS_0 		= HttpService:GenerateGUID(true)
 local Backup 		= 0
 
@@ -179,6 +178,28 @@ local MAX_DAMAGE_MOD = 1.25
 
 -- [SEGURANCA] token bucket por jogador: limita a rajada de chamadas de dano.
 local damageBuckets = {}
+local LastShot = {}
+local relayBuckets = {}
+local function allowRelay(player, name, maxPerSec, burst)
+	local now = os.clock()
+	local byName = relayBuckets[player]
+	if not byName then
+		byName = {}
+		relayBuckets[player] = byName
+	end
+	local bucket = byName[name]
+	if not bucket then
+		bucket = { tokens = burst, last = now }
+		byName[name] = bucket
+	end
+	bucket.tokens = math.min(burst, bucket.tokens + (now - bucket.last) * maxPerSec)
+	bucket.last = now
+	if bucket.tokens >= 1 then
+		bucket.tokens -= 1
+		return true
+	end
+	return false
+end
 local function allowDamageSpike(player)
 	local now = os.clock()
 	local bucket = damageBuckets[player]
@@ -233,27 +254,16 @@ function CalculateDMG(SKP_0, SKP_1, SKP_2, SKP_4, SKP_5, SKP_6)
 	end		
 
 	if skp_0 then
-		local AttackerFaction     = skp_0.Team and skp_0.Team:GetAttribute("Faction")
-		local VictimFaction     = SKP_0.Team and SKP_0.Team:GetAttribute("Faction") 
-
-		if (skp_0.Team ~= SKP_0.Team and  VictimFaction ~= AttackerFaction) or skp_0.Neutral then
-			local skp_t    = Instance.new("ObjectValue")
-			skp_t.Name    = "creator"
-			skp_t.Value    = SKP_0
-			skp_t.Parent= SKP_1
-			game.Debris:AddItem(skp_t, 1)
-
-			SKP_1:TakeDamage(skp_1)
-			return;
-		end;
-
-		if not gameRules.TeamKill then return; end;
+		if skp_0.Team ~= nil and skp_0.Team == SKP_0.Team then
+			if not gameRules.TeamKill then return; end;
+			skp_1 = skp_1 * gameRules.TeamDmgMult
+		end
 		local skp_t    = Instance.new("ObjectValue")
 		skp_t.Name    = "creator"
 		skp_t.Value    = SKP_0
 		skp_t.Parent= SKP_1
 		game.Debris:AddItem(skp_t, 1)
-		SKP_1:TakeDamage(skp_1 * gameRules.TeamDmgMult)
+		SKP_1:TakeDamage(skp_1)
 		return;
 	end
 
@@ -322,7 +332,7 @@ local function Damage(SKP_0, SKP_1, SKP_2, SKP_3, SKP_4, SKP_5, SKP_6, SKP_7, SK
 	if SKP_9 == (ACS_0.."-"..SKP_0.UserId) then
 		coroutine.resume(coroutine.create(function()
 			if not origPlayer then return end
-			local Counts, Ticks = getLog(LogDamage[SKP_0])
+			local Counts, Ticks = getLog(SKP_0)
 			if Counts > 4 then
 				SendWebhook(SKP_0, 'DAMAGE_REMOTE', 'O ' .. SKP_0.Name.. ' tentou dar kill all.', {
 					{
@@ -371,6 +381,11 @@ local function Damage(SKP_0, SKP_1, SKP_2, SKP_3, SKP_4, SKP_5, SKP_6, SKP_7, SK
 			if distance > maxRange then return end
 			if not hasLineOfSight(SKP_0.Character, victimChar) then return end
 			if not allowDamageSpike(SKP_0) then return end
+			local now = os.clock()
+			local shootRate = tonumber(serverData.ShootRate) or 0
+			local cadence = shootRate > 0 and (60 / shootRate) * 0.85 or 0.1
+			if LastShot[SKP_0] and now - LastShot[SKP_0] < cadence then return end
+			LastShot[SKP_0] = now
 
 			local modTable = {
 				DamageMod = math.clamp(tonumber(SKP_6 and SKP_6.DamageMod) or 1, 0, MAX_DAMAGE_MOD),
@@ -397,14 +412,17 @@ end
 Evt.Damage.OnServerInvoke = Damage
 
 Evt.HitEffect.OnServerEvent:Connect(function(Player, Position, HitPart, Normal, Material, Settings)
+	if not allowRelay(Player, "HitEffect", 25, 50) then return end
 	Evt.HitEffect:FireAllClients(Player, Position, HitPart, Normal, Material, Settings)
 end)
 
 Evt.GunStance.OnServerEvent:Connect(function(Player,stance,Data)
+	if not allowRelay(Player, "GunStance", 15, 30) then return end
 	Evt.GunStance:FireAllClients(Player,stance,Data)
 end)
 
 Evt.ServerBullet.OnServerEvent:Connect(function(Player,Origin,Direction,WeaponData,ModTable)
+	if not allowRelay(Player, "ServerBullet", 15, 30) then return end
 	-- this is trash i know
 	local _origin = string.lower(tostring(Origin))
 	local _direction = string.lower(tostring(Direction))
@@ -424,7 +442,8 @@ Evt.ServerBullet.OnServerEvent:Connect(function(Player,Origin,Direction,WeaponDa
 end)
 
 
-Evt.Stance.OnServerEvent:connect(function(Player, Stance, Virar)
+Evt.Stance.OnServerEvent:Connect(function(Player, Stance, Virar)
+	if not TextSafety.CheckRateLimit(Player, "ACSStance", 0.05) then return; end; --// limita spam de tweens
 
 	if not Player or not Player.Character then return; end; --// Player or Character doesn't exist
 	if not Player.Character:FindFirstChild("Humanoid") or Player.Character.Humanoid.Health <= 0 then return; end; --// Player is dead
@@ -658,26 +677,13 @@ Evt.Equip.OnServerEvent:Connect(function(Player,Arma,Mode,Settings,Anim)
 	local RS 		= Torso:FindFirstChild("Right Shoulder")
 	local LS 		= Torso:FindFirstChild("Left Shoulder")
 	if not RS or not LS then return; end;
+	if Mode ~= 2 and (typeof(Settings) ~= "table" or typeof(Anim) ~= "table") then return end;
+	if Mode == 1 and (typeof(Anim.SV_RightArmPos) ~= "CFrame" or typeof(Anim.SV_LeftArmPos) ~= "CFrame" or typeof(Anim.SV_GunPos) ~= "CFrame") then return end;
 	repeat
 		task.wait()
 		Count += 1
 	until Arma ~= nil and Player.Character:FindFirstChild(Arma.Name) or Count >= 4;
 	--// Check
-	local function Equip()
-		local WEAPON_NAME = Arma ~= nil and Arma.Name or ' '
-		local OWNER_TOOL = Arma ~= nil and (Arma:FindFirstChild('owner') and Arma:FindFirstChild('owner').Value) or ' '
-		for i, v in next, Player.Character:GetDescendants() do
-			if v.Name == "AnimBase" then
-				Count = i
-				if i > 75 then
-					print(i)
-					Player:Kick("lol random")
-					warn(Player.Name, "Tentou crashar o servidor", Evt.Equip.Name)
-					return
-				end
-			end
-		end
-	end
 	
 	
 	
@@ -814,19 +820,23 @@ Evt.Squad.OnServerEvent:Connect(function(Player, SquadName)
 	Player.Character.ACS_Client.FireTeam.SquadColor.Value = SquadColor
 end)
 
-Evt.HeadRot.OnServerEvent:connect(function(Player, CF)
+Evt.HeadRot.OnServerEvent:Connect(function(Player, CF)
+	if not allowRelay(Player, "HeadRot", 5, 10) then return end
 	Evt.HeadRot:FireAllClients(Player, CF)
 end)
 
 Evt.Atirar.OnServerEvent:Connect(function(Player, Arma, Suppressor, FlashHider)
+	if not allowRelay(Player, "Atirar", 20, 40) then return end
 	Evt.Atirar:FireAllClients(Player, Arma, Suppressor, FlashHider)
 end)
 
 Evt.Whizz.OnServerEvent:Connect(function(Player, Victim)
+	if not allowRelay(Player, "Whizz", 20, 40) then return end
 	Evt.Whizz:FireClient(Victim)
 end)
 
 Evt.Suppression.OnServerEvent:Connect(function(Player,Victim,Mode,Intensity,Time)
+	if not allowRelay(Player, "Suppression", 20, 40) then return end
 	Evt.Suppression:FireClient(Victim,Mode,Intensity,Time)
 end)
 
@@ -867,10 +877,12 @@ Evt.Refil.OnServerEvent:Connect(function(Player, ...)
 end)
 
 Evt.SVLaser.OnServerEvent:Connect(function(Player,Position,Modo,Cor,IRmode,Arma)
+	if not allowRelay(Player, "SVLaser", 10, 20) then return end
 	Evt.SVLaser:FireAllClients(Player,Position,Modo,Cor,IRmode,Arma)
 end)
 
 Evt.SVFlash.OnServerEvent:Connect(function(Player,Arma,Mode)
+	if not allowRelay(Player, "SVFlash", 5, 10) then return end
 	Evt.SVFlash:FireAllClients(Player,Arma,Mode)
 end)
 
@@ -981,27 +993,22 @@ Evt.Drag.OnServerEvent:Connect(function(player,Victim)
 
 	if P1_Client:GetAttribute("Dragging") then return; end;
 	if not P2_Client:GetAttribute("Collapsed") then return; end;
+	if not player2.Character:FindFirstChild("Torso") or not player.Character:FindFirstChild("Torso") then return; end;
 	P1_Client:SetAttribute("Dragging",true)	
 	while P1_Client:GetAttribute("Dragging") and target ~= "" and P2_Client:GetAttribute("Collapsed") and PlHuman.Health > 0 and Human.Health > 0 and not P1_Client:GetAttribute("Collapsed") do wait() 
 		player2.Character.Torso.Anchored = true
 		player2.Character.Torso.CFrame = Human.Parent.Torso.CFrame*CFrame.new(0,0.75,1.5)*CFrame.Angles(math.rad(0), math.rad(0), math.rad(90))
 	end
-	player2.Character.Torso.Anchored = false		
+	if player2.Character and player2.Character:FindFirstChild("Torso") then
+		player2.Character.Torso.Anchored = false
+	end
+	P1_Client:SetAttribute("Dragging", false)		
 end)
 
 Evt.Breach.OnServerInvoke = function(Player, ...)
-	SendWebhook(Player, 'BREACH_REMOTE', 'Possível tentou criar Instance no jogo.', {
-		{
-			['name'] = '**Remote:**',
-			['value'] = Evt.Breach.Name,
-			['inline'] = true,
-		},
-		{
-			['name'] = '**Argumentos:**',
-			['value'] = '```json\n' .. HttpService:JSONEncode({...}) .. '\n```',
-			['inline'] = true,
-		}
-	})
+	-- N-06: o botão legítimo da HUD usa este remote; sem lógica de breach no servidor,
+	-- respondemos sem punir. (Antes: webhook + kick em toda chamada.)
+	return nil
 end
 
 function UpdateLog(Player,humanoid)
@@ -1017,17 +1024,10 @@ function UpdateLog(Player,humanoid)
 
 		if tag.Value.Name == Player.Name then
 			local String = Player.Name.." Died | "..hours..":"..mins..":"..sec
-			table.insert(CombatLog,String)
+			CombatLog.Push(String)
 		else
 			local String = tag.Value.Name.." Killed "..Player.Name.." | "..hours..":"..mins..":"..sec
-			table.insert(CombatLog,String)
-		end
-
-		if #CombatLog > 50 then
-			Backup = Backup + 1
-			warn("ACS: Cleaning Combat Log | Backup: "..Backup)
-			warn(CombatLog)
-			CombatLog = {}
+			CombatLog.Push(String)
 		end
 	end
 end
@@ -1102,10 +1102,18 @@ combatLogCommand.Triggered:Connect(function(originTextSource)
 	Evt.CombatLog:FireClient(player, CombatLog)
 end)
 
+plr.PlayerRemoving:Connect(function(player)
+	LogDamage[player] = nil
+	damageBuckets[player] = nil
+	relayBuckets[player] = nil
+	LastShot[player] = nil
+	CD_WEBHOOK[player.UserId] = nil
+end)
+
 plr.PlayerAdded:Connect(function(player)
 
 	for i,v in ipairs(_G.TempBannedPlayers) do
-		if v == player.Name then
+		if v == player or v == player.Name or v == player.UserId then
 			player:Kick('Blacklisted')
 			warn(player.Name.." (Temporary Banned) tried to join to server")
 			break

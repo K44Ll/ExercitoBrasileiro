@@ -175,28 +175,28 @@ end
 
 -- ─── Metricas e barramento (opcionais, injetados) ───────────────────────────
 
-function ACReviewQueue:_metric(self: any, name: string, amount: number?): ()
+function ACReviewQueue._metric(self: any, name: string, amount: number?): ()
 	local metrics = self._metrics
 	if metrics and type(metrics.Increment) == "function" then
 		metrics:Increment(name, amount)
 	end
 end
 
-function ACReviewQueue:_gauge(self: any, name: string, value: number): ()
+function ACReviewQueue._gauge(self: any, name: string, value: number): ()
 	local metrics = self._metrics
 	if metrics and type(metrics.Gauge) == "function" then
 		metrics:Gauge(name, value)
 	end
 end
 
-function ACReviewQueue:_observe(self: any, name: string, value: number): ()
+function ACReviewQueue._observe(self: any, name: string, value: number): ()
 	local metrics = self._metrics
 	if metrics and type(metrics.Observe) == "function" then
 		metrics:Observe(name, value)
 	end
 end
 
-function ACReviewQueue:_publish(self: any, eventType: string, caseId: string, status: string): ()
+function ACReviewQueue._publish(self: any, eventType: string, caseId: string, status: string): ()
 	local bus = self._bus
 	if bus and type(bus.Publish) == "function" then
 		bus:Publish({ category = "Case", type = eventType, caseId = caseId, status = status })
@@ -205,7 +205,7 @@ end
 
 -- ─── Leitura/escrita com CAS ─────────────────────────────────────────────────
 
-function ACReviewQueue:Get(self: any, caseId: string): any
+function ACReviewQueue.Get(self: any, caseId: string): any
 	if not isId(caseId) then
 		return nil
 	end
@@ -214,7 +214,7 @@ end
 
 -- Aplica uma transformacao com CAS: transform recebe o registro atual e
 -- devolve o novo (ou nil para abortar). `ver` sempre incrementa.
-function ACReviewQueue:_update(self: any, caseId: string, transform: any, expectedVersion: number?): any
+function ACReviewQueue._update(self: any, caseId: string, transform: any, expectedVersion: number?): any
 	local now = self._clock()
 	local result = self._store:UpdateAsync("case/" .. caseId, function(old: any): any
 		if old ~= nil and type(old) ~= "table" then
@@ -236,7 +236,7 @@ function ACReviewQueue:_update(self: any, caseId: string, transform: any, expect
 	return result
 end
 
-function ACReviewQueue:_indexAdd(self: any, status: string, caseId: string): ()
+function ACReviewQueue._indexAdd(self: any, status: string, caseId: string): ()
 	self._store:UpdateAsync("idx/" .. status, function(old: any): any
 		old = old or { v = 0, ids = {} }
 		if table.find(old.ids, caseId) then
@@ -251,7 +251,7 @@ function ACReviewQueue:_indexAdd(self: any, status: string, caseId: string): ()
 	end)
 end
 
-function ACReviewQueue:_indexRemove(self: any, status: string, caseId: string): ()
+function ACReviewQueue._indexRemove(self: any, status: string, caseId: string): ()
 	self._store:UpdateAsync("idx/" .. status, function(old: any): any
 		old = old or { v = 0, ids = {} }
 		local index = table.find(old.ids, caseId)
@@ -263,7 +263,7 @@ function ACReviewQueue:_indexRemove(self: any, status: string, caseId: string): 
 	end)
 end
 
-function ACReviewQueue:_userAdd(self: any, userId: number, caseId: string): ()
+function ACReviewQueue._userAdd(self: any, userId: number, caseId: string): ()
 	self._store:UpdateAsync("u/" .. tostring(userId), function(old: any): any
 		old = old or { v = 0, ids = {} }
 		if not table.find(old.ids, caseId) then
@@ -277,7 +277,7 @@ function ACReviewQueue:_userAdd(self: any, userId: number, caseId: string): ()
 	end)
 end
 
-function ACReviewQueue:_userCases(self: any, userId: number): { any }
+function ACReviewQueue._userCases(self: any, userId: number): { any }
 	local index = self._store:GetAsync("u/" .. tostring(userId))
 	local cases = {}
 	for _, caseId in (type(index) == "table" and index.ids) or {} do
