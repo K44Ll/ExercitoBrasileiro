@@ -90,6 +90,13 @@
         "a": 1,
         "rgb": 11657298
       }
+    },
+    {
+      "query": "path:\"12 - Revisão\"  ",
+      "color": {
+        "a": 1,
+        "rgb": 8434624
+      }
     }
   ],
   "collapse-display": true,

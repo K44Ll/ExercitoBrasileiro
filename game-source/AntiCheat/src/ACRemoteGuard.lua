@@ -21,11 +21,14 @@
 	  3. ACEventBus (opcional; o guard descobre no new(), então o bus precisa
 	     existir na árvore antes do bootstrap do guard, não antes do require)
 	  4. ACRemoteGuard
-	  ACEvidenceStore é opcional: o guard publica eventos e nunca persiste.
+	  ACEvidence é opcional: o guard só usa ACEvidence.Sanitize no detalhe
+	  da evidência e nunca persiste nada.
 	  Sem bus/evidência, cai num emissor local (ring buffer + logger).
 
-	Contrato do sink (ACEventBus/ACEvidenceStore):
-	  função (event) -> () OU tabela com .publish/.emit/.record/.push(event).
+	Contrato do sink (ACEventBus/ACEvidence):
+	  função (event) -> () OU tabela com método de publicação.
+	  Métodos capitalizados são chamados com `:` (ex.: bus:Publish(event),
+	  convenção do ACEventBus); minúsculos com `.` (ex.: sink.publish(event)).
 	Evento no formato SecurityEvent da Arquitetura do Anti-Cheat
 	(level N1, trust 0.5, redacted = true, source "ACRemoteGuard").
 ]]
@@ -147,6 +150,7 @@ export type Guard = {
 	_sessionId: string,
 	_seq: number,
 	_logger: (...any) -> (),
+	_evidence: any,
 
 	register: (self: Guard, remoteName: string, schema: Schema) -> Registration,
 	wrap: (self: Guard, remoteName: string, handler: Handler) -> Handler,
@@ -271,13 +275,18 @@ end
 
 local function discoverSinks(): { eventBus: any, evidence: any }
 	local root = findAnticheatRoot()
+	local function find(name: string): ModuleScript?
+		-- caminho de staging: irmão em src/; instalação: descendente de AntiCheat
+		return findModule(script.Parent, name) or findModule(root, name)
+	end
 	return {
-		eventBus = tryRequire(findModule(root, "ACEventBus")),
-		evidence = tryRequire(findModule(root, "ACEvidenceStore")),
+		eventBus = tryRequire(find("ACEventBus")),
+		evidence = tryRequire(find("ACEvidence") or find("ACEvidenceStore")),
 	}
 end
 
 -- Aceita função ou tabela com método de publicação conhecido.
+-- Capitalizado = método com self (bus:Publish); minúsculo = função solta.
 local function toEmitter(sink: any): ((any) -> ())?
 	if sink == nil then
 		return nil
@@ -286,9 +295,19 @@ local function toEmitter(sink: any): ((any) -> ())?
 		return sink
 	end
 	if type(sink) == "table" then
+		if type(sink.Publish) == "function" then
+			return function(event)
+				sink:Publish(event)
+			end
+		end
 		if type(sink.publish) == "function" then
 			return function(event)
 				sink.publish(event)
+			end
+		end
+		if type(sink.Emit) == "function" then
+			return function(event)
+				sink:Emit(event)
 			end
 		end
 		if type(sink.emit) == "function" then
@@ -296,9 +315,19 @@ local function toEmitter(sink: any): ((any) -> ())?
 				sink.emit(event)
 			end
 		end
+		if type(sink.Record) == "function" then
+			return function(event)
+				sink:Record(event)
+			end
+		end
 		if type(sink.record) == "function" then
 			return function(event)
 				sink.record(event)
+			end
+		end
+		if type(sink.Push) == "function" then
+			return function(event)
+				sink:Push(event)
 			end
 		end
 		if type(sink.push) == "function" then
@@ -437,6 +466,27 @@ end
 
 -- ── Triagem e evidência ─────────────────────────────────────
 
+local EVIDENCE_LIMITS = {
+	maxBytes = 1024,
+	maxDepth = 2,
+	maxKeys = 16,
+	maxArray = 8,
+	maxString = 120,
+	maxKeyLength = 32,
+}
+
+-- Se o ACEvidence estiver disponível, sanitiza o detalhe com ele
+-- (defesa em profundidade; o guard já trunca tudo).
+local function sanitizeEvidence(evidenceModule: any, detail: { [string]: any }): any
+	if type(evidenceModule) == "table" and type(evidenceModule.Sanitize) == "function" then
+		local ok, result = pcall(evidenceModule.Sanitize, detail, EVIDENCE_LIMITS)
+		if ok and type(result) == "table" then
+			return result
+		end
+	end
+	return detail
+end
+
 local function screen(self: Guard, spec: Spec, player: Player, raw: Packed): (boolean, Packed?, string?)
 	-- O primeiro parâmetro é sempre o Player real, preenchido pela engine.
 	if typeof(player) ~= "Instance" or not (player :: Instance):IsA("Player") then
@@ -456,18 +506,20 @@ local function screen(self: Guard, spec: Spec, player: Player, raw: Packed): (bo
 	local clean: Packed = { n = 0 }
 	local ctx = { player = p }
 	for index, validator in ipairs(spec.args) do
-		local passed, result = validator(raw[index], ctx)
-		if not passed then
-			return false, nil, ("arg%d:%s"):format(index, tostring(result))
+		-- validador com erro conta como rejeição (fail-closed)
+		local okCall, passed, result = pcall(validator, raw[index], ctx)
+		if not okCall or not passed then
+			return false, nil, ("arg%d:%s"):format(index, if okCall then tostring(result) else "validator-error")
 		end
 		clean[index] = result
 	end
 	clean.n = #spec.args
 
-	if spec.context then
-		local passed, reason = spec.context(p, clean)
-		if not passed then
-			return false, nil, reason or "context"
+	local contextCheck = spec.context
+	if contextCheck then
+		local okCall, passed, reason = pcall(contextCheck, p, clean)
+		if not okCall or not passed then
+			return false, nil, if okCall then (reason or "context") else "context-error"
 		end
 	end
 
@@ -509,15 +561,16 @@ local function record(self: Guard, spec: Spec, player: Player, reason: string, r
 	end
 
 	self._seq += 1
-	local evidence: { [string]: string | number | boolean } = {
+	local detail: { [string]: any } = {
 		remote = spec.name,
 		reason = truncate(reason, 80),
 		argc = raw.n,
 		enforced = spec.enforce,
 	}
 	for index = 1, math.min(raw.n, 4) do
-		evidence["arg" .. index] = truncate(describe(raw[index]), 90)
+		detail["arg" .. index] = truncate(describe(raw[index]), 90)
 	end
+	local evidence = sanitizeEvidence(self._evidence, detail) :: { [string]: string | number | boolean }
 
 	local event: SecurityEvent = {
 		id = ("%d-%d-%d"):format(p.UserId, os.time(), self._seq),
@@ -578,6 +631,7 @@ function Guard.new(options: Options?): Guard
 		eventBus = eventBus or discovered.eventBus
 		evidence = evidence or discovered.evidence
 	end
+	self._evidence = evidence
 	addEmitter(self, eventBus)
 	addEmitter(self, evidence)
 	if #self._emitters == 0 then
@@ -598,11 +652,17 @@ function Guard.register(self: Guard, remoteName: string, schema: Schema): Regist
 	assert(type(schema) == "table", "ACRemoteGuard: schema invalido")
 
 	local args = schema.args or {}
+	local argCount = 0
+	for _ in next, args do
+		argCount += 1
+	end
+	assert(argCount == #args, "ACRemoteGuard: args com buraco; use V.optional")
 	for index, validator in ipairs(args) do
 		assert(type(validator) == "function", ("ACRemoteGuard: arg %d sem validador"):format(index))
 	end
 
 	local kind: "Event" | "Function" = schema.kind or "Event"
+	local explicitKind = schema.kind
 	local remote = schema.remote
 	if remote ~= nil then
 		assert(
@@ -611,10 +671,10 @@ function Guard.register(self: Guard, remoteName: string, schema: Schema): Regist
 		)
 		local instance = remote :: Instance
 		if instance:IsA("RemoteEvent") then
-			assert(kind ~= "Function", "ACRemoteGuard: kind Function com RemoteEvent")
+			assert(explicitKind ~= "Function", "ACRemoteGuard: kind Function com RemoteEvent")
 			kind = "Event"
 		else
-			assert(kind ~= "Event", "ACRemoteGuard: kind Event com RemoteFunction")
+			assert(explicitKind ~= "Event", "ACRemoteGuard: kind Event com RemoteFunction")
 			kind = "Function"
 		end
 	end
@@ -756,6 +816,9 @@ function Guard.stop(self: Guard)
 	if playerRemoving then
 		playerRemoving:Disconnect()
 		self._playerRemoving = nil
+	end
+	for _, spec in self._specs do
+		spec.attached = false -- permite novo start() depois
 	end
 end
 

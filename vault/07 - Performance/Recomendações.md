@@ -82,7 +82,7 @@ local hit = workspace:Raycast(origin, dir, params)
 
 1. **Sombras:** `CastShadow = false` em paredes internas, decoração, vidros opacos pequenos, textos 3D e partes invisíveis; manter só em grandes volumes e personagens.
 2. **Colisão:** `Workspace:GetDescendants()` em `execute_luau` de edição (ou um plugin) para marcar decoração como `CanCollide=false` + `CanTouch=false` + grupo de colisão `Decor` (hoje só existe `Default`).
-3. **Invisíveis:** limpar as 927 partes com `Transparency=1` (724 ainda colidem, 836 ainda projetam sombra).
+3. **Invisíveis:** auditar as 927 do DataModel (867 no Workspace; 724 ainda colidem) por nome/categoria em vez de apagar em massa — cerca, assento e spawn são funcionais; desligar `CastShadow` das que não precisam projetar sombra (Rodada 2: 640 partes do Workspace ajustadas).
 4. **MeshParts:** `RenderFidelity = Performance` nos distantes (589 `Precise` → manter `Precise` só em armas/HUD).
 5. **Streaming:** testar `StreamingTargetRadius` 512–640 (hoje 1024) e `StreamingMinRadius` ≥ 128; validar em mobile.
 6. **Bases duplicadas:** transformar uma base em template e instanciar as demais (redução de retrabalho de correções; impacto de memória só com streaming/instanciação dinâmica).
@@ -107,7 +107,7 @@ local hit = workspace:Raycast(origin, dir, params)
 
 | Métrica | Hoje | Meta |
 |---|---|---|
-| Laços por frame (`RenderStepped` no código do jogo) | 7 + 1 `BindToRenderStep` | ≤ 2 (1 câmera + 1 HUD consolidado) |
+| Laços por frame (código do jogo) | 7 `RenderStepped` + 2 `BindToRenderStep` + 2 `while wait()` | ≤ 2 (1 câmera + 1 HUD consolidado) |
 | `TweenService:Create` por frame | dezenas (FOV + bipé) | 0 |
 | `GetDescendants()` por frame | 2+ | 0 |
 | `Instance.new`/`Clone` por frame | 2 (StatusUI.Main) | 0 |

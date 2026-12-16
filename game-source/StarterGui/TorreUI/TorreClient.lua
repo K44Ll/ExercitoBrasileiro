@@ -117,6 +117,8 @@ container.Position = UDim2.new(0, 10, 0, 50)
 container.BackgroundTransparency = 1
 container.ScrollBarThickness = 4
 container.ScrollBarImageColor3 = ACCENT
+container.AutomaticCanvasSize = Enum.AutomaticSize.Y
+container.CanvasSize = UDim2.new(0, 0, 0, 0)
 container.Parent = frame
 
 local grid = Instance.new("UIGridLayout")

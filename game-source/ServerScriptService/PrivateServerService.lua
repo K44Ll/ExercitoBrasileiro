@@ -70,10 +70,21 @@ if not isStudio then
 	end
 end
 
+local warnedMemoryStore = false
+local function warnMemoryStore()
+	if warnedMemoryStore then return end
+	warnedMemoryStore = true
+	warn("[PrivateServerService] MemoryStore indisponivel: codigos de servidor privado nao funcionam entre servidores.")
+end
+
 local function storeCode(shortCode, accessCode)
-	if isStudio or not codeStore then
+	if isStudio then
 		localCodeStore[shortCode] = accessCode
 		return true
+	end
+	if not codeStore then
+		warnMemoryStore()
+		return false
 	end
 	local ok, err = pcall(function()
 		codeStore:SetAsync(shortCode, accessCode, Config.CodeExpiry)
@@ -85,8 +96,12 @@ local function storeCode(shortCode, accessCode)
 end
 
 local function retrieveCode(shortCode)
-	if isStudio or not codeStore then
+	if isStudio then
 		return localCodeStore[shortCode]
+	end
+	if not codeStore then
+		warnMemoryStore()
+		return nil
 	end
 	local ok, result = pcall(function()
 		return codeStore:GetAsync(shortCode)

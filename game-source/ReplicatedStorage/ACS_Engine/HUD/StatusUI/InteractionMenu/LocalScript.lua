@@ -1,13 +1,13 @@
 for i, Guis in ipairs(script.Parent:GetChildren()) do
 
-		if Guis.className ~= "LocalScript" then
-			if Guis.Name ~= "CirculoDeFundo" then
+		if not Guis:IsA("LocalScript") then
+			if Guis.Name ~= "CirculoDeFundo" and Guis:FindFirstChild("Botao") and Guis:FindFirstChild("CirculoSelecao") then
 				
-		Guis.Botao.MouseEnter:connect(function()
+		Guis.Botao.MouseEnter:Connect(function()
 			Guis.CirculoSelecao.Visible = true
 		end)	
 				
-		Guis.Botao.MouseLeave:connect(function()
+		Guis.Botao.MouseLeave:Connect(function()
 			Guis.CirculoSelecao.Visible = false
 		end)
 		

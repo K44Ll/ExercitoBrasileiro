@@ -157,6 +157,7 @@ end
 
 local function hookButton(button)
 	if button:GetAttribute("UnifiedHoverHooked") then return end
+	if button:GetAttribute("HoverHooked") then return end
 	if button.BackgroundTransparency >= 1 then return end
 	if button.Name == "Overlay" or button.Name == "Header" or button.Name == "ToggleBg" then return end
 
@@ -194,7 +195,11 @@ local function styleObject(object)
 	if not isManaged(object) then return end
 
 	if object:IsA("UIGradient") then
-		object.Enabled = false
+		-- Mantem gradientes intencionais do menu principal; normaliza o resto
+		local screen = getScreenGui(object)
+		if not (screen and screen.Name == "MainMenu") then
+			object.Enabled = false
+		end
 		return
 	end
 
@@ -505,7 +510,8 @@ playerGui.DescendantAdded:Connect(function(descendant)
 	if isManaged(descendant) then
 		task.defer(function()
 			styleObject(descendant)
-			adaptAll()
+			-- Nao reaplicar o layout estatico aqui: cada label/botao novo
+			-- re-centralizava paineis e resetava tamanhos (ver relatorio U-05).
 		end)
 	end
 end)

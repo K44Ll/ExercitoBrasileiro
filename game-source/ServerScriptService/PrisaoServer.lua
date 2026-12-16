@@ -132,21 +132,69 @@ local function escolherCela()
     return candidatos[math.random(1, #candidatos)]
 end
 
--- Salva pendência no DataStore
-local function salvarPendencia(userId, tempoRestante)
+-- Fila de escrita por jogador: serializa SetAsync/RemoveAsync e coalesce saves duplicados.
+local writeQueues = {}
+local SAVE_RETRIES = 4
+
+local function backoff(attempt)
+    return math.min(2 ^ attempt, 8) + math.random()
+end
+
+local function processarFila(userId)
+    local key = tostring(userId)
+    local fila = writeQueues[key]
+    if not fila or fila.running then return end
+    fila.running = true
     task.spawn(function()
-        pcall(function()
-            PrisaoStore:SetAsync(tostring(userId), {tempo = tempoRestante})
-        end)
+        while #fila.ops > 0 do
+            local op = table.remove(fila.ops, 1)
+            local ok = false
+            for attempt = 1, SAVE_RETRIES do
+                if op.kind == "set" then
+                    ok = pcall(function()
+                        PrisaoStore:SetAsync(key, {tempo = op.value})
+                    end)
+                else
+                    ok = pcall(function()
+                        PrisaoStore:RemoveAsync(key)
+                    end)
+                end
+                if ok then break end
+                task.wait(backoff(attempt))
+            end
+            if not ok then
+                warn("[PrisaoServer] Falha ao persistir pena de", key, op.kind)
+            end
+        end
+        fila.running = false
+        if #fila.ops == 0 then writeQueues[key] = nil end
     end)
 end
 
+local function enqueueWrite(userId, op)
+    local key = tostring(userId)
+    local fila = writeQueues[key]
+    if not fila then
+        fila = { ops = {}, running = false }
+        writeQueues[key] = fila
+    end
+    local last = fila.ops[#fila.ops]
+    if op.kind == "set" and last and last.kind == "set" then
+        last.value = op.value -- coalesce: o valor mais recente vence
+    else
+        table.insert(fila.ops, op)
+    end
+    processarFila(userId)
+end
+
+-- Salva pendência no DataStore (enfileirado, com retry)
+local function salvarPendencia(userId, tempoRestante)
+    if type(tempoRestante) ~= "number" or tempoRestante <= 0 then return end
+    enqueueWrite(userId, {kind = "set", value = tempoRestante})
+end
+
 local function limparPendencia(userId)
-    task.spawn(function()
-        pcall(function()
-            PrisaoStore:RemoveAsync(tostring(userId))
-        end)
-    end)
+    enqueueWrite(userId, {kind = "remove"})
 end
 
 local function carregarPendencia(userId)
@@ -231,13 +279,66 @@ end
 -- === Conexoes de Remotes ===
 
 -- Oficial clica na tool num alvo
+local MAX_PRISON_DISTANCE = 15
+
+local function hasClearPath(fromPart, toPart)
+    if not fromPart or not toPart then return false end
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.IgnoreWater = true
+    params.RespectCanCollide = true
+    params.FilterDescendantsInstances = {
+        fromPart:FindFirstAncestorOfClass("Model"),
+        toPart:FindFirstAncestorOfClass("Model"),
+    }
+    local origin = fromPart.Position
+    local dir = toPart.Position - origin
+    if dir.Magnitude < 0.1 then return true end
+    local result = workspace:Raycast(origin, dir, params)
+    if not result then return true end
+    local name = result.Instance.Name
+    if name == "Glass" or name == "Ignorable" or name == "Ignore" then return true end
+    return false
+end
+
 SolicitarAlvo.OnServerEvent:Connect(function(oficial, alvo)
     if not isOficial(oficial) then
         warn("[PrisaoServer] " .. oficial.Name .. " tentou usar a tool sem ser oficial")
         return
     end
-    if not alvo then return end
-    if typeof(alvo) == "Instance" and alvo:IsA("Model") and not alvo:IsA("Player") then aguardandoConfirmacao[oficial.UserId] = alvo; AbrirGUI:FireClient(oficial, alvo.Name, 0); return end; if alvo == oficial then return end
+    if alvo == oficial then return end
+    if not alvo or typeof(alvo) ~= "Instance" then return end
+
+    local oficialRoot = oficial.Character and oficial.Character:FindFirstChild("HumanoidRootPart")
+    if not oficialRoot then return end
+
+    local alvoNome, alvoUserId, alvoRoot = nil, 0, nil
+    if alvo:IsA("Player") then
+        if alvo.Parent ~= Players then return end
+        local char = alvo.Character
+        alvoRoot = char and char:FindFirstChild("HumanoidRootPart")
+        alvoNome = alvo.Name
+        alvoUserId = alvo.UserId
+    elseif alvo:IsA("Model") then
+        -- [SEGURANCA] personagem de jogador nunca entra pelo ramo Model
+        if Players:GetPlayerFromCharacter(alvo) then return end
+        local hum = alvo:FindFirstChildOfClass("Humanoid")
+        alvoRoot = alvo:FindFirstChild("HumanoidRootPart") or alvo.PrimaryPart
+        if not hum or not alvoRoot then return end
+        alvoNome = alvo.Name
+    else
+        return
+    end
+    if not alvoRoot then return end
+
+    if (oficialRoot.Position - alvoRoot.Position).Magnitude > MAX_PRISON_DISTANCE then
+        warn("[PrisaoServer] " .. oficial.Name .. " tentou prender alvo fora do alcance")
+        return
+    end
+    if not hasClearPath(oficialRoot, alvoRoot) then
+        warn("[PrisaoServer] " .. oficial.Name .. " tentou prender alvo sem linha de visão")
+        return
+    end
 
     -- Verifica se o alvo já está preso
     for i = 1, NUM_CELAS do
@@ -249,7 +350,7 @@ SolicitarAlvo.OnServerEvent:Connect(function(oficial, alvo)
 
     aguardandoConfirmacao[oficial.UserId] = alvo
     -- Abre a GUI no cliente do oficial
-    AbrirGUI:FireClient(oficial, alvo.Name, alvo.UserId)
+    AbrirGUI:FireClient(oficial, alvoNome, alvoUserId)
 end)
 
 -- Oficial confirmou a prisao
@@ -389,6 +490,32 @@ Players.PlayerRemoving:Connect(function(plr)
             -- Cela permanece "ocupada" pelo contador, mas sem preso ativo
             -- O thread do countdown cuida de liberar
         end
+    end
+end)
+
+-- Ao fechar o servidor: salva a pena restante dos presos e espera a fila drenar
+game:BindToClose(function()
+    for i = 1, NUM_CELAS do
+        local preso = celaState[i].preso
+        if typeof(preso) == "Instance" and preso:IsA("Player") and preso.Parent then
+            local remaining = celaState[i].countdown
+            if remaining and remaining > 0 then
+                salvarPendencia(preso.UserId, remaining)
+            end
+        end
+    end
+
+    local deadline = os.clock() + 25
+    while os.clock() < deadline do
+        local busy = false
+        for _, fila in pairs(writeQueues) do
+            if fila.running or #fila.ops > 0 then
+                busy = true
+                break
+            end
+        end
+        if not busy then break end
+        task.wait(0.2)
     end
 end)
 

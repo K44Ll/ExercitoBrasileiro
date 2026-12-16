@@ -50,13 +50,13 @@ end
 
 Humanoid.HealthChanged:Connect(function(Health)
 	if Health < CurrentHealth and Health < Humanoid.MaxHealth/2  then
-		local Hurt = ((Health/CurrentHealth) - 1) * -1
+		local Hurt = CurrentHealth > 0 and ((Health/CurrentHealth) - 1) * -1 or 1
 		local TI_HURT = TweenInfo.new(3 * Hurt, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, 0, false, 0)
 		local BlurEffect = script.FX.Blur:Clone()
 		-- ColorEffect disabled
 		BlurEffect.Parent = game.Workspace.CurrentCamera
 		
-		BlurEffect.Size = ((Health/Humanoid.MaxHealth/2) - 1) * -35
+		BlurEffect.Size = math.max(0, ((Health/Humanoid.MaxHealth/2) - 1) * -35)
 		
 		TweenService:Create(BlurEffect, TI_HURT, { Size = 0 }):Play()
 		

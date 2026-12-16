@@ -14,12 +14,84 @@ local CodigosModule = require(RS:WaitForChild("CodigosModule"))
 
 -- DataStore exclusivo para codigos resgatados
 local codesStore = DS:GetDataStore("CodigosUsados_v1")
--- DataStore de economia dos jogadores
-local ecoStore = DS:GetDataStore("PlayerData")
 
 -- Cache em memoria: evita multiplas leituras ao DS na mesma sessao
 -- cache[userId] = { CODIGO1 = true, CODIGO2 = true, ... }
+-- So existe depois de uma leitura bem-sucedida: nunca gravamos cache vazio por falha.
 local cache = {}
+local carregados = {}
+local carregando = {}
+local gravando = {}
+
+local LOAD_RETRIES = 4
+local SAVE_RETRIES = 4
+
+local function backoff(attempt)
+	return math.min(2 ^ attempt, 10) + math.random()
+end
+
+local function carregarCodigos(player)
+	local uid = tostring(player.UserId)
+	if carregados[uid] or carregando[uid] then return carregados[uid] end
+	carregando[uid] = true
+	for attempt = 1, LOAD_RETRIES do
+		local ok, data = pcall(function()
+			return codesStore:GetAsync(uid)
+		end)
+		if ok then
+			cache[uid] = type(data) == "table" and data or {}
+			carregados[uid] = true
+			carregando[uid] = nil
+			if player.Parent ~= Players then
+				cache[uid] = nil
+				carregados[uid] = nil
+			end
+			return true
+		end
+		warn("[CodigosService] Erro ao carregar codigos de", player.Name, ":", data)
+		if attempt < LOAD_RETRIES then
+			task.wait(backoff(attempt))
+		end
+	end
+	carregando[uid] = nil
+	return false
+end
+
+-- Persiste a marcacao com UpdateAsync: nunca apaga o historico existente.
+local function marcarCodigo(uid, codigo)
+	gravando[uid] = (gravando[uid] or 0) + 1
+	local sucesso = false
+	for attempt = 1, SAVE_RETRIES do
+		local ok = pcall(function()
+			return codesStore:UpdateAsync(uid, function(old)
+				old = type(old) == "table" and old or {}
+				old[codigo] = true
+				return old
+			end)
+		end)
+		if ok then
+			sucesso = true
+			break
+		end
+		if attempt < SAVE_RETRIES then
+			task.wait(backoff(attempt))
+		end
+	end
+	gravando[uid] -= 1
+	if gravando[uid] <= 0 then gravando[uid] = nil end
+	return sucesso
+end
+
+-- Desfaz a marcacao se a recompensa falhar (best-effort).
+local function desmarcarCodigo(uid, codigo)
+	pcall(function()
+		codesStore:UpdateAsync(uid, function(old)
+			if type(old) ~= "table" then return nil end
+			old[codigo] = nil
+			return old
+		end)
+	end)
+end
 
 -- Cria pasta de eventos se nao existir
 local Eventos = RS:FindFirstChild("Eventos") or Instance.new("Folder", RS)
@@ -43,18 +115,7 @@ end
 -- Carrega os codigos ja usados do DataStore ao entrar
 -- ===================================================
 Players.PlayerAdded:Connect(function(player)
-	local uid = tostring(player.UserId)
-	local ok, data = pcall(function()
-		return codesStore:GetAsync(uid)
-	end)
-	if ok and type(data) == "table" then
-		cache[uid] = data
-	else
-		cache[uid] = {}
-		if not ok then
-			warn("[CodigosService] Erro ao carregar codigos de", player.Name, ":", data)
-		end
-	end
+	task.spawn(carregarCodigos, player)
 end)
 
 -- ===================================================
@@ -62,20 +123,22 @@ end)
 -- ===================================================
 Players.PlayerRemoving:Connect(function(player)
 	local uid = tostring(player.UserId)
-	if cache[uid] then
-		pcall(function()
-			codesStore:SetAsync(uid, cache[uid])
-		end)
-		cache[uid] = nil
-	end
+	cache[uid] = nil
+	carregados[uid] = nil
+	carregando[uid] = nil
 end)
 
--- Salva todos ao fechar o servidor
+-- Espera marcacoes em andamento ao fechar (cada resgate ja persiste na hora)
 game:BindToClose(function()
-	for uid, dados in pairs(cache) do
-		pcall(function()
-			codesStore:SetAsync(uid, dados)
-		end)
+	local deadline = os.clock() + 10
+	while os.clock() < deadline do
+		local busy = false
+		for _ in pairs(gravando) do
+			busy = true
+			break
+		end
+		if not busy then break end
+		task.wait(0.1)
 	end
 end)
 
@@ -98,8 +161,9 @@ resgataEvent.OnServerEvent:Connect(function(player, codigo)
 
 	local uid = tostring(player.UserId)
 
-	-- Cache ainda nao carregado (player entrou muito rapido)
+	-- Cache so existe apos leitura bem-sucedida (nunca apos falha)
 	if not cache[uid] then
+		task.spawn(carregarCodigos, player)
 		codeResult:FireClient(player, false, "Aguarde, dados carregando...", "loading")
 		return
 	end
@@ -117,7 +181,31 @@ resgataEvent.OnServerEvent:Connect(function(player, codigo)
 		return
 	end
 
-	-- Aplica recompensa
+	-- Pre-checagem: nao consome o codigo se a recompensa nao puder ser aplicada
+	if data.rewardType == "money" then
+		local eco = player:FindFirstChild("Economia")
+		if not (eco and eco:FindFirstChild("Dinheiro")) then
+			codeResult:FireClient(player, false, "Aguarde, economia carregando...", "loading")
+			return
+		end
+	elseif data.rewardType == "item" and not player:FindFirstChild("Backpack") then
+		codeResult:FireClient(player, false, "Aguarde, personagem carregando...", "loading")
+		return
+	end
+
+	-- Marca como usado no DataStore ANTES de aplicar a recompensa
+	if not marcarCodigo(uid, codigo) then
+		codeResult:FireClient(player, false, "Erro ao salvar. Tente novamente.", "error")
+		return
+	end
+	if not cache[uid] then
+		-- jogador saiu durante a persistencia: devolve o codigo
+		desmarcarCodigo(uid, codigo)
+		return
+	end
+	cache[uid][codigo] = true
+
+	-- Aplica a recompensa (o saldo e persistido pela Economia, escritor unico de PlayerData)
 	local ok = false
 	if data.rewardType == "money" then
 		ok = CodigosModule.money(player, data.amount)
@@ -126,42 +214,18 @@ resgataEvent.OnServerEvent:Connect(function(player, codigo)
 	end
 
 	if not ok then
-		codeResult:FireClient(player, false, "Erro ao aplicar recompensa.", "error")
+		if cache[uid] then
+			cache[uid][codigo] = nil
+		end
+		desmarcarCodigo(uid, codigo)
+		codeResult:FireClient(player, false, "Erro ao aplicar recompensa. Codigo nao consumido.", "error")
 		return
 	end
-
-	-- Marca como usado no cache e salva imediatamente no DataStore de codigos
-	cache[uid][codigo] = true
-	pcall(function()
-		codesStore:SetAsync(uid, cache[uid])
-	end)
-	
-	-- Salva o dinheiro do jogador imediatamente no DataStore da economia
-	if data.rewardType == "money" then
-		local eco = player:FindFirstChild("Economia")
-		local dinheiro = eco and eco:FindFirstChild("Dinheiro")
-		if dinheiro then
-			pcall(function()
-				ecoStore:SetAsync(player.UserId, {
-					Dinheiro = dinheiro.Value
-				})
-			end)
-		end
-	end
-
 	codeResult:FireClient(player, true, data.description, "ok")
 	print(string.format("[CodigosService] %s resgatou '%s'", player.Name, codigo))
 end)
 
 -- Pre-carrega jogadores ja conectados (caso o script recarregue)
 for _, player in ipairs(Players:GetPlayers()) do
-	task.spawn(function()
-		local uid = tostring(player.UserId)
-		if not cache[uid] then
-			local ok, data = pcall(function()
-				return codesStore:GetAsync(uid)
-			end)
-			cache[uid] = (ok and type(data) == "table") and data or {}
-		end
-	end)
+	task.spawn(carregarCodigos, player)
 end

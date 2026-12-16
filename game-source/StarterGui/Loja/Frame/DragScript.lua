@@ -3,11 +3,22 @@ local gui = script.Parent
 gui.Active = true
 
 local dragging = false
-local dragInput, dragStart, startPos
+local dragInput, dragStart, startPos, startAbs
+
+-- Mantem pelo menos esta quantidade de pixels do painel visivel na tela
+local MIN_VISIBLE = 60
 
 local function update(input)
 	local delta = input.Position - dragStart
-	gui.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+	local viewport = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+	local size = gui.AbsoluteSize
+	-- Mantem o painel dentro da tela: pelo menos MIN_VISIBLE px visiveis
+	local targetX = math.clamp(startAbs.X + delta.X, MIN_VISIBLE - size.X, viewport.X - MIN_VISIBLE)
+	local targetY = math.clamp(startAbs.Y + delta.Y, 0, viewport.Y - MIN_VISIBLE)
+	gui.Position = UDim2.new(
+		startPos.X.Scale, startPos.X.Offset + (targetX - startAbs.X),
+		startPos.Y.Scale, startPos.Y.Offset + (targetY - startAbs.Y)
+	)
 end
 
 gui.InputBegan:Connect(function(input)
@@ -15,6 +26,7 @@ gui.InputBegan:Connect(function(input)
 		dragging = true
 		dragStart = input.Position
 		startPos = gui.Position
+		startAbs = gui.AbsolutePosition
 		
 		input.Changed:Connect(function()
 			if input.UserInputState == Enum.UserInputState.End then

@@ -39,25 +39,32 @@ Como cada sistema existente do **Exército Brasileiro [EB]** conversa com `ACMov
 
 Atalhos: `spawn`, `fastTravel`, `prison`, `releasePrison`, `adminTeleport`, `adminSpeed`, `adminJump`, `carried`, `dragged`, `releaseHold`, `seat`, `unseat`, `impulse`.
 
-### 1.3 Evidência (`SecurityEvent`)
+### 1.3 Evidência (`ACEvidence`)
 
-O `ACMovement` emite o mesmo contrato da arquitetura (sem segredos, sem chat, sem PII):
+O `ACMovement` monta cada evento com `ACEvidence.TryNew` (quando o módulo está presente) e recebe de volta um `Evidence` **imutável, sanitizado e com hash**:
 
 ```luau
 {
-  id = "...", timestamp = 0, sessionId = "...", userId = 0,
-  category = "Movement", ruleId = "MOV_SPEED",
-  level = "N1" | "N2" | "N3" | "N4",
-  trust = 0.9, -- invariante de servidor
-  summary = "Speed medido 41.2 limite 28.2",
-  evidence = { measured = 41.2, allowed = 28.2, ratio = 1.46, ping = 0.18,
-               state = "Normal", humanoidState = "Running", floor = "Plastic",
-               walkSpeed = 24, jumpPower = 50, position = "100.1,12.0,-50.4" },
-  redacted = true, source = "ACMovement", configVersion = "acmovement-1",
+  schemaVersion = 1, timestamp = 0, userId = 0,
+  category = "Movement", source = "ACMovement",
+  ruleId = "MOV_SPEED",
+  severity = "info" | "low" | "medium" | "high" | "critical",
+  confidence = 0.9, -- invariante de servidor
+  data = {
+    level = "N2", summary = "Speed medido 41.2 limite 28.2",
+    measured = 41.2, allowed = 28.2, ratio = 1.46, ping = 0.18,
+    state = "Normal", humanoidState = "Running", floor = "Plastic",
+    walkSpeed = 24, jumpPower = 50, position = "100.1,12.0,-50.4",
+  },
+  redacted = true, hash = "1a2b3c4d", ruleVersion = "acmovement-1",
 }
 ```
 
-`ACEvidenceStore` ainda não existe no staging. O `ACMovement` **não** depende dele: a ligação é feita pelo bootstrap com `configure({ evidenceSink = ... })`.
+- Mapeamento de nível para severidade: N0 → `info`, N1 → `low`, N2 → `medium`, N3 → `high`, N4/N5 → `critical`.
+- `hash` (DJB2) é a identidade do evento devolvida por `getEvidenceIds`; **não é hash criptográfico**.
+- Sem `ACEvidence` no projeto, o `ACMovement` devolve o mesmo formato com `hash = ""` e continua funcionando.
+- Regras já registradas no `ACConfig`: `MOV_SPEED`, `MOV_TELEPORT`, `MOV_FLY_SUSPECT`. As demais (`MOV_NOCLIP`, `MOV_BOND`, `MOV_PRISON_ESCAPE`, `MOV_IMPULSE`, `MOV_INTEGRITY`) precisam ser registradas pela Sônia no `ACConfig` - no motor de decisão, regra desconhecida **não pontua**, mas a evidência continua registrada.
+- O `ACEevidenceStore` (Paula) ainda não existe no staging: a persistência é feita fora do `ACMovement`, pelo sink configurado no bootstrap.
 
 ## 2. Bootstrap (pseudocódigo)
 
@@ -69,18 +76,17 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local AntiCheat = ServerScriptService:WaitForChild("AntiCheat")
 local ACMovement = require(AntiCheat:WaitForChild("ACMovement"))
 local ACGrants = require(AntiCheat:WaitForChild("ACGrants"))
-local ACEventBus = require(AntiCheat:WaitForChild("ACEventBus"))      -- Sônia
-local ACMetrics = require(AntiCheat:WaitForChild("ACMetrics"))        -- Paula
-local ACConfig = require(AntiCheat:WaitForChild("ACConfig"))          -- Sônia
+local ACConfig = require(AntiCheat:WaitForChild("ACConfig"))
+local ACEventBus = require(AntiCheat:WaitForChild("ACEventBus"))
 
-ACMovement.configure(ACConfig.Movement or {})
+local bus = ACEventBus.New({ strictYields = true })
+
 ACMovement.configure({
+	mode = if ACConfig.enforce then "enforce" else "shadow",
 	evidenceSink = function(event)
-		ACEventBus.publish(event)
+		bus:Publish(event) -- Evidence já tem category = "Movement"
 	end,
-	metricsSink = function(ruleId)
-		ACMetrics.inc(ruleId)
-	end,
+	-- metricsSink = function(ruleId) ACMetrics:Increment(ruleId) end, -- quando ACMetrics existir
 })
 
 -- start() já liga CharacterAdded; chamar uma vez por jogador basta.
@@ -289,27 +295,39 @@ ACGrants.grant(player, "Heist", 2, { destination = destino, radius = 40 })
 - Até existir catálogo: jogadores com rank de admin entram em `setTrusted(player, true)` (evidência sem mitigação) e o falso positivo de teleporte de admin fica registrado para calibração.
 - Não integrar o `ACMovement` por dentro do HD Admin.
 
-## 4. Ligação com `ACEvidence` / `ACEventBus` / métricas
+## 4. Ligação com `ACEvidence` / `ACEventBus` / decisão
+
+O `ACMovement` já chama `ACEvidence.TryNew` internamente quando o módulo existe; o sink recebe o `Evidence` pronto.
 
 ```luau
--- Opção A: sink no bus (recomendado)
+-- Bootstrap (servidor)
+local ACEventBus = require(AntiCheat:WaitForChild("ACEventBus"))
+local ACDecisionEngine = require(AntiCheat:WaitForChild("ACDecisionEngine"))
+local ACConfig = require(AntiCheat:WaitForChild("ACConfig"))
+
+local bus = ACEventBus.New({ strictYields = true })
+local engine = ACDecisionEngine.New({
+	rules = ACConfig.rules,
+	scoring = ACConfig.scoring,
+	tiers = ACConfig.tiers,
+})
+
 ACMovement.configure({
 	evidenceSink = function(event)
-		ACEventBus.publish(event)
-	end,
-	metricsSink = function(ruleId)
-		ACMetrics.inc("movement." .. ruleId)
+		bus:Publish(event)              -- 1) distribui o Evidence
+		engine:Observe(event)           -- 2) atualiza a decisão (não pune)
 	end,
 })
 
--- Opção B: bundle direto (Paula), fora do ACMovement, quando o evento for N3+:
-local ids = ACMovement.getEvidenceIds(player)
-local bundleId = ACEvidenceStore.bundle(player, ids)
+-- Persistência/bundle é da Paula, fora do ACMovement:
+local ids = ACMovement.getEvidenceIds(player) -- hashes dos eventos
+-- local bundleId = ACEvidenceStore.bundle(player, ids)
 ```
 
 - O `ACMovement` nunca grava em DataStore e nunca conhece o `ACEvidenceStore`.
-- `ACEvidenceStore`/`ACEventBus` devem tratar o `SecurityEvent` como imutável.
+- `ACEvidence` devolve tabela congelada: consumidores não devem tentar alterá-la.
 - Webhooks e tokens ficam no secret store do servidor - nunca em evidência.
+- O `ACMovement` **não** aplica a decisão do `ACDecisionEngine`: a escada interna de mitigação (rubber-band/restrição) é local e reversível; kick/ban pertencem ao `ACActionExecutor`.
 
 ## 5. Configuração (defaults do staging)
 

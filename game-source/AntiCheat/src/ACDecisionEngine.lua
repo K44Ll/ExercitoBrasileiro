@@ -37,7 +37,7 @@ export type EngineConfig = {
 	rules: { [string]: RuleConfig },
 	scoring: ScoringConfig?,
 	tiers: { TierConfig },
-	limits?: { maxEntriesPerPlayer: number? },
+	limits: { maxEntriesPerPlayer: number? }?,
 }
 
 export type Contribution = {
@@ -122,16 +122,27 @@ function ACDecisionEngine.New(config: EngineConfig, clock: (() -> number)?): any
 	end
 
 	local tiers = table.clone(config.tiers)
+	for index, tier in tiers do
+		if type(tier) ~= "table" or type(tier.min) ~= "number" or type(tier.name) ~= "string" or type(tier.verdict) ~= "string" then
+			error(string.format("[ACDecisionEngine] config invalida: tiers[%d]", index), 2)
+		end
+	end
 	table.sort(tiers, function(a: TierConfig, b: TierConfig): boolean
 		return a.min < b.min
 	end)
 	if tiers[1].min > 0 then
-		tiers[1].min = 0 -- score 0 sempre tem tier valido
+		-- Nao mutar a tabela original (pode estar congelada): troca a referencia.
+		tiers[1] = { min = 0, name = tiers[1].name, verdict = tiers[1].verdict, referral = tiers[1].referral }
+	end
+
+	if clock ~= nil and type(clock) ~= "function" then
+		error("[ACDecisionEngine] config invalida: clock deve ser funcao", 2)
 	end
 
 	local maxEntries = 32
-	if type(config.limits) == "table" and type(config.limits.maxEntriesPerPlayer) == "number" then
-		maxEntries = math.max(1, math.floor(config.limits.maxEntriesPerPlayer :: number))
+	local limits = config.limits
+	if type(limits) == "table" and type(limits.maxEntriesPerPlayer) == "number" then
+		maxEntries = math.max(1, math.floor(limits.maxEntriesPerPlayer))
 	end
 
 	return setmetatable({
@@ -146,6 +157,14 @@ end
 
 local function entryHalfLife(self: any, entry: Entry): number
 	return entry.halfLife or self._scoring.decayHalfLifeSeconds
+end
+
+-- Aceita apenas instante finito; caso contrario usa o relogio injetado.
+local function resolveNow(self: any, now: number?): number
+	if type(now) == "number" and isFinite(now) then
+		return now
+	end
+	return self._clock()
 end
 
 -- Remove entradas expiradas/irrelevantes e limita o total por jogador.
@@ -231,7 +250,7 @@ function Engine._Decision(self: any, userId: number, now: number): Decision
 	local saturated = self._scoring.saturation * (1 - math.exp(-raw / self._scoring.saturation))
 	local total = math.clamp(saturated * crossCombo, 0, 100)
 	local rounded = math.floor(total + 0.5)
-	local tier = self._TierFor(rounded)
+	local tier = self:_TierFor(rounded)
 
 	local advisoryOnly = activeCount > 0 and advisoryCount == activeCount
 	local referral = tier.config.referral
@@ -266,7 +285,7 @@ end
 -- Registra um evento e devolve a decisao atualizada.
 -- Evento invalido ou regra desconhecida nao altera o estado.
 function Engine.Observe(self: any, event: any, now: number?): Decision
-	local time = now or self._clock()
+	local time = resolveNow(self, now)
 	local userId = if type(event) == "table" then event.userId else nil
 	local ruleId = if type(event) == "table" then event.ruleId else nil
 	if type(userId) ~= "number" or not isFinite(userId) or userId < 0 or userId ~= math.floor(userId) then
@@ -321,7 +340,7 @@ end
 
 -- Leitura sem mutacao: projeta o decaimento e devolve a decisao.
 function Engine.Decide(self: any, userId: number, now: number?): Decision
-	local time = now or self._clock()
+	local time = resolveNow(self, now)
 	if type(userId) ~= "number" or not isFinite(userId) or userId < 0 then
 		return self:_Decision(0, time)
 	end
@@ -338,7 +357,7 @@ end
 
 -- Limpeza de estados ociosos (chamar periodicamente pelo bootstrap).
 function Engine.Prune(self: any, now: number?): ()
-	local time = now or self._clock()
+	local time = resolveNow(self, now)
 	for userId, state in pairs(self._players) do
 		if (time - state.lastTouch) > self._scoring.stateTtlSeconds then
 			self._players[userId] = nil

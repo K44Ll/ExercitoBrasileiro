@@ -227,11 +227,18 @@ ACConfig.retention = {
 }
 
 -- Regra conhecida ou nil. Regra desconhecida nunca pontua.
-function ACConfig.GetRule(ruleId: string): RuleConfig?
+-- Aceita ACConfig.GetRule(id) e cfg:GetRule(id) (a segunda consulta a derivada).
+function ACConfig.GetRule(selfOrRuleId: any, maybeRuleId: string?): RuleConfig?
+	local config: any = ACConfig
+	local ruleId: any = selfOrRuleId
+	if type(selfOrRuleId) == "table" then
+		config = selfOrRuleId
+		ruleId = maybeRuleId
+	end
 	if type(ruleId) ~= "string" then
 		return nil
 	end
-	return ACConfig.rules[ruleId]
+	return config.rules[ruleId]
 end
 
 -- Cópia profunda com overrides (usada por testes e por variantes de servidor).

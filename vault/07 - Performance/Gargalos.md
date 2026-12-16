@@ -39,6 +39,8 @@ Impacto marcado como **confirmado** (lido no código/medido) ou **inferido** (es
 
 ### G-03 · Radar GPS reescreve a UI de todos os jogadores a cada frame
 
+> **Não ocorre hoje (Rodada 1/2):** o script travava em `Engine.ServerConfigs:WaitForChild('Config')` (folder inexistente); na Rodada 2 o Rui trocou o path para `GameRules.Config` e deu fallback `or 200` ao `GPSdistance`. Ainda assim `EnableGPS` não existe no `GameRules.Config`, então o GPShud nem é clonado e o laço não roda. O laço abaixo só passa a valer se o radar for reativado.
+
 - **Localização:** `ReplicatedStorage.ACS_Engine.HUD.GPShud.GPS`, `RunService.RenderStepped:connect` (linhas 44–145).
 - **Explicação técnica (confirmado):** por frame, itera `game.Players:GetChildren()`, percorre e destrói filhos do radar (`labels[i]:Destroy()`), clona `FoeBlip`/`FriendBlip` por jogador sem blip, atualiza `Position`/`Rotation`/`ImageColor3`, e para cada jogador com esquadrão clona membros do squad. O blip é destruído e recriado quando o nome não está na lista de preservados.
 - **Impacto:** O(nº de jogadores) com operações de instância (clone/destroy) **por frame**. Em servidor cheio, é um dos piores consumidores de UI. **Inferido.**
@@ -54,6 +56,8 @@ Impacto marcado como **confirmado** (lido no código/medido) ou **inferido** (es
 - **Solução possível:** manter só a versão mais recente (a primeira, documentada em português); trocar a varredura periódica por `DescendantAdded` + varredura única inicial; ou usar `CollectionService` para marcar as peças com rope; aplicar amortecimento apenas quando `speed > limiar` (já faz) e com `Heartbeat` único.
 
 ### G-05 · Leitura de voxels de terreno a cada frame no HUD de posturas
+
+> **Condição confirmada (Rodada 1):** `GameRules.Config.CanDrown = true`, então o laço executa de fato.
 
 - **Localização:** `ReplicatedStorage.ACS_Engine.HUD.StatusUI.Stances`, `while wait() do` (linhas 206–244).
 - **Explicação técnica (confirmado):** a cada frame (se `ServerConfig.CanDrown`), monta `Region3` em volta da cabeça, `ExpandToGrid(4)` e chama `workspace.Terrain:ReadVoxels(region,4)` para descobrir se o jogador está submerso. `BindToRenderStep("Camera Update", 200, ...)` aplica shake de câmera escrevendo em `Camera.CoordinateFrame`.
@@ -83,6 +87,8 @@ Impacto marcado como **confirmado** (lido no código/medido) ou **inferido** (es
 
 ### G-08 · Broadcast total por tiro, laser e flash
 
+> **Correção (Rodada 1/2):** o `SVLaser` por meio-passo não ocorre hoje — `HalfStep` é `false` fixo (`ACS_Framework` 1267) e `ReplicatedLaser` não está definido no `GameRules.Config`. Os demais broadcasts (Atirar, HitEffect, GunStance, ServerBullet, HeadRot, SVFlash) continuam válidos.
+
 - **Localização:** `ServerScriptService.ACS_Server` linhas 294, 298, 317, 712, 716, 764, 768.
 - **Explicação técnica (confirmado):** todo disparo de qualquer jogador faz `FireAllClients` para `Atirar`, `HitEffect`, `GunStance`, `ServerBullet`, `HeadRot`, `SVLaser`, `SVFlash`. O `SVLaser` é emitido pelo cliente a cada meio-passo enquanto o laser está ativo e reenviado a todos.
 - **Impacto:** tráfego O(jogadores × tiros × jogadores) e processamento de handler em todos os clientes. **Inferido:** saturação de rede em servidor cheio e picos de lag em combate.
@@ -93,7 +99,7 @@ Impacto marcado como **confirmado** (lido no código/medido) ou **inferido** (es
 
 - **Localização:** `Workspace.<Base>.Flag.AnimatedFlag.Animate` — 13 cópias (contagem direta no DataModel).
 - **Explicação técnica (confirmado):** `while true do wait(waittime); reset(); flag["N"].Transparency = 0 ... end` com 16 passos e `reset()` chamando `flag:GetChildren()` a cada passo. Cada script roda infinitamente no servidor replicando mudanças de `Transparency`.
-- **Impacto:** 16 threads permanentes, ~20 ciclos/s × 16 `GetChildren()` e centenas de escritas de propriedade replicadas por segundo. **Inferido:** consumo moderado mas constante de servidor e rede, 100% evitável.
+- **Impacto:** **13 threads permanentes** (13 cópias do script; 16 é o número de mesh parts/passos), ~20 passos/s × 13 bandeiras: cada passo reescreve as 16 transparências + 1 (≈4.420 escritas de propriedade replicadas por segundo). **Inferido:** consumo moderado mas constante de servidor e rede, 100% evitável.
 - **Gravidade:** **Alta** (por volume e total falta de necessidade).
 - **Solução possível:** substituir por um `SpriteSheet`/`Texture` animada ou uma única imagem com `Decal` trocando `Texture` a cada 0,1 s; ou uma única thread central que anima todas as bandeiras; ou animar apenas o cliente (efeito visual) com `RunService`.
 
@@ -108,10 +114,10 @@ Impacto marcado como **confirmado** (lido no código/medido) ou **inferido** (es
 ### G-11 · Carga do mundo: partes, sombras, colisões e duplicação de bases
 
 - **Localização:** `Workspace` (39.115 descendentes; 23.745 `BasePart`).
-- **Explicação técnica (confirmado):** 22.914 partes colidem (96,5%), 23.332 projetam sombra (98,3%), 23.478 são tocáveis; **927 partes invisíveis**, das quais 724 ainda colidem, 847 ainda são consultáveis, 845 tocáveis e 836 ainda projetam sombra. `MeshPart`s são 589 `Precise` contra 30 `Performance`. As cinco bases principais são a mesma planta replicada (~12.800 partes para 1 projeto). Só existe o grupo de colisão `Default`.
+- **Explicação técnica (confirmado):** 22.914 partes colidem (96,5%), 23.332 projetam sombra (98,3%), 23.478 são tocáveis; **927 partes invisíveis no DataModel (867 no Workspace, medido na Rodada 1)**, das quais 724 ainda colidem no Workspace, 847 ainda são consultáveis, 845 tocáveis e 836 ainda projetam sombra. Atenção: a maioria das invisíveis que colidem é funcional (cerca, assento, spawn) — auditar em vez de apagar. `MeshPart`s são 589 `Precise` contra 30 `Performance`. As cinco bases principais são a mesma planta replicada (~12.800 partes para 1 projeto). Só existe o grupo de colisão `Default`.
 - **Impacto:** memória, custo de render (sombras de 23 mil partes, muitos `BlockMesh`/`SpecialMesh` sem LOD), custo de colisão física e tempo de carregamento/entrada. `StreamingEnabled=true` (raio 1024) reduz memória, mas com raio-alvo alto o cliente carrega muita coisa perto das bases. **Inferido.**
 - **Gravidade:** **Alta** (estrutural, afeta todo jogador).
-- **Solução possível:** desligar `CastShadow` em decoração (paredes internas, detalhes), `CanQuery=false`/`CanTouch=false` em decorativos, `CanCollide=false` + grupo de colisão "Decor" nos objetos que não precisam colidir; apagar/ajustar as 724 partes invisíveis que colidem; `RenderFidelity = Performance/Automatic` nos `MeshPart`s distantes; reduzir `StreamingTargetRadius` (ex. 512–640) e testar; converter a base duplicada em template único.
+- **Solução possível:** desligar `CastShadow` em decoração (paredes internas, detalhes), `CanQuery=false`/`CanTouch=false` em decorativos, `CanCollide=false` + grupo de colisão "Decor" nos objetos que não precisam colidir; auditar (não apagar) as 724 partes invisíveis que colidem — a maioria é funcional — e desligar `CastShadow` das que não precisam projetar sombra; `RenderFidelity = Performance/Automatic` nos `MeshPart`s distantes; reduzir `StreamingTargetRadius` (ex. 512–640) e testar; converter a base duplicada em template único.
 
 ### G-12 · 42 partes não ancoradas espalhadas pelo Workspace
 

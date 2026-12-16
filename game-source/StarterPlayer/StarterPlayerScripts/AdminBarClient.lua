@@ -31,7 +31,7 @@ mainFrame.Position = UDim2.new(0.5, 0, 1, -80) -- Centralizado
 mainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
 mainFrame.BackgroundTransparency = 1 -- Transparente no inicio
 mainFrame.BorderSizePixel = 0
-mainFrame.ClipsDescendants = true -- Corta conteudo ate abrir
+mainFrame.ClipsDescendants = false -- Sugestoes ficam acima da barra e precisam aparecer
 mainFrame.Parent = screenGui
 
 local uiCorner = Instance.new("UICorner")
@@ -158,6 +158,26 @@ local function toggleAdminBar()
 			TweenService:Create(uiStroke, TweenInfo.new(0.1), {Transparency = 1}):Play()
 		end)
 	end
+end
+
+-- Acesso por toque: a tecla P nao existe no mobile
+local isTouchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+if isTouchOnly then
+	local adminToggle = Instance.new("TextButton")
+	adminToggle.Name = "AdminToggle"
+	adminToggle.Size = UDim2.fromOffset(44, 44)
+	adminToggle.Position = UDim2.new(0, 8, 0, 8)
+	adminToggle.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+	adminToggle.BackgroundTransparency = 0.2
+	adminToggle.Text = "⚡"
+	adminToggle.TextSize = 20
+	adminToggle.Font = Enum.Font.GothamBold
+	adminToggle.TextColor3 = Color3.fromRGB(255, 215, 0)
+	adminToggle.Parent = screenGui
+	local adminToggleCorner = Instance.new("UICorner")
+	adminToggleCorner.CornerRadius = UDim.new(0, 8)
+	adminToggleCorner.Parent = adminToggle
+	adminToggle.MouseButton1Click:Connect(toggleAdminBar)
 end
 
 local function clearSuggestions()

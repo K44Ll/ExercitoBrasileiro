@@ -162,6 +162,9 @@ local function resolveLimits(overrides: Limits?): Limits
 			end
 		end
 	end
+	-- Teto duro: nenhum chamador aumenta o limite de 2 KB nem a profundidade.
+	limits.maxBytes = math.min(MAX_BYTES, limits.maxBytes)
+	limits.maxDepth = math.min(32, limits.maxDepth)
 	return limits
 end
 

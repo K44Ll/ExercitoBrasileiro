@@ -27,18 +27,12 @@ local function adaptArmario()
 	if not gui then return end
 	local bg = gui:FindFirstChild("bg")
 	if not bg then return end
+	-- So escala quando o painel e baseado em offset; posicao/ancoragem sao do UIController.
 	local scale = ensureScale(bg, "MobileAdapterScale")
-	if isTouchDevice or camera.ViewportSize.X < 850 then
-		bg.AnchorPoint = Vector2.new(0.5, 0.5)
-		bg.Position = UDim2.fromScale(0.5, 0.5)
-		if bg.Size.X.Scale > 0.5 or bg.Size.Y.Scale > 0.5 then
-			scale.Scale = 1
-		else
-			scale.Scale = clampScale(1153, 495, 0.42)
-		end
+	if (isTouchDevice or camera.ViewportSize.X < 850)
+		and bg.Size.X.Scale <= 0.5 and bg.Size.Y.Scale <= 0.5 then
+		scale.Scale = clampScale(1153, 495, 0.42)
 	else
-		bg.AnchorPoint = Vector2.new(0, 0)
-		bg.Position = UDim2.new(0.0730679929, 0, 0.0285171103, 0)
 		scale.Scale = 1
 	end
 end
@@ -47,67 +41,38 @@ local function adaptLoja()
 	local gui = playerGui:FindFirstChild("Loja")
 	if not gui then return end
 	local frame = gui:FindFirstChild("Frame")
-	local openButton = gui:FindFirstChild("BTN_OPENLOJA")
 	if frame then
 		local scale = ensureScale(frame, "MobileAdapterScale")
-		if isTouchDevice or camera.ViewportSize.X < 850 then
-			frame.AnchorPoint = Vector2.new(0.5, 0.5)
-			frame.Position = UDim2.fromScale(0.5, 0.5)
-			if frame.Size.X.Scale > 0.5 or frame.Size.Y.Scale > 0.5 then
-				scale.Scale = 1
-			else
-				scale.Scale = clampScale(850, 560, 0.58)
-			end
+		if (isTouchDevice or camera.ViewportSize.X < 850)
+			and frame.Size.X.Scale <= 0.5 and frame.Size.Y.Scale <= 0.5 then
+			scale.Scale = clampScale(850, 560, 0.58)
 		else
 			scale.Scale = 1
 		end
 	end
-	if openButton and (isTouchDevice or camera.ViewportSize.X < 850) then
-		openButton.Size = UDim2.fromOffset(58, 58)
-		openButton.Position = UDim2.new(0, 14, 1, -76)
-	end
+	-- BTN_OPENLOJA e posicionado pelo UIController; nao duplicar aqui.
 end
 
 local function adaptRadio()
 	local gui = playerGui:FindFirstChild("RadioGUI")
 	if not gui then return end
 	local panel = gui:FindFirstChild("GUI_RADIO")
-	local button = gui:FindFirstChild("BTN_RADIO")
 	if panel then
 		local scale = ensureScale(panel, "MobileAdapterScale")
-		if isTouchDevice or camera.ViewportSize.X < 850 then
-			panel.AnchorPoint = Vector2.new(0.5, 0.5)
-			panel.Position = UDim2.fromScale(0.5, 0.5)
-			if panel.Size.X.Scale > 0.4 or panel.Size.Y.Scale > 0.4 then
-				scale.Scale = 1
-			else
-				scale.Scale = clampScale(520, 430, 0.72)
-			end
+		if (isTouchDevice or camera.ViewportSize.X < 850)
+			and panel.Size.X.Scale <= 0.4 and panel.Size.Y.Scale <= 0.4 then
+			scale.Scale = clampScale(520, 430, 0.72)
 		else
 			scale.Scale = 1
 		end
 	end
-	if button and (isTouchDevice or camera.ViewportSize.X < 850) then
-		button.Size = UDim2.fromOffset(58, 58)
-		button.Position = UDim2.new(1, -76, 1, -76)
-	end
-end
-
-local function adaptMobileButton()
-	local gui = playerGui:FindFirstChild("Mobile")
-	if not gui then return end
-	local runButton = gui:FindFirstChild("Correr")
-	if runButton and (isTouchDevice or camera.ViewportSize.X < 850) then
-		runButton.Size = UDim2.fromOffset(62, 62)
-		runButton.Position = UDim2.new(1, -86, 1, -150)
-	end
+	-- BTN_RADIO e posicionado pelo UIController; nao duplicar aqui.
 end
 
 local function adaptAll()
 	adaptArmario()
 	adaptLoja()
 	adaptRadio()
-	adaptMobileButton()
 end
 
 playerGui.ChildAdded:Connect(function()

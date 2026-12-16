@@ -90,6 +90,15 @@ end
 
 applyTheme()
 
+-- O UIAspectRatioConstraint do template (1.8) contradiz o painel vertical (350x450).
+-- Normaliza para a proporcao real do painel para os tweens de tamanho funcionarem.
+local panelAspect = panel:FindFirstChildOfClass("UIAspectRatioConstraint")
+if panelAspect then
+	panelAspect.AspectRatio = 350 / 450
+	panelAspect.AspectType = Enum.AspectType.FitWithinMaxSize
+	panelAspect.DominantAxis = Enum.DominantAxis.Width
+end
+
 -- Mobile Detection
 local OnMobile = player:WaitForChild("PlayerScripts"):WaitForChild("Data"):WaitForChild("OnMobile", 5)
 local isMobile = OnMobile and OnMobile.Value or false
@@ -100,9 +109,12 @@ if _G.ConfigIcon then
 end
 
 local isOpen = false
-local autoJJS = false
-local muteRadios = false
-local volume = 0.5
+local autoJJS = player:GetAttribute("Config_AutoJJS")
+if autoJJS == nil then autoJJS = false end
+local muteRadios = player:GetAttribute("Config_MuteRadios")
+if muteRadios == nil then muteRadios = false end
+local volume = player:GetAttribute("Config_Volume")
+if volume == nil then volume = 0.5 end
 
 player:SetAttribute("Config_AutoJJS", autoJJS)
 player:SetAttribute("Config_MuteRadios", muteRadios)
@@ -166,7 +178,7 @@ closeBtn.Activated:Connect(togglePanel)
 local function setupToggle(frame, varName, attributeName)
 	local btn = frame:WaitForChild("ToggleBg")
 	local knob = btn:WaitForChild("Knob")
-	local state = false
+	local state = player:GetAttribute(attributeName) == true
 
 	-- Aplicar tema ao toggle
 	btn.BackgroundColor3 = PANEL
@@ -184,6 +196,15 @@ local function setupToggle(frame, varName, attributeName)
 		state = not state
 		player:SetAttribute(attributeName, state)
 		updateVisuals()
+	end)
+
+	-- Mantem o visual sincronizado se o atributo mudar por outro sistema
+	player:GetAttributeChangedSignal(attributeName):Connect(function()
+		local value = player:GetAttribute(attributeName) == true
+		if value ~= state then
+			state = value
+			updateVisuals()
+		end
 	end)
 
 	updateVisuals()
@@ -207,14 +228,27 @@ if not fc then makeCorner(4, fill) end
 
 local dragging = false
 
+local function setSliderVisual(percent)
+	fill.Size = UDim2.new(percent, 0, 1, 0)
+end
+
 local function updateSlider(input)
 	local absPos = sliderBg.AbsolutePosition.X
 	local absSize = sliderBg.AbsoluteSize.X
 	local mouseX = input.Position.X
 	local percent = math.clamp((mouseX - absPos) / absSize, 0, 1)
-	fill.Size = UDim2.new(percent, 0, 1, 0)
+	setSliderVisual(percent)
 	player:SetAttribute("Config_Volume", percent)
 end
+
+-- Sincroniza o visual do slider com o atributo (inclusive mudancas externas)
+setSliderVisual(player:GetAttribute("Config_Volume") or 0.5)
+player:GetAttributeChangedSignal("Config_Volume"):Connect(function()
+	local value = player:GetAttribute("Config_Volume")
+	if value and not dragging then
+		setSliderVisual(value)
+	end
+end)
 
 sliderBg.InputBegan:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then

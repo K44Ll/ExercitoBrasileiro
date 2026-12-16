@@ -1,9 +1,13 @@
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local player = Players.LocalPlayer
-local camera = workspace.CurrentCamera
 
-player.CharacterAdded:Connect(function(character)
+local hookedCharacters = {}
+
+local function setupCharacter(character)
+	if hookedCharacters[character] then return end
+	hookedCharacters[character] = true
+	local camera = workspace.CurrentCamera
 	local humanoid = character:WaitForChild("Humanoid", 10)
 	if not humanoid then return end
 	
@@ -31,4 +35,9 @@ player.CharacterAdded:Connect(function(character)
 			tween:Play()
 		end
 	end)
-end)
+end
+
+player.CharacterAdded:Connect(setupCharacter)
+if player.Character then
+	setupCharacter(player.Character)
+end

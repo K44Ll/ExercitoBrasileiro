@@ -134,6 +134,67 @@ local function secureSettings(Player,Gun,Module)
 	return true;
 end;
 
+-- [SEGURANCA] Linha de visão server-side: bloqueia dano através de paredes.
+local function hasLineOfSight(attackerChar, victimChar)
+	local originPart = attackerChar and (attackerChar:FindFirstChild("Head") or attackerChar:FindFirstChild("HumanoidRootPart"))
+	local targetRoot = victimChar and victimChar:FindFirstChild("HumanoidRootPart")
+	if not originPart or not targetRoot then return false end
+
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.IgnoreWater = true
+	params.RespectCanCollide = true
+	local ignore = { attackerChar, victimChar, ACS_Workspace }
+	local hdAdmin = workspace:FindFirstChild("HD Admin")
+	if hdAdmin then table.insert(ignore, hdAdmin) end
+	params.FilterDescendantsInstances = ignore
+
+	local origin = originPart.Position
+	local target = targetRoot.Position
+	local dir = target - origin
+	if dir.Magnitude < 0.1 then return true end
+
+	for _ = 1, 8 do
+		if dir.Magnitude < 0.1 then return true end
+		local result = workspace:Raycast(origin, dir, params)
+		if not result then return true end
+		local inst = result.Instance
+		local name = inst.Name
+		local parentName = inst.Parent and inst.Parent.Name or ""
+		if name == "Glass" or name == "Ignorable" or name == "Ignore" or parentName == "Top" or parentName == "Helmet" or parentName == "Vest" or parentName == "Chest" or parentName == "Waist" or parentName == "Back" or parentName == "Belt" then
+			table.insert(ignore, inst)
+			params.FilterDescendantsInstances = ignore
+			origin = result.Position + dir.Unit * 0.05
+			dir = target - origin
+		else
+			return false
+		end
+	end
+	return false
+end
+
+local MAX_GUN_RANGE = 1500
+local MAX_MELEE_RANGE = 15
+local MAX_DAMAGE_MOD = 1.25
+
+-- [SEGURANCA] token bucket por jogador: limita a rajada de chamadas de dano.
+local damageBuckets = {}
+local function allowDamageSpike(player)
+	local now = os.clock()
+	local bucket = damageBuckets[player]
+	if not bucket then
+		bucket = { tokens = 20, last = now }
+		damageBuckets[player] = bucket
+	end
+	bucket.tokens = math.min(20, bucket.tokens + (now - bucket.last) * 12)
+	bucket.last = now
+	if bucket.tokens >= 1 then
+		bucket.tokens -= 1
+		return true
+	end
+	return false
+end
+
 function CalculateDMG(SKP_0, SKP_1, SKP_2, SKP_4, SKP_5, SKP_6)
 
 	local skp_0	= plr:GetPlayerFromCharacter(SKP_1.Parent) or nil
@@ -151,6 +212,10 @@ function CalculateDMG(SKP_0, SKP_1, SKP_2, SKP_4, SKP_5, SKP_6)
 		skp_1 = math.max(skp_2 ,(skp_3 * SKP_6.DamageMod) - (SKP_2/25) * SKP_5.DamageFallOf)
 	end
 
+	-- [SEGURANCA] teto de dano por acerto, baseado nos dados do servidor.
+	local maxHit = math.max(SKP_5.HeadDamage[2] or 0, SKP_5.TorsoDamage[2] or 0, SKP_5.LimbDamage[2] or 0) * MAX_DAMAGE_MOD
+	skp_1 = math.clamp(skp_1, 0, maxHit)
+
 	if SKP_1.Parent:FindFirstChild("ACS_Client") and not SKP_5.IgnoreProtection then
 
 		local skp_4 = SKP_1.Parent.ACS_Client.Protecao.VestProtect
@@ -166,7 +231,7 @@ function CalculateDMG(SKP_0, SKP_1, SKP_2, SKP_4, SKP_5, SKP_6)
 			end
 		end
 	end		
-	
+
 	if skp_0 then
 		local AttackerFaction     = skp_0.Team and skp_0.Team:GetAttribute("Faction")
 		local VictimFaction     = SKP_0.Team and SKP_0.Team:GetAttribute("Faction") 
@@ -205,14 +270,32 @@ end
 local function Damage(SKP_0, SKP_1, SKP_2, SKP_3, SKP_4, SKP_5, SKP_6, SKP_7, SKP_8, SKP_9)
 	if not SKP_0 or not SKP_0.Character then return; end;
 	if not SKP_0.Character:FindFirstChild("Humanoid") or SKP_0.Character.Humanoid.Health <= 0 then return; end;
+
+	-- [SEGURANCA] auto-dano (fall damage): sem vítima, caminho separado.
+	if SKP_7 then
+		local selfDamage = tonumber(SKP_8)
+		if selfDamage and selfDamage > 0 then
+			SKP_0.Character.Humanoid:TakeDamage(math.clamp(selfDamage, 0, 100))
+		end
+		return
+	end
+
+	-- [SEGURANCA] valida a vítima antes de qualquer indexação.
+	if not SKP_1 or not SKP_2 then return end
+	if typeof(SKP_1) ~= "Instance" or not SKP_1:IsA("Tool") then return end
+	if typeof(SKP_2) ~= "Instance" or not SKP_2:IsA("Humanoid") then return end
+	local victimChar = SKP_2.Parent
+	if not victimChar or not victimChar:IsA("Model") or victimChar == SKP_0.Character then return end
+	local victimRoot = victimChar:FindFirstChild("HumanoidRootPart")
+	if not victimRoot or SKP_2.Health <= 0 then return end
+	local attackerRoot = SKP_0.Character:FindFirstChild("HumanoidRootPart") or SKP_0.Character:FindFirstChild("Head")
+	if not attackerRoot then return end
+
 	if not LogDamage[SKP_0] then LogDamage[SKP_0] = {} end;
 	local RNG = Random.new()
-	local WEAPON_NAME = SKP_1 ~= nil and SKP_1.Name or 'NADA'
-	local OWNER_TOOL = SKP_1 ~= nil and (SKP_1:FindFirstChild('owner') and SKP_1:FindFirstChild('owner').Value) or 'UNKNOWN'
-	local origPlayer = nil
-	if SKP_2.Parent then
-		origPlayer = plr:GetPlayerFromCharacter(SKP_2.Parent)
-	end
+	local WEAPON_NAME = SKP_1.Name
+	local OWNER_TOOL = (SKP_1:FindFirstChild('owner') and SKP_1:FindFirstChild('owner').Value) or 'UNKNOWN'
+	local origPlayer = plr:GetPlayerFromCharacter(victimChar)
 	local function notif()
 		if OWNER_TOOL == SKP_0.Name then return end
 		SendWebhook(SKP_0, 'DAMAGE_TRY_REMOTE', 'O ' .. SKP_0.Name.. ' tentou damage com arma não confirmado pelo servidor.', {
@@ -272,9 +355,31 @@ local function Damage(SKP_0, SKP_1, SKP_2, SKP_3, SKP_4, SKP_5, SKP_6, SKP_7, SK
 		end
 
 		if SKP_1 then
-			local skp_0 = secureSettings(SKP_0,SKP_1, SKP_5)
-			if not skp_0 or not SKP_2 then return; end;
-			CalculateDMG(SKP_0, SKP_2, SKP_3, SKP_4, SKP_5, SKP_6)
+			local okSecure, skp_0 = pcall(secureSettings, SKP_0, SKP_1, SKP_5)
+			if not okSecure or not skp_0 or not SKP_2 then return; end;
+
+			-- [SEGURANCA] usa os dados do servidor e limita os modificadores do cliente.
+			local serverData = SKP_5
+			local settingsModule = SKP_1:FindFirstChild("ACS_Settings")
+			if settingsModule and settingsModule:IsA("ModuleScript") then
+				local ok, data = pcall(require, settingsModule)
+				if ok and type(data) == "table" then serverData = data end
+			end
+
+			local distance = (attackerRoot.Position - victimRoot.Position).Magnitude
+			local maxRange = (serverData.Type == "Melee") and MAX_MELEE_RANGE or MAX_GUN_RANGE
+			if distance > maxRange then return end
+			if not hasLineOfSight(SKP_0.Character, victimChar) then return end
+			if not allowDamageSpike(SKP_0) then return end
+
+			local modTable = {
+				DamageMod = math.clamp(tonumber(SKP_6 and SKP_6.DamageMod) or 1, 0, MAX_DAMAGE_MOD),
+				minDamageMod = math.clamp(tonumber(SKP_6 and SKP_6.minDamageMod) or 1, 0, MAX_DAMAGE_MOD),
+			}
+			local zone = SKP_4
+			if zone ~= 1 and zone ~= 2 and zone ~= 3 then zone = 3 end
+
+			CalculateDMG(SKP_0, SKP_2, distance, zone, serverData, modTable)
 			return;
 		end
 
@@ -787,43 +892,62 @@ function ToggleDoor(Door)
 	end	
 end
 
+local MAX_DOOR_DISTANCE = 12
+
+local function isValidDoor(Door)
+	if typeof(Door) ~= "Instance" then return false end
+	if not Door:IsA("Model") then return false end
+	if not Door:IsDescendantOf(workspace) then return false end
+	local doorModel = Door:FindFirstChild("Door")
+	if not doorModel or not doorModel:IsA("Model") then return false end
+	if not doorModel:FindFirstChild("Hinge") then return false end
+	local locked = Door:FindFirstChild("Locked")
+	if locked and not locked:IsA("BoolValue") then return false end
+	return true
+end
+
+local function hasDoorKey(Player, keyName)
+	if type(keyName) ~= "string" or keyName == "" then return false end
+	local Character = Player.Character
+	if Character and Character:FindFirstChild(keyName) then return true end
+	if Player:FindFirstChild("Backpack") and Player.Backpack:FindFirstChild(keyName) then return true end
+	return false
+end
+
 Evt.DoorEvent.OnServerEvent:Connect(function(Player,Door,Mode,Key)
-	if Door ~= nil then
-		if Mode == 1 then
-			if Door:FindFirstChild("Locked") ~= nil and Door.Locked.Value == true then
-				if Door:FindFirstChild("RequiresKey") then
-					local Character = Player.Character
-					if Character:FindFirstChild(Key) ~= nil or Player.Backpack:FindFirstChild(Key) ~= nil then
-						if Door.Locked.Value == true then
-							Door.Locked.Value = false
-						end
-						ToggleDoor(Door)
-					end	
-				end
-			else
+	if not Player.Character then return end
+	local root = Player.Character:FindFirstChild("HumanoidRootPart")
+	if not root then return end
+	if not isValidDoor(Door) then return end
+	if (root.Position - Door:GetPivot().Position).Magnitude > MAX_DOOR_DISTANCE then return end
+	if not TextSafety.CheckRateLimit(Player, "ACSDoor", 0.2) then return end
+
+	local locked = Door:FindFirstChild("Locked")
+
+	if Mode == 1 then
+		if locked ~= nil and locked.Value == true then
+			local requiresKey = Door:FindFirstChild("RequiresKey")
+			if requiresKey and hasDoorKey(Player, requiresKey:IsA("StringValue") and requiresKey.Value or nil) then
+				locked.Value = false
 				ToggleDoor(Door)
 			end
-		elseif Mode == 2 then
-			if Door:FindFirstChild("Locked") == nil or (Door:FindFirstChild("Locked") ~= nil and Door.Locked.Value == false) then
-				ToggleDoor(Door)
-			end
-		elseif Mode == 3 then
-			if Door:FindFirstChild("RequiresKey") then
-				local Character = Player.Character
-				Key = Door.RequiresKey.Value
-				if Character:FindFirstChild(Key) ~= nil or Player.Backpack:FindFirstChild(Key) ~= nil then
-					if Door:FindFirstChild("Locked") ~= nil and Door.Locked.Value == true then
-						Door.Locked.Value = false
-					else
-						Door.Locked.Value = true
-					end
-				end
-			end
-		elseif Mode == 4 then
-			if Door:FindFirstChild("Locked") ~= nil and Door.Locked.Value == true then
-				Door.Locked.Value = false
+		else
+			ToggleDoor(Door)
+		end
+	elseif Mode == 2 then
+		if locked == nil or locked.Value == false then
+			ToggleDoor(Door)
+		end
+	elseif Mode == 3 then
+		local requiresKey = Door:FindFirstChild("RequiresKey")
+		if requiresKey and hasDoorKey(Player, requiresKey:IsA("StringValue") and requiresKey.Value or nil) then
+			if locked ~= nil then
+				locked.Value = not locked.Value
 			end
 		end
+	elseif Mode == 4 then
+		-- [SEGURANCA] Lockpick sem item/charge: negado. O botão da HUD nunca fica visível hoje.
+		return
 	end
 end)
 

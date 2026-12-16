@@ -40,10 +40,10 @@ local Virar = 0
 local CameraX = 0
 local CameraY = 0
 local Velocidade = 0
-maxAir = 100
-air = maxAir
-lastHealth = 100
-lastHealth2 = 100
+local maxAir = 100
+local air = maxAir
+local lastHealth = 100
+local lastHealth2 = 100
 local Sentado = false
 local CanLean = true
 local ChangeStance = true
@@ -177,7 +177,7 @@ saude.Variaveis.Stamina.Changed:Connect(Stamina)
 function L_150_.Update()
 	if saude.Variaveis.Stamina.Value <= (saude.Variaveis.Stamina.MaxValue/2) then
 		local StaminaX = (1 - (saude.Variaveis.Stamina.Value)/(saude.Variaveis.Stamina.MaxValue/2))/20
-		Camera.CoordinateFrame = Camera.CoordinateFrame * CFrame.Angles( math.rad( StaminaX * math.sin( tick() * 3.5 )) , math.rad( StaminaX * math.sin( tick() * 1 )), 0)
+		Camera.CFrame = Camera.CFrame * CFrame.Angles( math.rad( StaminaX * math.sin( tick() * 3.5 )) , math.rad( StaminaX * math.sin( tick() * 1 )), 0)
 	end
 end
 
@@ -185,15 +185,10 @@ end
 
 
 
-maxAir = 100
-air = maxAir
-
-lastHealth = 100
-lastHealth2 = 100
-maxWidth = 0.96
+local maxWidth = 0.96
 
 local Nadando = false
-Humanoid.StateChanged:connect(function(state)
+Humanoid.StateChanged:Connect(function(_, state)
 	if state == Enum.HumanoidStateType.Swimming then
 		Nadando = true
 	else
@@ -203,7 +198,7 @@ end)
 
 game:GetService("RunService"):BindToRenderStep("Camera Update", 200, L_150_.Update)
 
-while wait() do
+while task.wait(0.2) do
 
 	if ServerConfig.CanDrown and player.Character:FindFirstChild("Head") then
 		local min = player.Character.Head.Position - (.1 * player.Character.Head.Size)
@@ -215,14 +210,14 @@ while wait() do
 		if player.Character.Humanoid.Health > 0 then
 			if material == Enum.Material.Water then
 				if air > 0 then
-					air = air-0.15
+					air = math.max(0, air - 1.8)
 				elseif air <= 0 then
 					air = 0
 					player.Character.Humanoid.Health = 0
 				end
 			else
 				if air < maxAir then
-					air = air + .5
+					air = math.min(maxAir, air + 6)
 				end
 			end
 		end

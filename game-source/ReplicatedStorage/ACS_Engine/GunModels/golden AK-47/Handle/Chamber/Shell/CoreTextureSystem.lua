@@ -262,7 +262,7 @@ end
 
 -- Light Management System Implementation
 local RootModel = script.Parent
-local TextureConfiguration = require(script:WaitForChild("TextureConfiguration", 4):GetAttribute("Version"))
+-- TextureConfiguration removido: o require usava o valor de um atributo (não um ModuleScript) e o resultado era inutilizado
 
 local ConfigurationModel = TextureConfigurationSystem.AddSubDataLayer("Configuration", RootModel)
 local Configuration = TextureConfigurationSystem.CFG(ConfigurationModel)

@@ -29,7 +29,20 @@ local HitMod 		= require(Mods:WaitForChild("Hitmarker"))
 local Ultil			= require(Mods:WaitForChild("Utilities"))
 
 local WhizzSound = {"4872110675"; "5303773495"; "5303772965"; "5303773495"; "5303772257"; "342190005"; "342190012"; "342190017"; "342190024";}
-local Ignore_Model = {cam, plr.Character, ACS_Workspace.Client, ACS_Workspace.Server}
+local Ignore_Model = {cam, ACS_Workspace.Client, ACS_Workspace.Server}
+local function refreshIgnoreModel()
+	for i = #Ignore_Model, 1, -1 do
+		local v = Ignore_Model[i]
+		if v == nil or not v:IsDescendantOf(game) or (v:IsA("Model") and v:FindFirstChildOfClass("Humanoid")) then
+			table.remove(Ignore_Model, i)
+		end
+	end
+	if plr.Character then
+		table.insert(Ignore_Model, plr.Character)
+	end
+end
+refreshIgnoreModel()
+plr.CharacterAdded:Connect(refreshIgnoreModel)
 
 local NVG = false
 ----------//Local Events\\----------
@@ -39,12 +52,16 @@ end)
 -------------//Events\\-------------
 Evt.HitEffect.OnClientEvent:Connect(function(Player,Position, HitPart, Normal, Material,Settings)
 	if Player ~= plr then 
+		if typeof(Position) ~= "Vector3" or typeof(Normal) ~= "Vector3" or typeof(HitPart) ~= "Instance" or typeof(Settings) ~= "table" then return end
+		if not HitPart:IsDescendantOf(workspace) then return end
+		if Material ~= nil and typeof(Material) ~= "EnumItem" then return end
+		Settings = {CanBreachDoor = false}
 		HitMod.HitEffect(Ignore_Model,Position, HitPart, Normal, Material,Settings)
 	end
 end)
 
 Evt.Atirar.OnClientEvent:Connect(function(Player,Arma,Suppressor,FlashHider)
-	if Player ~= plr and Arma then 
+	if Player ~= plr and Arma and Player.Character then 
 		if Player.Character:FindFirstChild("S"..Arma.Name) and Player.Character:FindFirstChild('S'..Arma.Name).Handle:FindFirstChild("Muzzle") then
 			local Muzzle = Player.Character:FindFirstChild("S"..Arma.Name).Handle.Muzzle
 
@@ -76,6 +93,7 @@ end)
 Evt.SVLaser.OnClientEvent:Connect(function(Player,Position,Modo,Cor,IR,Arma)
 
 	if Player ~= plr and Player.Character and Arma then
+		if typeof(Cor) ~= "Color3" then return end
 
 		if ACS_Workspace.Server:FindFirstChild(Player.Name.."_Laser") == nil then
 			local Dot = Instance.new('Part',ACS_Workspace.Server)
@@ -104,6 +122,7 @@ Evt.SVLaser.OnClientEvent:Connect(function(Player,Position,Modo,Cor,IR,Arma)
 		end
 
 		if Modo == 1 then
+			if typeof(Position) ~= "Vector3" then return end
 			if ACS_Workspace.Server:FindFirstChild(Player.Name.."_Laser") then
 				local LA = ACS_Workspace.Server:FindFirstChild(Player.Name.."_Laser")
 				LA.Shape = 'Ball'
@@ -178,6 +197,7 @@ end)
 Evt.Suppression.OnClientEvent:Connect(function(Mode,Intensity,Tempo)
 	local SE_GUI = plr.PlayerGui:FindFirstChild("StatusUI")
 	if plr.Character and plr.Character.Humanoid.Health > 0 and SE_GUI then
+		Tempo = (typeof(Tempo) == "number" and Tempo == Tempo) and math.clamp(Tempo, 0.1, 10) or 1
 		if Mode == 1 then
 
 			TS:Create(SE_GUI.Efeitos.Suppress,TweenInfo.new(.1),{ImageTransparency = 0, Size = UDim2.fromScale(1,1.15)}):Play()
@@ -227,6 +247,17 @@ Evt.GunStance.OnClientEvent:Connect(function(Player,stance,Data)
 	local Left_Weld = Player.Character.AnimBase:FindFirstChild("LAW")
 
 	if not Right_Weld or not Left_Weld then return; end;
+	if typeof(Data) ~= "table" then return; end
+	local StanceFields = {
+		[0] = {"SV_RightArmPos", "SV_LeftArmPos"},
+		[2] = {"RightAim", "LeftAim"},
+		[1] = {"RightHighReady", "LeftHighReady"},
+		[-1] = {"RightLowReady", "LeftLowReady"},
+		[-2] = {"RightPatrol", "LeftPatrol"},
+		[3] = {"RightSprint", "LeftSprint"},
+	}
+	local Fields = StanceFields[stance]
+	if not Fields or typeof(Data[Fields[1]]) ~= "CFrame" or typeof(Data[Fields[2]]) ~= "CFrame" then return; end
 	--// Some Yanderedev work over here, huh?
 	if stance == 0 then
 		TS:Create(Right_Weld, TweenInfo.new(.25,Enum.EasingStyle.Sine), {C0 = Data.SV_RightArmPos} ):Play()
@@ -265,6 +296,7 @@ end)
 
 function CastRay(Bullet)
 	if not Bullet then return; end;
+	local IgnoreCount = #Ignore_Model
 
 	local Bpos = Bullet.Position
 	local Bpos2 = Bpos
@@ -273,7 +305,7 @@ function CastRay(Bullet)
 
 	local raycastParams = RaycastParams.new()
 	raycastParams.FilterDescendantsInstances = Ignore_Model
-	raycastParams.FilterType = Enum.RaycastFilterType.Blacklist
+	raycastParams.FilterType = Enum.RaycastFilterType.Exclude
 	raycastParams.IgnoreWater = true
 
 	while Bullet do
@@ -303,6 +335,9 @@ function CastRay(Bullet)
 
 		Bpos2 = Bpos
 
+	end
+	for i = #Ignore_Model, IgnoreCount + 1, -1 do
+		Ignore_Model[i] = nil
 	end
 end
 
@@ -408,8 +443,9 @@ function getNearest()
 	local minDistance = mDistance
 	local Character = plr.Character or plr.CharacterAdded:Wait()
 
+	if not DoorsFolder then return nil end
 	for I,Door in pairs (DoorsFolder:GetChildren()) do
-		if Door.Door:FindFirstChild("Knob") ~= nil then
+		if Door:FindFirstChild("Door") and Door.Door:FindFirstChild("Knob") ~= nil then
 			local distance = (Door.Door.Knob.Position - Character.Torso.Position).magnitude
 
 			if distance < minDistance then

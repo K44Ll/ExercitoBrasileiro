@@ -6,7 +6,7 @@
 --   * compara o deslocamento horizontal com o teto do estado + tolerância de ping;
 --   * detecta speed, fly/hover, noclip, teleporte sem grant, impulso e posição inválida;
 --   * acumula pontuação de evidência e mitiga (log -> watch -> rubber-band -> restrição);
---   * NUNCA bane, expulsa ou decide punição. Emite SecurityEvent para ACEventBus/ACEvidence.
+--   * NUNCA bane, expulsa ou decide punição. Emite Evidence (ACEvidence) para ACEventBus/ACEvidenceStore.
 --
 -- Staging: game-source/AntiCheat/src/ACMovement.lua (ModuleScript de servidor).
 -- Dependência: ACGrants (mesma pasta). ACEvidence é opcional via `configure`.
@@ -19,24 +19,34 @@ local HttpService = game:GetService("HttpService")
 local AntiCheatFolder = script.Parent :: Instance
 local ACGrants = require(AntiCheatFolder:WaitForChild("ACGrants"))
 
+-- ACEvidence é opcional: sem ele, o evento cai no mesmo formato, sem hash.
+local ACEvidence: any = nil
+local ACEvidenceModule = AntiCheatFolder:FindFirstChild("ACEvidence")
+if ACEvidenceModule then
+	local ok, loaded = pcall(require, ACEvidenceModule)
+	if ok then
+		ACEvidence = loaded
+	end
+end
+
 local ACMovement = {}
 
 -- ===== Tipos públicos =====
 
-export type SecurityEvent = {
-	id: string,
+-- Espelha ACEvidence.Evidence (schemaVersion 1): formato de evento do ACMovement.
+export type EvidenceLike = {
+	schemaVersion: number,
 	timestamp: number,
-	sessionId: string,
 	userId: number,
 	category: string,
-	ruleId: string,
-	level: string,
-	trust: number,
-	summary: string,
-	evidence: { [string]: string | number | boolean },
-	redacted: boolean,
 	source: string,
-	configVersion: string,
+	ruleId: string,
+	severity: string,
+	confidence: number,
+	data: { [any]: any },
+	redacted: boolean,
+	hash: string,
+	ruleVersion: string,
 }
 
 export type Anomaly = {
@@ -50,7 +60,7 @@ export type Anomaly = {
 	extra: { [string]: string | number | boolean }?,
 }
 
-type EvidenceSink = (event: SecurityEvent) -> ()
+type EvidenceSink = (event: EvidenceLike) -> ()
 type MetricsSink = (name: string) -> ()
 
 type Config = {
@@ -96,6 +106,7 @@ type PlayerState = {
 	lastDecay: number,
 	lastNoclip: number,
 	lastMitigation: number,
+	lastViolation: number,
 	lastEventAt: { [string]: number },
 	windowDistance: number,
 	windowTime: number,
@@ -107,7 +118,7 @@ type PlayerState = {
 	watch: boolean,
 	restrictedUntil: number,
 	mitigations: number,
-	evidence: { SecurityEvent },
+	evidence: { EvidenceLike },
 	eventIds: { string },
 	violations: { [string]: number },
 }
@@ -145,7 +156,6 @@ local DEFAULT_CONFIG: Config = {
 
 local config: Config = table.clone(DEFAULT_CONFIG)
 
-local SESSION_ID = HttpService:GenerateGUID(false)
 local CONFIG_VERSION = "acmovement-1"
 
 local states: { [Player]: PlayerState } = {}
@@ -162,6 +172,11 @@ end
 
 local function isFiniteVector(value: Vector3): boolean
 	return isFiniteNumber(value.X) and isFiniteNumber(value.Y) and isFiniteNumber(value.Z)
+end
+
+-- ACEvidence rejeita NaN/±inf no payload; troca por um valor finito.
+local function finiteOr(value: number, fallback: number): number
+	return if isFiniteNumber(value) then value else fallback
 end
 
 local function getPing(player: Player): number
@@ -193,21 +208,29 @@ local function resolveCap(state: PlayerState): number
 	local player = state.player
 	local cap = config.runCap
 
-	if ACGrants.hasState(player, "Deitado") then
+	local crouched = ACGrants.hasState(player, "Agachado")
+	local prone = ACGrants.hasState(player, "Deitado")
+	local injured = ACGrants.hasState(player, "Ferido") or hasACSFlag(state.character, "Injured")
+	local collapsed = ACGrants.hasState(player, "Caido") or hasACSFlag(state.character, "Collapsed")
+
+	if prone then
 		cap = math.min(cap, 3)
-	elseif ACGrants.hasState(player, "Agachado") then
-		local injured = ACGrants.hasState(player, "Ferido") or hasACSFlag(state.character, "Injured")
+	end
+	if crouched then
 		cap = math.min(cap, if injured then 4 else 6)
-	elseif ACGrants.hasState(player, "Ferido") or hasACSFlag(state.character, "Injured") then
+	end
+	if injured then
 		cap = math.min(cap, 8)
-	elseif ACGrants.hasState(player, "Caido") or hasACSFlag(state.character, "Collapsed") then
+	end
+	if collapsed then
 		cap = math.min(cap, 3)
-	elseif ACGrants.hasState(player, "Algemado") then
+	end
+	if ACGrants.hasState(player, "Algemado") then
 		cap = math.min(cap, 6)
-	elseif ACGrants.hasState(player, "Preso") then
+	end
+	if ACGrants.hasState(player, "Preso") then
 		cap = math.min(cap, 12)
 	end
-
 	if hasACSFlag(state.character, "Surrender") then
 		cap = math.min(cap, 3)
 	end
@@ -261,6 +284,39 @@ local function levelFor(kind: string, score: number): string
 	return base
 end
 
+local SEVERITY_BY_LEVEL: { [string]: string } = {
+	N0 = "info",
+	N1 = "low",
+	N2 = "medium",
+	N3 = "high",
+	N4 = "critical",
+	N5 = "critical",
+}
+
+-- Monta o Evidence via ACEvidence; sem ele, devolve o mesmo formato sem hash.
+local function buildEvidence(spec: any): EvidenceLike
+	if ACEvidence then
+		local ok, result = ACEvidence.TryNew(spec)
+		if ok and result then
+			return result
+		end
+	end
+	return {
+		schemaVersion = 1,
+		timestamp = spec.timestamp,
+		userId = spec.userId,
+		category = spec.category,
+		source = spec.source,
+		ruleId = spec.ruleId,
+		severity = spec.severity,
+		confidence = spec.confidence,
+		data = spec.data,
+		redacted = true,
+		hash = "",
+		ruleVersion = spec.ruleVersion,
+	}
+end
+
 local function emit(
 	state: PlayerState,
 	kind: string,
@@ -268,15 +324,19 @@ local function emit(
 	allowed: number,
 	ratio: number,
 	extra: { [string]: string | number | boolean }?
-): SecurityEvent
+): EvidenceLike
 	local humanoid = state.humanoid
 	local root = state.root
 	local position = if root then root.Position else Vector3.zero
+	local level = levelFor(kind, state.score)
+	local summary = string.format("%s medido %.1f limite %.1f", kind, measured, allowed)
 
-	local evidence: { [string]: string | number | boolean } = {
-		measured = measured,
-		allowed = allowed,
-		ratio = ratio,
+	local payload: { [any]: any } = {
+		level = level,
+		summary = summary,
+		measured = finiteOr(measured, 1e9),
+		allowed = finiteOr(allowed, 0),
+		ratio = finiteOr(ratio, 1e9),
 		state = stateLabel(state),
 		ping = getPing(state.player),
 		humanoidState = if humanoid then tostring(humanoid:GetState()) else "nil",
@@ -287,31 +347,30 @@ local function emit(
 	}
 	if extra then
 		for key, value in extra do
-			evidence[key] = value
+			payload[key] = value
 		end
 	end
 
-	local event: SecurityEvent = {
-		id = HttpService:GenerateGUID(false),
+	local spec = {
 		timestamp = os.time(),
-		sessionId = SESSION_ID,
 		userId = state.player.UserId,
 		category = "Movement",
-		ruleId = RULE_BY_KIND[kind] or ("MOV_" .. string.upper(kind)),
-		level = levelFor(kind, state.score),
-		trust = 0.9, -- invariante de servidor
-		summary = string.format("%s medido %.1f limite %.1f", kind, measured, allowed),
-		evidence = evidence,
-		redacted = true,
 		source = "ACMovement",
-		configVersion = CONFIG_VERSION,
+		ruleId = RULE_BY_KIND[kind] or ("MOV_" .. string.upper(kind)),
+		severity = SEVERITY_BY_LEVEL[level] or "medium",
+		confidence = 0.9, -- invariante de servidor
+		data = payload,
+		ruleVersion = CONFIG_VERSION,
 	}
+
+	local event = buildEvidence(spec)
 
 	table.insert(state.evidence, event)
 	if #state.evidence > 50 then
 		table.remove(state.evidence, 1)
 	end
-	table.insert(state.eventIds, event.id)
+	local identity = if event.hash ~= "" then event.hash else HttpService:GenerateGUID(false)
+	table.insert(state.eventIds, identity)
 	if #state.eventIds > 50 then
 		table.remove(state.eventIds, 1)
 	end
@@ -326,7 +385,7 @@ local function emit(
 	else
 		warn(string.format(
 			"[ACMovement] %s %s user=%d %s",
-			event.level, event.ruleId, event.userId, event.summary
+			level, event.ruleId, event.userId, summary
 		))
 	end
 
@@ -337,6 +396,7 @@ local function emit(
 
 	return event
 end
+
 
 local function pointsFor(kind: string, ratio: number): number
 	if kind == "Speed" then
@@ -412,14 +472,18 @@ local function record(
 		return
 	end
 	state.lastEventAt[kind] = t
+	state.lastViolation = t
 
-	state.score += pointsFor(kind, ratio)
+	local points = pointsFor(kind, ratio)
+	state.score += points
 	if state.score >= config.scoreWatch then
 		state.watch = true
 	end
 
 	emit(state, kind, measured, allowed, ratio, extra)
-	mitigate(state, t)
+	if points > 0 then
+		mitigate(state, t)
+	end
 end
 
 -- ===== Amostragem =====
@@ -694,7 +758,8 @@ end
 
 local function decay(t: number): ()
 	for _, state in states do
-		if state.score > 0 and t - state.lastDecay >= 10 then
+		-- Só decai depois de 10 s sem nenhuma violação.
+		if state.score > 0 and t - state.lastViolation >= 10 and t - state.lastDecay >= 10 then
 			state.lastDecay = t
 			state.score = math.max(0, state.score - config.decayPer10s)
 		end
@@ -745,7 +810,8 @@ function ACMovement.start(player: Player, character: Model?): ()
 		lastSample = 0,
 		lastDecay = 0,
 		lastNoclip = 0,
-		lastMitigation = 0,
+		lastMitigation = -math.huge,
+		lastViolation = 0,
 		lastEventAt = {},
 		windowDistance = 0,
 		windowTime = 0,
@@ -820,7 +886,7 @@ function ACMovement.report(anomaly: Anomaly): ()
 	record(state, anomaly.kind, anomaly.measured, anomaly.allowed, anomaly.ratio or math.huge, anomaly.extra)
 end
 
-function ACMovement.getEvidence(player: Player): { SecurityEvent }
+function ACMovement.getEvidence(player: Player): { EvidenceLike }
 	local state: PlayerState? = states[player]
 	if not state then
 		return {}

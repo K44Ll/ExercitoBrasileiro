@@ -144,7 +144,18 @@ local function OpenGUI(origemPartName)
 					TweenService:Create(fadeFrame, TweenInfo.new(0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {BackgroundTransparency = 0}):Play()
 					task.wait(0.4)
 					
+					local startPos = player.Character
+						and player.Character:FindFirstChild("HumanoidRootPart")
+						and player.Character.HumanoidRootPart.Position
 					viagemEvent:FireServer(destino.Name)
+
+					-- Aguarda o teleport concluir (posicao mudar) com timeout de 3s
+					local deadline = tick() + 3
+					while tick() < deadline do
+						local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+						if hrp and startPos and (hrp.Position - startPos).Magnitude > 5 then break end
+						task.wait(0.1)
+					end
 					
 					task.wait(0.5)
 					

@@ -65,12 +65,14 @@ local mouse1down 	= false
 local AnimDebounce 	= false
 local CancelReload 	= false
 local SafeMode		= false
+local CheckingMag = false
 local JumpDelay 	= false
 local NVG 			= false
 local NVGdebounce 	= false	
 local GunStance 	= 0
 local AimPartMode 	= 1
 
+local SightMarks = {}
 local SightAtt		= nil
 local reticle		= nil
 local CurAimpart 	= nil
@@ -166,6 +168,13 @@ local AimTween 		= TweenInfo.new(
 	0
 )
 
+local FOVGoal = 70
+local function SetFOV(Value)
+	if FOVGoal == Value then return end
+	FOVGoal = Value
+	TS:Create(cam, AimTween, {FieldOfView = Value}):Play()
+end
+
 local Ignore_Model = {cam,char,ACS_Workspace.Client,ACS_Workspace.Server}
 
 local ModStorageFolder 	= plr.PlayerGui:FindFirstChild('ModStorage') or Instance.new('Folder')
@@ -186,7 +195,7 @@ local ac = {
 -- Revisar se o player está a utilizar Fly.
 for i, v in next, char:GetDescendants() do
 	v.ChildAdded:Connect(function(body)
-		if body:IsA("BodyGyro") or body:IsA("BodyVelocity") and not table.find(ac, body.Name) then
+		if (body:IsA("BodyGyro") or body:IsA("BodyVelocity")) and not table.find(ac, body.Name) then
 			game.ReplicatedStorage.Eventos.Ok:FireServer()
 		end
 	end)
@@ -248,6 +257,7 @@ local Crouched 		= false
 local Proned		= false
 local Steady 		= false
 local CanLean 		= true
+local IsStanced = false
 local ChangeStance 	= true
 
 --// Char Parts
@@ -290,6 +300,7 @@ if gameRules.EnableGPS then
 end
 
 local function FireButtonStart()
+	if not WeaponData then return end
 	if AnimDebounce then
 		Shoot()
 
@@ -1104,6 +1115,7 @@ function setup(Tool)
 	Ammo = WeaponData.AmmoInGun
 	StoredAmmo = WeaponData.StoredAmmo
 	CurAimpart = WeaponInHand:FindFirstChild("AimPart")
+table.clear(SightMarks)
 
 	for index, Key in pairs(WeaponInHand:GetDescendants()) do
 		if Key:IsA("BasePart") and Key.Name == "FlashPoint" then
@@ -1111,6 +1123,9 @@ function setup(Tool)
 		end
 		if Key:IsA("BasePart") and Key.Name == "LaserPoint" then
 			LaserAtt = true
+		end
+		if Key:IsA("BasePart") and Key.Name == "SightMark" then
+			table.insert(SightMarks, Key)
 		end
 	end
 
@@ -1195,7 +1210,7 @@ function unset()
 	mouse1down = false
 	aimming = false
 
-	TS:Create(cam,AimTween,{FieldOfView = 70}):Play()
+	SetFOV(70)
 	TS:Create(Crosshair.Up, TweenInfo.new(.2,Enum.EasingStyle.Linear), {BackgroundTransparency = 1}):Play()
 	TS:Create(Crosshair.Down, TweenInfo.new(.2,Enum.EasingStyle.Linear), {BackgroundTransparency = 1}):Play()
 	TS:Create(Crosshair.Left, TweenInfo.new(.2,Enum.EasingStyle.Linear), {BackgroundTransparency = 1}):Play()
@@ -1346,6 +1361,7 @@ end
 
 function CastRay(Bullet, Origin)
 	if not Bullet then return; end;
+	local IgnoreCount = #Ignore_Model
 
 	local Bpos = Bullet.Position
 	local Bpos2 = cam.CFrame.Position
@@ -1357,7 +1373,7 @@ function CastRay(Bullet, Origin)
 
 	local raycastParams = RaycastParams.new()
 	raycastParams.FilterDescendantsInstances = Ignore_Model
-	raycastParams.FilterType = Enum.RaycastFilterType.Blacklist
+	raycastParams.FilterType = Enum.RaycastFilterType.Exclude
 	raycastParams.IgnoreWater = true
 
 	while Bullet do
@@ -1452,6 +1468,9 @@ function CastRay(Bullet, Origin)
 		end
 
 		Bpos2 = Bpos
+	end
+	for i = #Ignore_Model, IgnoreCount + 1, -1 do
+		Ignore_Model[i] = nil
 	end
 end
 
@@ -2651,7 +2670,7 @@ Run.RenderStepped:Connect(function(step)
 		local TSWAY = swayVec.z
 		local XSSWY = swayVec.X
 		local YSSWY = swayVec.Y
-		local Sway = CFrame.Angles(YSSWY,XSSWY,XSSWY)
+		local Sway = CFrame.Angles(YSSWY,XSSWY,TSWAY)
 
 		if BipodAtt then
 
@@ -2712,23 +2731,23 @@ Run.RenderStepped:Connect(function(step)
 		if CurAimpart and aimming and AnimDebounce and not CheckingMag then
 			if not NVG or WeaponInHand.AimPart:FindFirstChild("NVAim") == nil then
 				if AimPartMode == 1 then
-					TS:Create(cam,AimTween,{FieldOfView = ModTable.ZoomValue}):Play()
+					SetFOV(ModTable.ZoomValue)
 					maincf = maincf:Lerp(maincf * CFrame.new(0,0,-.5) * recoilcf * Sway:inverse() * CurAimpart.CFrame:toObjectSpace(cam.CFrame), 0.2)
 				else
-					TS:Create(cam,AimTween,{FieldOfView = ModTable.Zoom2Value}):Play()
+					SetFOV(ModTable.Zoom2Value)
 					maincf = maincf:Lerp(maincf * CFrame.new(0,0,-.5) * recoilcf * Sway:inverse() * CurAimpart.CFrame:toObjectSpace(cam.CFrame), 0.2)
 				end
 			else
-				TS:Create(cam,AimTween,{FieldOfView = 70}):Play()
+				SetFOV(70)
 				maincf = maincf:Lerp(maincf * CFrame.new(0,0,-.5) * recoilcf * Sway:inverse() * (WeaponInHand.AimPart.CFrame * WeaponInHand.AimPart.NVAim.CFrame):toObjectSpace(cam.CFrame), 0.2)
 			end
 
 		else
-			TS:Create(cam,AimTween,{FieldOfView = 70}):Play()
+			SetFOV(70)
 			maincf = maincf:Lerp(AnimData.MainCFrame * recoilcf * Sway:inverse(), 0.2)   
 		end
 
-		for index, Part in pairs(WeaponInHand:GetDescendants()) do
+		for _, Part in ipairs(SightMarks) do
 			if Part:IsA("BasePart") and Part.Name == "SightMark" then
 				local dist_scale = Part.CFrame:pointToObjectSpace(cam.CFrame.Position)/Part.Size
 				local reticle = Part.SurfaceGui.Border.Scope	

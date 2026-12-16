@@ -19,7 +19,7 @@ button.InputBegan:Connect(function(input)
 		dragStart = input.Position
 		startPos = button.Position
 		
-		input.Changed:Connect(function()
+		input.Changed:Once(function()
 			if input.UserInputState == Enum.UserInputState.End then
 				dragging = false
 			end

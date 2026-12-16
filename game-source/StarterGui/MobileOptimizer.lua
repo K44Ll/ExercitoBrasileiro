@@ -27,6 +27,22 @@ local function shouldSkipGlobal(instance)
         or instance:FindFirstAncestor("Chat")
 end
 
+-- Ajusta o painel ao layout mobile sem destruir a constraint de proporcao:
+-- fixa o ratio no tamanho aplicado (o template foi desenhado para desktop).
+local function applyPanelLayout(panel, size)
+    if not panel then return end
+    panel.AnchorPoint = Vector2.new(0.5, 0.5)
+    panel.Position = UDim2.new(0.5, 0, 0.5, 0)
+    local aspect = panel:FindFirstChildOfClass("UIAspectRatioConstraint")
+    if aspect then
+        local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+        local w = math.max(1, size.X.Scale * vp.X + size.X.Offset)
+        local h = math.max(1, size.Y.Scale * vp.Y + size.Y.Offset)
+        aspect.AspectRatio = w / h
+    end
+    panel.Size = size
+end
+
 task.defer(function()
     task.wait(1)
 
@@ -47,13 +63,7 @@ task.defer(function()
         end
 
         local guiRadio = radioGUI:FindFirstChild("GUI_RADIO")
-        if guiRadio then
-            guiRadio.Size = UDim2.new(0.92, 0, 0.8, 0)
-            guiRadio.Position = UDim2.new(0.5, 0, 0.5, 0)
-            guiRadio.AnchorPoint = Vector2.new(0.5, 0.5)
-            local aspect = guiRadio:FindFirstChildOfClass("UIAspectRatioConstraint")
-            if aspect then aspect:Destroy() end
-        end
+        applyPanelLayout(guiRadio, UDim2.new(0.92, 0, 0.8, 0))
         print("[MobileOptimizer] RadioGUI otimizado")
     end
 
@@ -67,13 +77,7 @@ task.defer(function()
         end
 
         local frame = lojaGUI:FindFirstChild("Frame")
-        if frame then
-            frame.Size = UDim2.new(0.94, 0, 0.88, 0)
-            frame.Position = UDim2.new(0.5, 0, 0.5, 0)
-            frame.AnchorPoint = Vector2.new(0.5, 0.5)
-            local aspect = frame:FindFirstChildOfClass("UIAspectRatioConstraint")
-            if aspect then aspect:Destroy() end
-        end
+        applyPanelLayout(frame, UDim2.new(0.94, 0, 0.88, 0))
         print("[MobileOptimizer] Loja otimizada")
     end
 
@@ -81,13 +85,7 @@ task.defer(function()
     local armarioGUI = waitGui("Armario-Armario", 5)
     if armarioGUI then
         local bg = armarioGUI:FindFirstChild("bg")
-        if bg then
-            bg.Size = UDim2.new(0.96, 0, 0.9, 0)
-            bg.Position = UDim2.new(0.5, 0, 0.5, 0)
-            bg.AnchorPoint = Vector2.new(0.5, 0.5)
-            local aspect = bg:FindFirstChildOfClass("UIAspectRatioConstraint")
-            if aspect then aspect:Destroy() end
-        end
+        applyPanelLayout(bg, UDim2.new(0.96, 0, 0.9, 0))
         print("[MobileOptimizer] Armario otimizado")
     end
 
@@ -134,13 +132,7 @@ task.defer(function()
         end
 
         local mainPanel = configUI:FindFirstChild("MainPanel")
-        if mainPanel then
-            mainPanel.Size = UDim2.new(0.94, 0, 0.88, 0)
-            mainPanel.Position = UDim2.new(0.5, 0, 0.5, 0)
-            mainPanel.AnchorPoint = Vector2.new(0.5, 0.5)
-            local aspect = mainPanel:FindFirstChildOfClass("UIAspectRatioConstraint")
-            if aspect then aspect:Destroy() end
-        end
+        applyPanelLayout(mainPanel, UDim2.new(0.94, 0, 0.88, 0))
         print("[MobileOptimizer] ConfiguracoesUI otimizado")
     end
 
@@ -148,13 +140,7 @@ task.defer(function()
     local viagemGUI = waitGui("ViagemRapidaGUI", 5)
     if viagemGUI then
         local mainFrame = viagemGUI:FindFirstChild("MainFrame")
-        if mainFrame then
-            mainFrame.Size = UDim2.new(0.94, 0, 0.88, 0)
-            mainFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
-            mainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-            local aspect = mainFrame:FindFirstChildOfClass("UIAspectRatioConstraint")
-            if aspect then aspect:Destroy() end
-        end
+        applyPanelLayout(mainFrame, UDim2.new(0.94, 0, 0.88, 0))
         print("[MobileOptimizer] ViagemRapidaGUI otimizado")
     end
 

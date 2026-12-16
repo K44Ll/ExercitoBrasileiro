@@ -3,18 +3,159 @@ local ds = game:GetService("DataStoreService")
 local store = ds:GetDataStore("PlayerData")
 local Knit = require(game.ReplicatedStorage.Packages.Knit)
 
+-- ==== Persistencia (D-01/D-02/D-04): UpdateAsync, retry e session lock leve ====
+local SCHEMA_VERSION = 1
+local SESSION_LOCK_TIMEOUT = 300 -- segundos ate um lock ser considerado obsoleto
+local LOAD_RETRIES = 5
+local SAVE_RETRIES = 5
+local AUTOSAVE_INTERVAL = 180
+local AUTOSAVE_DEBOUNCE = 15
+
+local JOB_ID = tostring(game.JobId)
+local LOCK_FIELD = "__sessionLock"
+
+local claimed = {}    -- [userId] = true quando este servidor e dono do lock
+local saving = {}     -- [userId] = true enquanto um save esta em andamento
+local finalizado = {} -- [userId] = true depois do save final bem-sucedido
+local encerrado = {}  -- [userId] = true quando o save final comecou (bloqueia autosave)
+
+local function backoff(attempt)
+	return math.min(2 ^ attempt, 10) + math.random()
+end
+
+local function getLock(dados)
+	if type(dados) ~= "table" then return nil end
+	local lock = dados[LOCK_FIELD]
+	if type(lock) == "table" and type(lock.jobId) == "string" and type(lock.time) == "number" then
+		return lock
+	end
+	return nil
+end
+
+local function isLockFresh(lock)
+	return lock ~= nil and (os.time() - lock.time) < SESSION_LOCK_TIMEOUT
+end
+
+local function migrate(dados)
+	dados = type(dados) == "table" and dados or {}
+	local versao = tonumber(dados.version) or 1
+	-- Migracoes futuras entram aqui, em ordem:
+	-- if versao < 2 then ... end
+	if type(dados.Dinheiro) ~= "number" then
+		dados.Dinheiro = tonumber(dados.Dinheiro) or 0
+	end
+	dados.version = SCHEMA_VERSION
+	return dados
+end
+
+-- Carrega e reivindica o lock da sessao. Retorna os dados ou nil se nao conseguiu.
+local function carregarDados(plr)
+	for attempt = 1, LOAD_RETRIES do
+		local ok, result = pcall(function()
+			return store:UpdateAsync(plr.UserId, function(old)
+				if old ~= nil and type(old) ~= "table" then
+					return nil -- valor inesperado: nao sobrescreve
+				end
+				old = old or {}
+				local lock = getLock(old)
+				if lock and lock.jobId ~= JOB_ID and isLockFresh(lock) then
+					return nil -- outra sessao ativa
+				end
+				old[LOCK_FIELD] = { jobId = JOB_ID, time = os.time() }
+				return old
+			end)
+		end)
+		if ok and result ~= nil then
+			claimed[plr.UserId] = true
+			return migrate(result)
+		end
+		if attempt < LOAD_RETRIES then
+			task.wait(backoff(attempt))
+		end
+	end
+	return nil
+end
+
+-- Salva o saldo mantendo (ou liberando) o lock. Retorna true se persistiu.
+local function salvarDados(plr, liberarLock)
+	local eco = plr:FindFirstChild("Economia")
+	local dinheiro = eco and eco:FindFirstChild("Dinheiro")
+	if not dinheiro then return false end
+
+	local uid = plr.UserId
+	local valor = dinheiro.Value
+
+	for attempt = 1, SAVE_RETRIES do
+		local ok, result = pcall(function()
+			return store:UpdateAsync(uid, function(old)
+				if old ~= nil and type(old) ~= "table" then
+					return nil
+				end
+				old = old or {}
+				if not liberarLock and (plr.Parent ~= players or encerrado[uid]) then
+					return nil -- jogador saiu ou save final comecou: nao regrava o lock
+				end
+				local lock = getLock(old)
+				if lock and lock.jobId ~= JOB_ID and isLockFresh(lock) then
+					return nil -- outra sessao assumiu: nao sobrescreve
+				end
+				old.Dinheiro = valor
+				old.version = SCHEMA_VERSION
+				if liberarLock then
+					old[LOCK_FIELD] = nil
+				else
+					old[LOCK_FIELD] = { jobId = JOB_ID, time = os.time() }
+				end
+				return old
+			end)
+		end)
+		if ok and result ~= nil then
+			if liberarLock then
+				claimed[uid] = nil
+			end
+			return true
+		end
+		if ok and result == nil then
+			if liberarLock then
+				warn("[Economia] Dados de", plr.Name, "estao em uso por outra sessao ou em formato inesperado; save ignorado.")
+			end
+			return false
+		end
+		if attempt < SAVE_RETRIES then
+			task.wait(backoff(attempt))
+		end
+	end
+	warn("[Economia] Falha ao salvar dados de", plr.Name)
+	return false
+end
+
+local function liberarLock(plr)
+	if not claimed[plr.UserId] then return end
+	claimed[plr.UserId] = nil
+	pcall(function()
+		store:UpdateAsync(plr.UserId, function(old)
+			if type(old) ~= "table" then return nil end
+			local lock = getLock(old)
+			if lock and lock.jobId ~= JOB_ID then return nil end
+			old[LOCK_FIELD] = nil
+			return old
+		end)
+	end)
+end
+
 local function onPlayerAdded(plr)
 
-	local dados
+	local dados = carregarDados(plr)
 
-	local sucesso, erro = pcall(function()
-		dados = store:GetAsync(plr.UserId)
-	end)
-
-	if not sucesso then
-		plr:Kick("Problema ao carregar seus dados. Por favor, entre novamente.")
+	if not dados then
+		plr:Kick("Problema ao carregar seus dados. Por favor, entre novamente em instantes.")
 		return
-	end	
+	end
+
+	if plr.Parent ~= players then
+		liberarLock(plr)
+		return
+	end
 
 	-- Pasta Economia deve existir independente de novos dados ou não
 	local eco = plr:FindFirstChild("Economia") or Instance.new("Folder")
@@ -41,35 +182,87 @@ local function onPlayerAdded(plr)
 	createValue("BoolValue", "Radio", plr, false)
 	createValue("Folder", "AutoEquip", plr)
 
-	if not dados then
-		dinheiro.Value = 0
-	else
-		dinheiro.Value = dados.Dinheiro or 0
-	end
+	dinheiro.Value = dados.Dinheiro or 0
+
+	-- Autosave (D-04): periodico e com debounce apos mudancas no saldo
+	local pendingSave = false
+	dinheiro:GetPropertyChangedSignal("Value"):Connect(function()
+		if pendingSave then return end
+		pendingSave = true
+		task.delay(AUTOSAVE_DEBOUNCE, function()
+			pendingSave = false
+			if plr.Parent == players and not saving[plr.UserId] and not encerrado[plr.UserId] then
+				saving[plr.UserId] = true
+				salvarDados(plr, false)
+				saving[plr.UserId] = nil
+			end
+		end)
+	end)
+
+	task.spawn(function()
+		local elapsed = 0
+		while plr.Parent == players do
+			task.wait(5)
+			elapsed += 5
+			if elapsed >= AUTOSAVE_INTERVAL then
+				elapsed = 0
+				if plr.Parent == players and not saving[plr.UserId] and not encerrado[plr.UserId] then
+					saving[plr.UserId] = true
+					salvarDados(plr, false)
+					saving[plr.UserId] = nil
+				end
+			end
+		end
+	end)
 end
 
 players.PlayerAdded:Connect(onPlayerAdded)
 
 local function onPlayerRemoving(plr)
-	local eco = plr:FindFirstChild("Economia")
-	if eco then
-		local dinheiro = eco:FindFirstChild("Dinheiro")
-		local dadosParaSalvar = {
-			Dinheiro = dinheiro and dinheiro.Value or 0
-		}
-		pcall(function()
-			store:SetAsync(plr.UserId, dadosParaSalvar)
-		end)
+	if finalizado[plr.UserId] then return end
+	encerrado[plr.UserId] = true
+
+	-- espera um save em andamento terminar antes do save final
+	local waited = 0
+	while saving[plr.UserId] and waited < 10 do
+		task.wait(0.1)
+		waited += 0.1
+	end
+
+	saving[plr.UserId] = true
+	local ok = salvarDados(plr, true)
+	saving[plr.UserId] = nil
+
+	if ok then
+		finalizado[plr.UserId] = true
+	else
+		liberarLock(plr)
 	end
 end
 
 players.PlayerRemoving:Connect(onPlayerRemoving)
 
 game:BindToClose(function()
+	local threads = {}
 	for _, plr in ipairs(players:GetPlayers()) do
-		task.spawn(function() onPlayerRemoving(plr) end)
+		table.insert(threads, task.spawn(function()
+			onPlayerRemoving(plr)
+		end))
 	end
-	task.wait(1)
+
+	-- Espera os saves de verdade (o servidor da ate 30 s no total)
+	local deadline = os.clock() + 25
+	while os.clock() < deadline do
+		local alive = false
+		for _, thread in ipairs(threads) do
+			if coroutine.status(thread) ~= "dead" then
+				alive = true
+				break
+			end
+		end
+		if not alive then break end
+		task.wait(0.1)
+	end
 end)
 
 for _, plr in ipairs(players:GetPlayers()) do

@@ -21,7 +21,7 @@ status: analisado
 
 ## Panorama do DataModel
 
-Total medido: **44.314 descendentes**.
+Total medido: **44.314 descendentes** (44.318 na remedição da Rodada 1).
 
 | Serviço / contêiner | Descendentes | Observação |
 |---|---:|---|
@@ -84,8 +84,8 @@ As cinco bases principais (`Build-EB`, `Base-CIE`, `Base-PE`, `Base-BAC`, `Base-
 
 ### Scripts
 
-- **307 instâncias de script**, **46.385 linhas**, **1.353.274 caracteres** de Luau.
-- Por serviço: `ReplicatedStorage` 117 (76 são pacotes em `Packages`), `Workspace` 115 (bases, HD Admin, TopbarPlus, módulos de arma), `ServerScriptService` 32, `StarterPlayer` 21, `StarterGui` 19, `StarterPack` 2, `ServerStorage` 1.
+- **307 instâncias de script**, **46.385 linhas**, **1.353.274 caracteres** de Luau (46.450 linhas e 1.356.499 caracteres na remedição da Rodada 1).
+- Por serviço: `ReplicatedStorage` 117 (70 são pacotes em `Packages`), `Workspace` 115 (bases, HD Admin, TopbarPlus, módulos de arma), `ServerScriptService` 32, `StarterPlayer` 21, `StarterGui` 19, `StarterPack` 2, `ServerStorage` 1.
 - Maiores: `StarterPlayer.StarterCharacterScripts.ACS_Client.ACS_Framework` (2.846), `ReplicatedStorage.Packages._Index.evaera_promise@4.0.0.promise` (2.069), `ServerScriptService.ACS_Server` (1.015), `StarterGui.Prancheta.PranchetaManager` (785), `StarterPlayer.StarterPlayerScripts.PrivateServerClient` (764), `StarterPlayer.StarterPlayerScripts.UIController` (525), `ReplicatedStorage.ACS_Engine.HUD.StatusUI.Main` (506), `StarterPlayer.StarterPlayerScripts.ACS_EventHandler` (502).
 
 ## Onde o trabalho por frame acontece
@@ -106,7 +106,7 @@ flowchart TD
   end
   subgraph Heartbeat / laços
     I[RopeDamper x2 versões<br/>+ 2 varreduras do Workspace/5s]
-    J[AnimatedFlag.Animate x16<br/>while true + 16 waits]
+    J[AnimatedFlag.Animate x13<br/>while true + 16 waits]
     K[ACS bullet loops<br/>Heartbeat:Wait por bala]
     L[AntiCheatClient 3s]
     M[Stances/FomeSede while wait]
@@ -117,7 +117,7 @@ flowchart TD
 |---|---|---|
 | `StarterPlayer.StarterCharacterScripts.ACS_Client.ACS_Framework` | `RenderStepped` | sway/recoil/câmera, `TweenService:Create` no FOV **todo frame**, `WeaponInHand:GetDescendants()` **todo frame**, `SetPrimaryPartCFrame` todo frame |
 | `ReplicatedStorage.ACS_Engine.HUD.StatusUI.Main` | `RenderStepped` | chama `getNearest()`, que clona `DoorTag` e `BreachTag` **todo frame**, faz raycast e varre `mouse.Target` |
-| `ReplicatedStorage.ACS_Engine.HUD.GPShud.GPS` | `RenderStepped` (`:connect` legado) | percorre todos os jogadores, clona/derruba blips, percorre filhos do radar |
+| `ReplicatedStorage.ACS_Engine.HUD.GPShud.GPS` | `RenderStepped` (`:connect` legado) | percorre todos os jogadores, clona/derruba blips, percorre filhos do radar — **inerte hoje**: `EnableGPS` não existe no `GameRules.Config`, então o GPShud nunca é clonado (o path do Config e o `RANGE` já foram corrigidos pelo Rui na Rodada 2; ver G-03) |
 | `StarterGui.CustomCursorGUI.CursorHandler` | `RenderStepped` | `mouse.Target` (raycast) e `MouseIconEnabled = false` todo frame |
 | `StarterGui.Prancheta.PranchetaManager` | `RenderStepped` | quando a prancheta está ativa: `RaycastParams.new()` + raycast por frame |
 | `ReplicatedStorage.ACS_Engine.HUD.StatusUI.Stances` | `while wait()` + `BindToRenderStep` | `Terrain:ReadVoxels` em região todo frame (afogamento) + shake de câmera |
@@ -171,13 +171,13 @@ Esses números são **caminhos de código**, não conexões simultâneas: o tota
 | Partes com `CanCollide=true` | 22.914 de 23.745 (96,5%) | alto |
 | Partes com `CastShadow=true` | 23.332 de 23.745 (98,3%) | alto |
 | Partes com `CanQuery` / `CanTouch` | 23.620 / 23.478 | alto |
-| Partes invisíveis (`Transparency=1`) | 927 — das quais 724 ainda colidem, 847 consultáveis, 845 tocáveis, 836 projetam sombra | desperdício |
+| Partes invisíveis (`Transparency=1`) | 927 no DataModel / 867 no Workspace (Rodada 1) — no Workspace: 724 ainda colidem, 847 consultáveis, 845 tocáveis, 836 projetam sombra | auditar, não apagar: a maioria das que colidem é funcional (cerca, assento, spawn); o desperdício real é a sombra das invisíveis |
 | `MeshPart` no Workspace | 740 — `Precise` 589, `Automatic` 121, `Performance` 30 | maioria em alta fidelidade |
 | Materiais | Grass 6.429, Concrete 3.515, Plastic 3.044, SmoothPlastic 2.945, Brick 2.347, Asphalt 1.937, Wood 1.831, Neon 72 | |
 | `Lighting.GlobalShadows` | true (ShadowSoftness 0.2) | |
-| Luzes (`Light`) no Workspace | 98 (58 `PointLight`) | |
+| Luzes (`Light`) no Workspace | 98 (58 `PointLight`) — 39 com `Shadows = true` (33 PointLight, 6 SpotLight) | sombra de luz é cara; limitar |
 | Grupos de colisão | só `Default` | sem separação decorativa/sólida |
-| Sons | 341 instâncias, **46 SoundIds únicos**, 298 no Workspace, 4 em loop, 0 tocando (Edit) | muita duplicação |
+| Sons | 341 instâncias, **46 SoundIds únicos**, 298 no Workspace, 4 em loop, 0 tocando (Edit) — 235 instâncias são o mesmo id (217 no TAF-REC) | muita duplicação |
 | GUIs (`LayerCollector`) | 68 (inclui 17 widgets de plugin do Studio) | |
 
 ## Partes não ancoradas (42)

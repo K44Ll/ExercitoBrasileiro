@@ -1,4 +1,4 @@
-repeat wait() until game.Players.LocalPlayer.Character
+repeat task.wait() until game.Players.LocalPlayer.Character
 
 local function WaitForChild(parent, childName, maxWait)
 	local startTime = tick()
@@ -14,12 +14,13 @@ end
 local Radar_Gui = script.Parent
 local Player = game.Players.LocalPlayer
 local Character = Player.Character
-local Saude = Character:WaitForChild("Saude")
+local Saude = Character:WaitForChild("ACS_Client", 10)
+if not Saude then return end
 local RadarFrame = WaitForChild(Radar_Gui, 'Frame')
 local Engine = game.ReplicatedStorage:WaitForChild('ACS_Engine')
-local ServerConfig = require(Engine.ServerConfigs:WaitForChild('Config'))
+local ServerConfig = require(Engine.GameRules:WaitForChild('Config'))
 
-local RANGE = ServerConfig.GPSdistance
+local RANGE = ServerConfig.GPSdistance or 200
 
 local MinhasVisao = WaitForChild(RadarFrame,'MinhaVisao')
 local RosaDosVentos = WaitForChild(RadarFrame,'RosaDosVentos')
@@ -41,9 +42,9 @@ Character.Humanoid.Died:Connect(function()
 	script.Parent.Enabled = false
 end)
 
-game:GetService("RunService").RenderStepped:connect(function()
+game:GetService("RunService").RenderStepped:Connect(function()
 
-	local Direction = (Vector2.new(Camera.Focus.x,Camera.Focus.z)-Vector2.new(Camera.CoordinateFrame.x,Camera.CoordinateFrame.z)).unit
+	local Direction = (Vector2.new(Camera.Focus.x,Camera.Focus.z)-Vector2.new(Camera.CFrame.x,Camera.CFrame.z)).unit
 	local theta = (math.atan2(Direction.y,Direction.x))*(-180/math.pi) - 90	
 
 	if Saude.FireTeam.SquadName.Value ~= "" then
@@ -52,7 +53,7 @@ game:GetService("RunService").RenderStepped:connect(function()
 		MinhasVisao.ImageColor3 = Color3.fromRGB(255,255,255)
 	end
 	
-	local frame = Vector3.new(Camera.CoordinateFrame.x, 0, Camera.CoordinateFrame.z)
+	local frame = Vector3.new(Camera.CFrame.x, 0, Camera.CFrame.z)
 	local focus = Vector3.new(Camera.Focus.x, 0, Camera.Focus.z)
 	local frame = CFrame.new(focus, frame)
 

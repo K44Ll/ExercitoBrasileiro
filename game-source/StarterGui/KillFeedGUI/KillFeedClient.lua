@@ -32,6 +32,7 @@ KillFeedEvent.OnClientEvent:Connect(function(richTextMsg)
 	
 	-- Fade out and destroy after 6 seconds
 	task.delay(6, function()
+		if not lbl.Parent then return end
 		local tween = TweenService:Create(lbl, TweenInfo.new(1), {TextTransparency = 1, BackgroundTransparency = 1})
 		tween:Play()
 		tween.Completed:Connect(function()

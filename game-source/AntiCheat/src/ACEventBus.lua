@@ -34,7 +34,7 @@ local function invokeSafe(handler: Handler, ...: any): ()
 end
 
 local function invokeStrict(handler: Handler, ...: any): ()
-	local thread = coroutine.create(handler)
+	local thread = coroutine.create(handler :: any)
 	local ok, err = coroutine.resume(thread, ...)
 	if not ok then
 		reportError("handler falhou: " .. tostring(err))

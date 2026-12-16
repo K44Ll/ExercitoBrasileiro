@@ -17,6 +17,7 @@ local function applyHover(button)
 	if shouldIgnore(button) then return end
 	if not button:IsA("TextButton") and not button:IsA("ImageButton") then return end
 	if button:GetAttribute("HoverHooked") then return end
+	if button:GetAttribute("UnifiedHoverHooked") then return end
 	if button.BackgroundTransparency >= 1 and not button:IsA("ImageButton") then return end
 	
 	button:SetAttribute("HoverHooked", true)

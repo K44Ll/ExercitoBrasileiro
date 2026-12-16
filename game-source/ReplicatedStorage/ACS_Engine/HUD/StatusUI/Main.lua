@@ -37,11 +37,9 @@ local GUI = script.Parent
 local Sis = nil -- Medic_Sys removed
 local MobileUI = GUI:WaitForChild("MobileUI")
 
-Sgui = script.Parent.Parent
-player = Sgui.Parent
-mouse = player:GetMouse()
+local mouse = player:GetMouse()
 mouse.TargetFilter = workspace.CurrentCamera
-IgnoreList = {Camera,Char}
+local IgnoreList = {Camera,Char}
 
 local ACS_Storage = workspace:WaitForChild("ACS_WorkSpace")
 local mDistance = 5
@@ -50,9 +48,7 @@ function getNearest()
 	local nearest = nil
 	local minDistance = mDistance
 	local Character = player.Character or player.CharacterAdded:Wait()
-
-	local sla = Engine.HUD.DoorTag:Clone()
-	local slaBreach = Engine.HUD.BreachTag:Clone()
+	local DoorsFolder = ACS_WS:FindFirstChild("Doors")
 
 	function ResetGui()
 
@@ -86,6 +82,20 @@ function getNearest()
 	GUI.InteractionMenu.Porta.Lockpick.Visible 		= false
 
 	-- Medic_Sys removed
+	if DoorsFolder and Character:FindFirstChild("Torso") then
+		for _, Door in ipairs(DoorsFolder:GetChildren()) do
+			if not Door:FindFirstChild("Door") then continue end
+			local Knob = Door.Door:FindFirstChild("Knob")
+			if Knob then
+				local distance = (Knob.Position - Character.Torso.Position).magnitude
+				if distance < minDistance then
+					nearest = Door
+					minDistance = distance
+				end
+			end
+		end
+	end
+	return nearest
 end
 
 local function InteractionMenuButton()
@@ -210,7 +220,6 @@ GUI.InteractionMenu.Interagir:WaitForChild('SeRender').Activated:connect(functio
 
 	ResetGui()
 
-	Sis.Visible = false
 end)
 
 GUI.InteractionMenu.Interagir:WaitForChild('Liberar').Activated:connect(function()
@@ -281,7 +290,7 @@ GUI.InteractionMenu.Porta:WaitForChild('Botao').Activated:connect(function()
 		GUI.InteractionMenu.Porta.Abrir.Visible = true
 		InteragirCheck = true
 	else
-		GUI.InteractionMenu.Porta.Abrir.Visible = true
+		GUI.InteractionMenu.Porta.Abrir.Visible = false
 		InteragirCheck = false
 	end
 end)
@@ -317,7 +326,11 @@ GUI.InteractionMenu.Porta:WaitForChild('Breach').Activated:connect(function()
 	Evt.Breach:InvokeServer(2,nearestDoor,Pos,Norm,Hit)
 end)
 
-GUI.InteractionMenu.Rappel:WaitForChild('Botao').Activated:connect(function()
+GUI.InteractionMenu.Rappel:WaitForChild('Botao').Activated:Connect(function()
+	if not Evt:FindFirstChild("Rappel") then
+		warn("ACS: remote Rappel ausente; botão de rappel desativado.")
+		return
+	end
 	ResetGui()
 	Yeet = false
 	interactionmouse.Icon.Visible = false
@@ -343,10 +356,16 @@ GUI.InteractionMenu.Rappel:WaitForChild('Botao').Activated:connect(function()
 end)
 
 
-game:GetService("RunService").RenderStepped:connect(function()
+local function Human(Part)
+	if not Part or not Part.Parent then return false, nil end
+	local Hum = Part.Parent:FindFirstChildOfClass("Humanoid") or (Part.Parent.Parent and Part.Parent.Parent:FindFirstChildOfClass("Humanoid"))
+	return Hum ~= nil, Hum
+end
+
+game:GetService("RunService").RenderStepped:Connect(function()
 
 	local Porta = getNearest()
-	if Porta ~= nil and Char.Humanoid.Health > 0 then
+	if Porta ~= nil and Char.Humanoid.Health > 0 and Porta:FindFirstChild("Destroyed") and Porta:FindFirstChild("Locked") and Porta:FindFirstChild("Door") then
 		GUI.InteractionMenu.Porta.Visible = true
 
 		if Porta.Destroyed.Value == false and Char.ACS_Client.Kit.BreachCharges.Value > 0  then

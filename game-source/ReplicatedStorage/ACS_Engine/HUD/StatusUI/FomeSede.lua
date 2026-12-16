@@ -1,12 +1,12 @@
 -- place this LocalScript into your thirst ScreenGui
 local Engine = game.ReplicatedStorage:WaitForChild("ACS_Engine")
-local ServerConfig = require(Engine.ServerConfigs:WaitForChild("Config"))
+local ServerConfig = require(Engine.GameRules:WaitForChild("Config"))
 
 local thirstGui = script.Parent
 --local Text = thirstGui:WaitForChild("Back"):WaitForchild("Text")
 local plr = game.Players.LocalPlayer
 
-repeat wait() until plr.Character -- waiting for player to load
+repeat task.wait() until plr.Character -- waiting for player to load
 
 local UIS = game:GetService("UserInputService")
 local hum = plr.Character:WaitForChild("Humanoid")
@@ -33,12 +33,12 @@ else
 	thirstValue = plr.ThirstVal
 end
 
-local hungerValue = plr:WaitForChild("HungerVal")
+
 local Frame = thirstGui.Frame
 
 local TS = game:GetService("TweenService")
 
-thirstValue.Changed:connect(function()
+thirstValue.Changed:Connect(function()
 
 
 
@@ -53,7 +53,7 @@ thirstValue.Changed:connect(function()
 end)
 
 
-hungerValue.Changed:connect(function()
+hungerValue.Changed:Connect(function()
 
 	if hungerValue.Value > 60 then
 		TS:Create(Frame.Fome,TweenInfo.new(1,Enum.EasingStyle.Linear,Enum.EasingDirection.InOut,0,false,0),{ImageColor3 = Color3.fromRGB(255,255,255),ImageTransparency = 1}):Play()
@@ -66,7 +66,7 @@ hungerValue.Changed:connect(function()
 end)
 
 
-while wait(ServerConfig.HungerWaitTime) do
+while task.wait(ServerConfig.HungerWaitTime or 25) do
 
 	if thirstValue.Value - 1 >= 0 then
 		thirstValue.Value = thirstValue.Value - 1

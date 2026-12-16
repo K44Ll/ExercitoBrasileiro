@@ -10,6 +10,6 @@ button.TouchTap:Connect(function()
 		elseif list.Visible == true then
 			list.Visible = false
 		end
-		wait(0.01) debounce = false
+		task.wait(0.01) debounce = false
 	end
 end)

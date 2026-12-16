@@ -7,6 +7,10 @@ local ArmarioEvent = ReplicatedStorage:WaitForChild("Eventos"):WaitForChild("Arm
 local characterFolder = ReplicatedStorage:WaitForChild("Character")
 
 local sessionData = {}
+local reading = {}
+local pendingSaves = {}
+local READ_RETRIES = 4
+local SAVE_RETRIES = 4
 
 local MAX_ACCESSORIES = 9
 local COMMON_FOLDERS = { "Accessories" }
@@ -106,21 +110,59 @@ local function getAutoEquipFolder(player)
 	return folder
 end
 
+local function backoff(attempt)
+	return math.min(2 ^ attempt, 10) + math.random()
+end
+
 local function readSaved(player)
-	if sessionData[player.UserId] then return sessionData[player.UserId] end
-	local success, saved = pcall(function()
-		return autoEquipStore:GetAsync(tostring(player.UserId))
-	end)
-	if success and type(saved) == "table" then
-		sessionData[player.UserId] = saved
-		return saved
+	local userId = player.UserId
+	local entry = sessionData[userId]
+	if entry then return entry.list end
+	if reading[userId] then return {} end
+	reading[userId] = true
+	local success, saved
+	for attempt = 1, READ_RETRIES do
+		success, saved = pcall(function()
+			return autoEquipStore:GetAsync(tostring(userId))
+		end)
+		if success then break end
+		warn("[ArmarioService] Erro ao carregar AutoEquip_v2 de", player.Name, ":", saved)
+		if attempt < READ_RETRIES then
+			task.wait(backoff(attempt))
+		end
 	end
-	sessionData[player.UserId] = {}
-	return {}
+	reading[userId] = nil
+	if success then
+		local list = type(saved) == "table" and saved or {}
+		sessionData[userId] = { list = list, loaded = true }
+		return list
+	end
+	-- Falha de leitura: NAO grava por cima. Alteracoes ficam bloqueadas.
+	warn("[ArmarioService] Auto-equip nao carregado para", player.Name, "; alteracoes bloqueadas nesta sessao")
+	sessionData[userId] = { list = {}, loaded = false }
+	return sessionData[userId].list
 end
 
 local function writeSaved(player, saved)
-	sessionData[player.UserId] = saved
+	local entry = sessionData[player.UserId]
+	if not entry or not entry.loaded then
+		return false
+	end
+	entry.list = saved
+	return true
+end
+
+local function salvarAutoEquip(userId, list)
+	for attempt = 1, SAVE_RETRIES do
+		local ok = pcall(function()
+			autoEquipStore:SetAsync(tostring(userId), list)
+		end)
+		if ok then return true end
+		if attempt < SAVE_RETRIES then
+			task.wait(backoff(attempt))
+		end
+	end
+	return false
 end
 
 local function cleanSavedList(player, list)
@@ -266,7 +308,9 @@ local function setAutoEquip(player, accessoryName)
 		message = "Adicionado ao auto-equip."
 	end
 
-	writeSaved(player, saved)
+	if not writeSaved(player, saved) then
+		return false, "Dados indisponiveis no momento. Tente novamente mais tarde.", "DataUnavailable"
+	end
 	syncAutoEquipFolder(player, saved)
 	return true, message, status
 end
@@ -334,19 +378,40 @@ end)
 
 Players.PlayerRemoving:Connect(function(player)
 	debounce[player] = nil
-	local data = sessionData[player.UserId]
-	if data then
-		pcall(function()
-			autoEquipStore:SetAsync(tostring(player.UserId), data)
-		end)
-		sessionData[player.UserId] = nil
+	local entry = sessionData[player.UserId]
+	if not entry then return end
+	sessionData[player.UserId] = nil
+	if not entry.loaded then return end
+	if not salvarAutoEquip(player.UserId, entry.list) then
+		warn("[ArmarioService] Falha ao salvar AutoEquip_v2 de", player.Name, "; tentando no BindToClose")
+		pendingSaves[player.UserId] = entry.list
 	end
 end)
 
 game:BindToClose(function()
-	for userId, data in pairs(sessionData) do
-		pcall(function()
-			autoEquipStore:SetAsync(tostring(userId), data)
-		end)
+	for userId, entry in pairs(sessionData) do
+		if entry.loaded then
+			pendingSaves[userId] = entry.list
+		end
+	end
+
+	local threads = {}
+	for userId, list in pairs(pendingSaves) do
+		table.insert(threads, task.spawn(function()
+			salvarAutoEquip(userId, list)
+		end))
+	end
+
+	local deadline = os.clock() + 20
+	while os.clock() < deadline do
+		local alive = false
+		for _, thread in ipairs(threads) do
+			if coroutine.status(thread) ~= "dead" then
+				alive = true
+				break
+			end
+		end
+		if not alive then break end
+		task.wait(0.1)
 	end
 end)
