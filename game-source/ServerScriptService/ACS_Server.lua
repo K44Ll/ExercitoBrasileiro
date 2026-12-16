@@ -51,6 +51,7 @@ local LogDamage = {}
 game.StarterPlayer.CharacterWalkSpeed = gameRules.NormalWalkSpeed
 
 local function SendWebhook(Player, Reason, Description, Fields)
+	if Reason == 'REFIL_REMOTE' then return end -- [FECHAMENTO] ack de munição legítimo não deve expulsar
 	Player:Kick(KickMessage[Reason] or '?/?/?')
 	if not CD_WEBHOOK[Player.UserId] then
 		CD_WEBHOOK[Player.UserId] = true
@@ -413,7 +414,16 @@ Evt.Damage.OnServerInvoke = Damage
 
 Evt.HitEffect.OnServerEvent:Connect(function(Player, Position, HitPart, Normal, Material, Settings)
 	if not allowRelay(Player, "HitEffect", 25, 50) then return end
-	Evt.HitEffect:FireAllClients(Player, Position, HitPart, Normal, Material, Settings)
+	-- [FECHAMENTO] valida antes de retransmitir e nunca repassa Settings do cliente.
+	if typeof(Position) ~= "Vector3" or typeof(Normal) ~= "Vector3" then return end
+	if Position ~= Position or Normal ~= Normal then return end -- NaN
+	if Position.Magnitude == math.huge or Normal.Magnitude == math.huge then return end -- inf
+	if typeof(HitPart) ~= "Instance" or not HitPart:IsA("BasePart") or not HitPart:IsDescendantOf(workspace) then return end
+	if Material ~= nil and typeof(Material) ~= "EnumItem" then return end
+	local attacker = Player.Character
+	if not attacker or not attacker:FindFirstChild("HumanoidRootPart") then return end
+	if (HitPart.Position - attacker.HumanoidRootPart.Position).Magnitude > MAX_GUN_RANGE then return end
+	Evt.HitEffect:FireAllClients(Player, Position, HitPart, Normal, Material, {CanBreachDoor = false})
 end)
 
 Evt.GunStance.OnServerEvent:Connect(function(Player,stance,Data)
@@ -523,16 +533,8 @@ Evt.Surrender.OnServerEvent:Connect(function(Player,Victim)
 	if not Player or not Player.Character then return; end;
 
 	local PClient 	= nil
-	if Victim then
-		if Victim == Player or not Victim.Character then return; end;
-
-		PClient = Victim.Character:FindFirstChild("ACS_Client")
-		if not PClient then return; end;
-
-		if PClient:GetAttribute("Surrender") then
-			PClient:SetAttribute("Surrender",false)
-		end
-	end
+	-- [FECHAMENTO] Só o próprio jogador altera a própria rendição; o menu "Liberar" não age mais em outro.
+	if Victim ~= nil and Victim ~= Player then return end
 
 	PClient = Player.Character:FindFirstChild("ACS_Client")
 	if not PClient then return; end;

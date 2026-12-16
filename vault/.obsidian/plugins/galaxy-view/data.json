@@ -107,604 +107,604 @@
   ],
   "positionCache": {
     "05 - Dados e Persistência/Salvamento e Carregamento.md": [
-      11.4,
-      5.1,
-      -258.2
+      118,
+      11.3,
+      -229.4
     ],
     "05 - Dados e Persistência/DataStores.md": [
-      -9,
-      20.8,
-      -226.7
+      82.6,
+      23.5,
+      -214.6
     ],
     "05 - Dados e Persistência/API de Patentes (eb-bot).md": [
-      -26.2,
-      -16.5,
-      -220.1
+      70.9,
+      -17.5,
+      -208.2
     ],
     "Templates/Brief de Análise.md": [
-      -35.7,
-      26,
-      -22.4
+      -18.2,
+      33.5,
+      -26.1
     ],
     "12 - Revisão/Riscos Aceitos.md": [
-      -54.2,
-      27.2,
-      -83.1
+      -2.9,
+      9,
+      -133.8
     ],
     "12 - Revisão/Estado Final da Revisão.md": [
-      -77.1,
-      -24.2,
-      -37
+      -36.2,
+      -40.3,
+      -86.7
     ],
     "12 - Revisão/Rodada Final/10 - Performance - Otávio Fontes.md": [
-      -93.6,
-      -4.1,
-      109.4
+      -124.7,
+      -6.2,
+      68.3
     ],
     "12 - Revisão/Rodada Final/02 - Combate - Rui Tavares.md": [
-      7.3,
-      -1.5,
-      136.7
+      -46.7,
+      -1.9,
+      125.2
     ],
     "12 - Revisão/Rodada Final/15 - RP e Progressão - Sofia Ramalho.md": [
-      175.9,
-      -20.2,
-      -43.9
+      162.2,
+      -29.4,
+      31.2
     ],
     "12 - Revisão/Rodada Final/04 - GUI - Lúcia Andrade.md": [
-      13.1,
-      -34.3,
-      96
+      -25,
+      -34.7,
+      91.9
     ],
     "12 - Revisão/Rodada Final/05 - Construção - Horácio Mendes.md": [
-      114,
-      -5.6,
-      113.2
+      65.7,
+      -2.5,
+      141.7
     ],
     "12 - Revisão/Rodada Final/03 - Arquitetura - Beatriz Vasconcelos.md": [
-      -27,
-      -48.2,
-      36.4
+      -32.5,
+      -49,
+      28.5
     ],
     "12 - Revisão/Rodada Final/01 - Economia - Helena Economides.md": [
-      90.2,
-      -22.9,
-      -185.1
+      155.1,
+      -11.3,
+      -130.5
     ],
     "12 - Revisão/Rodada Final/07 - Segurança - Carla Bastos.md": [
-      -142.7,
-      18.9,
-      -53.7
+      -105.5,
+      19.7,
+      -111.2
     ],
     "12 - Revisão/Rodada Final/08 - Rede - Rodrigo Pinheiro.md": [
-      -147.2,
-      7.5,
-      55.8
+      -155.1,
+      4.3,
+      -7.9
     ],
     "12 - Revisão/Rodada Final/09 - Dados - Débora Lima.md": [
-      40,
-      12.3,
-      -185.7
+      109.2,
+      -1.9,
+      -157.5
     ],
     "12 - Revisão/Rodada Final/06 - Código - Davi Albuquerque.md": [
-      78.9,
-      -36.8,
-      19.6
+      67.3,
+      -43.3,
+      39
     ],
     "12 - Revisão/Rodada 2/04 - GUI - Lúcia Andrade.md": [
-      59.4,
-      -33.1,
-      87.4
+      13.1,
+      -33.9,
+      109.4
     ],
     "12 - Revisão/Rodada 2/15 - RP e Progressão - Sofia Ramalho.md": [
-      165.1,
-      -45.2,
-      -55.6
+      179.5,
+      -38.8,
+      13.4
     ],
     "12 - Revisão/Rodada 2/14 - Importação - Artur Salgado.md": [
-      -31.8,
-      -37.9,
-      73.3
+      -54.1,
+      -31.6,
+      61
     ],
     "12 - Revisão/Rodada 2/11 - Mapa - Vera Nogueira.md": [
-      152.5,
-      -11.3,
-      114.1
+      103.2,
+      -13.9,
+      154.7
     ],
     "12 - Revisão/Rodada 2/13 - Iluminação e VFX - Íris Monteiro.md": [
-      90.4,
-      -5.3,
-      -18.4
+      89.2,
+      2.5,
+      17.8
     ],
     "12 - Revisão/Rodada 2/10 - Performance - Otávio Fontes.md": [
-      -65.4,
-      -9.3,
-      122.5
+      -101.8,
+      -7.5,
+      95.3
     ],
     "12 - Revisão/Rodada 2/07 - Segurança - Carla Bastos.md": [
-      -144.2,
+      -112.3,
       -24.8,
-      -59.5
+      -112.2
     ],
     "12 - Revisão/Rodada 2/09 - Dados - Débora Lima.md": [
-      49.4,
-      -28.1,
-      -201.7
+      129.2,
+      -31.8,
+      -161.6
     ],
     "12 - Revisão/Rodada 2/08 - Rede - Rodrigo Pinheiro.md": [
-      -156.5,
-      -9.8,
-      81.8
+      -168.7,
+      -9.5,
+      21.4
     ],
     "12 - Revisão/Rodada 2/06 - Código - Davi Albuquerque.md": [
-      69.4,
-      12,
-      11.5
+      60.3,
+      -5.8,
+      50.9
     ],
     "12 - Revisão/Rodada 2/05 - Construção - Horácio Mendes.md": [
-      120.8,
-      -26.7,
-      85.4
+      75.2,
+      -29.3,
+      129.1
     ],
     "12 - Revisão/Rodada 2/03 - Arquitetura - Beatriz Vasconcelos.md": [
-      -74.8,
-      -43.6,
-      11.7
+      -66.3,
+      -39.9,
+      -18.7
     ],
     "12 - Revisão/Rodada 2/02 - Combate - Rui Tavares.md": [
-      39.6,
-      -4.4,
-      127.5
+      -19.2,
+      -0.4,
+      136.2
     ],
     "12 - Revisão/Rodada 2/01 - Economia - Helena Economides.md": [
-      89,
-      16.8,
-      -181.2
+      143.6,
+      28,
+      -129.3
     ],
     "12 - Revisão/Rodada 1/14 - Importação - Artur Salgado.md": [
-      -38,
-      -46.6,
-      -15.9
+      -24.4,
+      -43,
+      -34.5
     ],
     "12 - Revisão/Rodada 1/15 - RP e Progressão - Sofia Ramalho.md": [
-      206.1,
-      -15.7,
-      -31.5
+      207.2,
+      -10.7,
+      51
     ],
     "12 - Revisão/Rodada 1/13 - Iluminação e VFX - Íris Monteiro.md": [
-      84.2,
-      -39.4,
-      -28.8
+      101.3,
+      -33.7,
+      9.4
     ],
     "12 - Revisão/Rodada 1/12 - Assets - Tomás Ribeiro.md": [
-      -1.8,
-      1.6,
-      62.6
+      5.1,
+      2.5,
+      73.8
     ],
     "12 - Revisão/Rodada 1/11 - Mapa - Vera Nogueira.md": [
-      121.8,
-      7.3,
-      57
+      88.2,
+      9.2,
+      106.8
     ],
     "12 - Revisão/Rodada 1/09 - Dados - Débora Lima.md": [
-      43.5,
-      -30,
-      -159.6
+      103.5,
+      -31.3,
+      -123.5
     ],
     "12 - Revisão/Rodada 1/10 - Performance - Otávio Fontes.md": [
-      -62.2,
-      -21.6,
-      68.1
+      -83.3,
+      -25.5,
+      28.5
     ],
     "12 - Revisão/Rodada 1/07 - Segurança - Carla Bastos.md": [
-      -120.4,
-      -3.5,
-      -25.3
+      -94.8,
+      1.6,
+      -68.1
     ],
     "12 - Revisão/Rodada 1/08 - Rede - Rodrigo Pinheiro.md": [
-      -142.4,
-      -27.2,
-      46.3
+      -140.1,
+      -26.2,
+      -10.8
     ],
     "12 - Revisão/Rodada 1/06 - Código - Davi Albuquerque.md": [
-      -23.6,
-      -44.4,
-      -62.7
+      6.3,
+      -38.3,
+      -67.1
     ],
     "12 - Revisão/Rodada 1/05 - Construção - Horácio Mendes.md": [
-      127.7,
-      -30,
-      45.7
+      101.1,
+      -29.5,
+      89.4
     ],
     "12 - Revisão/Rodada 1/04 - GUI - Lúcia Andrade.md": [
-      160.3,
-      -28.6,
-      -163.8
+      192.7,
+      -26.4,
+      -96
     ],
     "12 - Revisão/Rodada 1/03 - Arquitetura - Beatriz Vasconcelos.md": [
-      -79.9,
-      -37.4,
-      -120.7
+      -24.2,
+      -36.8,
+      -144.2
     ],
     "12 - Revisão/Rodada 1/02 - Combate - Rui Tavares.md": [
-      -39,
-      22.1,
-      113.3
+      -73.1,
+      19.8,
+      88.9
     ],
     "12 - Revisão/Rodada 1/01 - Economia - Helena Economides.md": [
-      54,
-      2.6,
-      -145.9
+      93,
+      4.2,
+      -121
     ],
     "12 - Revisão/Manual da Revisão.md": [
-      21.2,
-      -30.1,
-      39.2
+      -1.5,
+      -26.5,
+      40.8
     ],
     "12 - Revisão/Equipe de Revisão.md": [
-      18.2,
-      -25.5,
-      4.3
+      14.8,
+      -27.3,
+      10.5
     ],
     "11 - Relatórios/Limitações da Investigação.md": [
-      -123,
-      -18.3,
-      -111.1
+      -61.8,
+      -6.1,
+      -140.5
     ],
     "11 - Relatórios/Confirmações em Runtime.md": [
-      -34.2,
-      -22.9,
-      -132.6
+      26.3,
+      -26,
+      -126.8
     ],
     "11 - Relatórios/Cobertura da Análise.md": [
-      -51.6,
-      -18.2,
-      -68.5
+      -13.8,
+      7,
+      -67.7
     ],
     "11 - Relatórios/Auditoria Completa.md": [
-      -14,
-      4.9,
-      -100.2
+      27.1,
+      23.8,
+      -92.1
     ],
     "09 - Código/Catálogo de Arquivos.md": [
-      -75.5,
-      -23,
-      -188.6
+      1.8,
+      -19.1,
+      -203.7
     ],
     "10 - Problemas e Pendências/Bugs Identificados.md": [
-      52.5,
-      32,
-      -98.5
+      88,
+      36.4,
+      -73
     ],
     "10 - Problemas e Pendências/Sistemas Incompletos.md": [
-      85.2,
-      31.4,
-      -80
+      106.2,
+      25.2,
+      -42.4
     ],
     "10 - Problemas e Pendências/Dívidas Técnicas.md": [
-      34.7,
-      12.7,
-      -80.3
+      70.6,
+      7.2,
+      -66.1
     ],
     "08 - Segurança/Vulnerabilidades Potenciais.md": [
-      -172.6,
-      2.5,
-      -138.2
+      -107.7,
+      0.2,
+      -198.8
     ],
     "08 - Segurança/Validações.md": [
-      -217.2,
-      16.8,
-      -65.1
+      -176.6,
+      14.5,
+      -144.2
     ],
     "08 - Segurança/Autoridade do Servidor.md": [
-      -184.8,
-      -3.4,
-      -100.6
+      -134.6,
+      -9.6,
+      -162.1
     ],
     "07 - Performance/Recomendações.md": [
-      -70.2,
-      28.8,
-      67.5
+      -96.4,
+      24.3,
+      34.7
     ],
     "07 - Performance/Gargalos.md": [
-      -53.6,
-      20,
-      12.3
+      -47.7,
+      18.7,
+      -2.6
     ],
     "07 - Performance/Análise Geral.md": [
-      -102.1,
-      12.7,
-      34.3
+      -103.4,
+      21.3,
+      -3.3
     ],
     "06 - Interface/Mobile.md": [
-      142.6,
-      30.6,
-      -212.1
+      211.8,
+      30.1,
+      -147.9
     ],
     "06 - Interface/Menus.md": [
-      195,
-      -2,
-      -211.6
+      254.2,
+      -6.6,
+      -112.7
     ],
     "06 - Interface/Loading.md": [
-      150,
-      -7.1,
-      -246.6
+      220.1,
+      -12.1,
+      -176.9
     ],
     "06 - Interface/HUD.md": [
-      190.4,
-      24.3,
-      -171.3
+      228.1,
+      27.9,
+      -95.6
     ],
     "06 - Interface/Fluxos de Interface.md": [
-      189.3,
-      -3.2,
-      -262.8
+      264,
+      -3,
+      -176.8
     ],
     "06 - Interface/Configurações.md": [
-      226,
-      -0.3,
-      -184.3
+      276.7,
+      3,
+      -82.6
     ],
     "04 - Comunicação/RemoteEvents.md": [
-      -170.7,
-      23.3,
-      0
+      -159.3,
+      23.4,
+      -72.8
     ],
     "04 - Comunicação/RemoteFunctions.md": [
-      -200.7,
-      -16.9,
-      -44.1
+      -162.7,
+      -14.3,
+      -114.4
     ],
     "04 - Comunicação/Protocolos.md": [
-      -229.2,
-      4.7,
-      -19.1
+      -199.1,
+      0.7,
+      -102.1
     ],
     "04 - Comunicação/Eventos Internos.md": [
-      -167.4,
-      -13.8,
-      -7.2
+      -140.1,
+      -12,
+      -66.9
     ],
     "03 - Gameplay/Regras.md": [
-      216.5,
-      -8.5,
-      54.4
+      178.7,
+      16.2,
+      123.1
     ],
     "03 - Gameplay/Progressão.md": [
-      150.9,
-      -30.6,
-      -118.4
+      196.6,
+      -29.7,
+      -48.8
     ],
     "03 - Gameplay/Mecânicas/Combate.md": [
-      12,
-      37.2,
-      117.8
+      -28.4,
+      40.1,
+      107.8
     ],
     "03 - Gameplay/Mapa - Guia de Zonas.md": [
-      238.2,
-      3.9,
-      23.9
+      213.5,
+      -1.5,
+      112.3
     ],
     "03 - Gameplay/Estados.md": [
-      212.5,
-      3.6,
-      93.8
+      170.7,
+      2.8,
+      159.7
     ],
     "02 - Sistemas/Som e Áudio.md": [
-      159,
-      21.2,
-      -110.5
+      194,
+      23.9,
+      -47.3
     ],
     "02 - Sistemas/Parkour e Obby.md": [
-      153.2,
-      4.3,
-      22.7
+      121.7,
+      31.8,
+      87.8
     ],
     "02 - Sistemas/Viagem Rápida.md": [
-      198.3,
-      14,
-      -1.3
+      146.4,
+      -2.5,
+      69.5
     ],
     "02 - Sistemas/Segurar.md": [
-      122.1,
-      -7.3,
-      -75.9
+      147.5,
+      5.4,
+      -16.5
     ],
     "02 - Sistemas/Torres.md": [
-      177.3,
-      34.9,
-      -9.1
+      178.2,
+      24.1,
+      57.6
     ],
     "02 - Sistemas/Recrutamento.md": [
-      228.2,
-      6.2,
-      -77.2
+      239.4,
+      -3.9,
+      23.1
     ],
     "02 - Sistemas/Rádio.md": [
-      129.3,
-      -9.9,
-      -218.8
+      212.9,
+      -9.3,
+      -141.3
     ],
     "02 - Sistemas/Private Server.md": [
-      46.2,
-      -9,
-      -253.2
+      131.2,
+      -14.9,
+      -215.4
     ],
     "02 - Sistemas/Prisão.md": [
-      97.7,
-      17.7,
-      -137.5
+      144.5,
+      14.5,
+      -83.6
     ],
     "02 - Sistemas/Prancheta.md": [
-      220.3,
-      -9.1,
-      -118.2
+      244.6,
+      -16.3,
+      -18.3
     ],
     "02 - Sistemas/Portas e Interações do Mundo.md": [
-      177.3,
-      28.9,
-      78.9
+      127.2,
+      21.4,
+      145.8
     ],
     "02 - Sistemas/PIX.md": [
-      157.8,
-      25,
-      -56.5
+      170.8,
+      23.1,
+      8.2
     ],
     "02 - Sistemas/Loja e Gamepasses.md": [
-      92.1,
-      6.4,
-      -273.7
+      189,
+      11.2,
+      -211.2
     ],
     "02 - Sistemas/KillLog e Billboard.md": [
-      194,
-      -2.6,
-      -99.6
+      225.7,
+      14.4,
+      -12
     ],
     "02 - Sistemas/Heist Joalheria.md": [
-      133.4,
-      34.2,
-      -7.5
+      137.2,
+      35.4,
+      36.6
     ],
     "02 - Sistemas/Economia.md": [
-      57.9,
-      40.3,
-      -218
-    ],
-    "02 - Sistemas/Códigos e Recompensas.md": [
-      74.8,
-      10.1,
-      -240.6
-    ],
-    "02 - Sistemas/Armário.md": [
-      159.9,
-      8.8,
-      -151.3
-    ],
-    "02 - Sistemas/Anti-Cheat/Validação de Remotes.md": [
-      -232.1,
-      4.1,
-      -109.9
-    ],
-    "02 - Sistemas/Anti-Cheat/Política de Punição.md": [
-      -105.1,
-      28.1,
-      -163.5
-    ],
-    "02 - Sistemas/Anti-Cheat/Movimento e Autoridade.md": [
-      -83.7,
-      43.9,
-      -73.5
-    ],
-    "02 - Sistemas/Anti-Cheat/Manual da Equipe.md": [
-      -106.9,
-      -5.9,
-      -77.5
-    ],
-    "02 - Sistemas/Anti-Cheat/Modelo de Ameaças.md": [
-      -86.3,
-      31.3,
-      -119.9
-    ],
-    "02 - Sistemas/Anti-Cheat/Logs e Auditoria.md": [
-      -149.1,
-      19.1,
-      -209.3
-    ],
-    "02 - Sistemas/Anti-Cheat/Detecção no Cliente.md": [
-      -154.1,
-      33.4,
-      -108.4
-    ],
-    "02 - Sistemas/Anti-Cheat/Arquitetura do Anti-Cheat.md": [
-      -27.5,
-      45,
-      -90
-    ],
-    "02 - Sistemas/Administração.md": [
-      -38.6,
-      26.2,
-      -153.9
-    ],
-    "02 - Sistemas/ACS Framework.md": [
-      -1,
-      36.9,
-      18.6
-    ],
-    "02 - Sistemas/ACS - Servidor.md": [
-      -29.5,
-      40.4,
-      54.7
-    ],
-    "02 - Sistemas/ACS - HUD.md": [
-      71.7,
-      37,
-      51.6
-    ],
-    "02 - Sistemas/ACS - Cliente.md": [
-      55.1,
-      26.7,
-      97.1
-    ],
-    "02 - Sistemas/ACS - Armas e Modelos.md": [
-      38.1,
-      37.1,
-      39.8
-    ],
-    "01 - Arquitetura/Visão Geral.md": [
-      -47,
-      17.2,
-      -193.8
-    ],
-    "01 - Arquitetura/Inicialização.md": [
-      -92.7,
-      -24.4,
-      -227.7
-    ],
-    "01 - Arquitetura/Fluxo de Dados.md": [
-      -109.6,
-      12.9,
-      -236.4
-    ],
-    "01 - Arquitetura/Diagramas/Mundo.md": [
-      183.2,
-      -9.8,
-      56.7
-    ],
-    "01 - Arquitetura/Diagramas/Comunicação Cliente-Servidor.md": [
-      -233.6,
-      -4.2,
-      21.9
-    ],
-    "01 - Arquitetura/Diagramas/Arquitetura Geral.md": [
-      -149.3,
-      -10.1,
-      -238.8
-    ],
-    "01 - Arquitetura/Dependências.md": [
-      -71.8,
-      -6.3,
-      -267.7
-    ],
-    "01 - Arquitetura/Cliente e Servidor.md": [
-      -153.6,
-      -12.7,
+      133.7,
+      37.7,
       -178.1
     ],
+    "02 - Sistemas/Códigos e Recompensas.md": [
+      158.9,
+      4.7,
+      -201
+    ],
+    "02 - Sistemas/Armário.md": [
+      207.4,
+      0.1,
+      -70.3
+    ],
+    "02 - Sistemas/Anti-Cheat/Validação de Remotes.md": [
+      -166.4,
+      0.9,
+      -194.6
+    ],
+    "02 - Sistemas/Anti-Cheat/Política de Punição.md": [
+      -41.3,
+      20,
+      -181.4
+    ],
+    "02 - Sistemas/Anti-Cheat/Movimento e Autoridade.md": [
+      -55.4,
+      36,
+      -88.6
+    ],
+    "02 - Sistemas/Anti-Cheat/Manual da Equipe.md": [
+      -74.9,
+      -19.4,
+      -98.9
+    ],
+    "02 - Sistemas/Anti-Cheat/Modelo de Ameaças.md": [
+      -32.2,
+      41.6,
+      -139.2
+    ],
+    "02 - Sistemas/Anti-Cheat/Logs e Auditoria.md": [
+      -56.3,
+      16.4,
+      -242.3
+    ],
+    "02 - Sistemas/Anti-Cheat/Detecção no Cliente.md": [
+      -117.6,
+      30.3,
+      -161.7
+    ],
+    "02 - Sistemas/Anti-Cheat/Arquitetura do Anti-Cheat.md": [
+      -12.6,
+      38.2,
+      -89.4
+    ],
+    "02 - Sistemas/Administração.md": [
+      29.2,
+      28.6,
+      -156.9
+    ],
+    "02 - Sistemas/ACS Framework.md": [
+      -6.6,
+      40.5,
+      19.7
+    ],
+    "02 - Sistemas/ACS - Servidor.md": [
+      -43,
+      37.3,
+      45.7
+    ],
+    "02 - Sistemas/ACS - HUD.md": [
+      48,
+      37.9,
+      72.6
+    ],
+    "02 - Sistemas/ACS - Cliente.md": [
+      16.6,
+      29.2,
+      114.6
+    ],
+    "02 - Sistemas/ACS - Armas e Modelos.md": [
+      29.3,
+      37.6,
+      44.3
+    ],
+    "01 - Arquitetura/Visão Geral.md": [
+      41.7,
+      16.5,
+      -197.8
+    ],
+    "01 - Arquitetura/Inicialização.md": [
+      14.3,
+      -16.1,
+      -244.5
+    ],
+    "01 - Arquitetura/Fluxo de Dados.md": [
+      -9.8,
+      17.2,
+      -248.8
+    ],
+    "01 - Arquitetura/Diagramas/Mundo.md": [
+      152.6,
+      -17,
+      119.5
+    ],
+    "01 - Arquitetura/Diagramas/Comunicação Cliente-Servidor.md": [
+      -221.1,
+      -4.5,
+      -69.6
+    ],
+    "01 - Arquitetura/Diagramas/Arquitetura Geral.md": [
+      -27,
+      -5.7,
+      -285.1
+    ],
+    "01 - Arquitetura/Dependências.md": [
+      44,
+      -5.5,
+      -276.6
+    ],
+    "01 - Arquitetura/Cliente e Servidor.md": [
+      -68.6,
+      -14.6,
+      -231.3
+    ],
     "00 - Índice/Mapa do Projeto.md": [
-      78.5,
-      -29.2,
-      -92.8
+      112,
+      -30.8,
+      -59.1
     ],
     "00 - Índice/Home.md": [
-      20.5,
-      -10.1,
-      -59
+      45.9,
+      -8,
+      -40
     ],
     "00 - Índice/Glossário.md": [
-      -25.8,
-      -31.8,
-      -188.8
+      53,
+      -38.5,
+      -199.4
     ]
   }
 }

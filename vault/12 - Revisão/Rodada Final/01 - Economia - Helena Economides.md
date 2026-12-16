@@ -28,6 +28,15 @@ Varredura refeita no estado atual. Conferi 19 scripts por checksum contra meus s
 | ID | Script | Mudança | Verificação |
 |----|--------|---------|-------------|
 | E-27 | `StarterGui.EconomiaGUI.MainScript` | `plr:WaitForChild("Economia")` e `eco:WaitForChild("Dinheiro")` sem timeout (yield infinito visto em playtest) → `WaitForChild(..., 30)` + `warn` + `return` defensivo quando a Economia não carrega (os 30 s cobrem os 5 retries da nova Economia da Débora, que somam ~24-28 s antes do kick) | `loadstring` = sintaxe OK; snapshot conferido: 12253 bytes / soma 1000974 |
+| F-08 | `ServerScriptService.HeistJoalheriaV2` | `Heist_BuyJammer`/`Heist_BuyFAL`/`Heist_SellJewels` agora validam proximidade da Kali (≤35 studs), existência de item/economia/Backpack **antes** de debitar, e débito+entrega atômicos com **estorno** em falha; `SellJewels` não zera mais as joias antes de confirmar que há onde pagar | `loadstring` = sintaxe OK; snapshot conferido: 16681 bytes / soma 1422404 |
+
+### Detalhe do F-08 (Heist)
+
+- `isNearKali(player)`: distância entre o `HumanoidRootPart` do jogador e a raiz do modelo Kali ≤ **35 studs** (o prompt usa 30; 35 cobre lag/movimento). Se a Kali não existir, nega a operação sem erro. Garante que a negociação acontece junto ao NPC - não é proteção anti-teleporte (quem chega ao NPC negocia, como no fluxo normal); a proteção real é a validação de preço/item no servidor.
+- `Heist_BuyJammer`: antes **cobrava e só depois** verificava o Jammer no `ServerStorage` (podia debitar sem entregar nada). Agora exige `Economia.Dinheiro`, `Backpack` e o template do Jammer antes; debita, tenta clonar em `pcall` e **estorna** o valor se a entrega falhar.
+- `Heist_BuyFAL`: mesma estrutura; a arma precisa existir como `Tool` antes do débito; estorno em falha.
+- `Heist_SellJewels`: valida proximidade e o atributo `Joias` (número > 0), confirma `Economia.Dinheiro` **antes** de zerar as joias - antes, sem economia, as joias eram apagadas sem pagamento.
+- **Fluxo de hack não foi tocado**: as três edições começam na linha 399, depois de todo o bloco de hack (verificado por leitura do trecho).
 
 ## Confirmações sobre os patches de persistência (Débora)
 

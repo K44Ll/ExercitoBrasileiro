@@ -396,67 +396,112 @@ if sirene then
 	end
 end
 
+-- [SEGURANCA] As compras/venda da Kali so valem com o jogador perto do NPC e com entrega garantida.
+local KALI_MAX_DISTANCE = 35
+
+local function isNearKali(player)
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not hrp then return false end
+	local kaliModel = esperarModelo("Kali", 0)
+	if not kaliModel then return false end
+	local kaliRoot = kaliModel:FindFirstChild("HumanoidRootPart") or kaliModel.PrimaryPart or kaliModel:FindFirstChildWhichIsA("BasePart", true)
+	if not kaliRoot then return false end
+	return (hrp.Position - kaliRoot.Position).Magnitude <= KALI_MAX_DISTANCE
+end
+
 r_BuyJammer.OnServerEvent:Connect(function(player)
+	if not isNearKali(player) then return end
 	local eco = player:FindFirstChild("Economia")
-	if eco then
-		local money = eco:FindFirstChild("Dinheiro")
-		if money and money.Value >= JAMMER_PRICE then
-			money.Value = money.Value - JAMMER_PRICE
-			local jammer = ServerStorage:FindFirstChild("Jammer")
-			if jammer then
-				jammer:Clone().Parent = player.Backpack
-				r_Notification:FireClient(player, "Jammer Comprado!")
-			end
-		end
+	local money = eco and eco:FindFirstChild("Dinheiro")
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	local jammer = ServerStorage:FindFirstChild("Jammer")
+	if not money or not backpack or not jammer then
+		r_Notification:FireClient(player, "Não foi possível comprar o Jammer agora.")
+		return
 	end
+	if money.Value < JAMMER_PRICE then
+		r_Notification:FireClient(player, "Dinheiro insuficiente para o Jammer ($2k).")
+		return
+	end
+
+	-- Debito + entrega atomicos: se a entrega falhar, estorna
+	money.Value = money.Value - JAMMER_PRICE
+	local ok = pcall(function()
+		jammer:Clone().Parent = backpack
+	end)
+	if not ok then
+		money.Value = money.Value + JAMMER_PRICE
+		r_Notification:FireClient(player, "Falha ao entregar o Jammer. Valor estornado.")
+		return
+	end
+	r_Notification:FireClient(player, "Jammer Comprado!")
 end)
 
 r_BuyFAL.OnServerEvent:Connect(function(player)
+	if not isNearKali(player) then return end
 	local eco = player:FindFirstChild("Economia")
-	if eco then
-		local money = eco:FindFirstChild("Dinheiro")
-		if money and money.Value >= FAL_PRICE then
-			local weapon = nil
-			local armasFolder = ReplicatedStorage:FindFirstChild("Armas") or ReplicatedStorage:FindFirstChild("armas")
-			if armasFolder then
-				weapon = armasFolder:FindFirstChild("FN FAL") or armasFolder:FindFirstChild("FAL") or armasFolder:FindFirstChild("fn fal") or armasFolder:FindFirstChild("FN Fal")
-			end
-			if not weapon then weapon = ServerStorage:FindFirstChild("FN FAL") or ReplicatedStorage:FindFirstChild("FN FAL") end
-			
-			if weapon and weapon:IsA("Tool") then
-				money.Value = money.Value - FAL_PRICE
-				weapon:Clone().Parent = player.Backpack
-				r_Notification:FireClient(player, "FN FAL Comprada com sucesso!")
-			else
-				r_Notification:FireClient(player, "Erro: Arma FAL não encontrada no formato Tool em ReplicatedStorage.Armas")
-			end
-		else
-			r_Notification:FireClient(player, "Dinheiro insuficiente para a FAL ($2k).")
-		end
+	local money = eco and eco:FindFirstChild("Dinheiro")
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	if not money or not backpack then
+		r_Notification:FireClient(player, "Não foi possível comprar a FAL agora.")
+		return
 	end
+
+	local weapon = nil
+	local armasFolder = ReplicatedStorage:FindFirstChild("Armas") or ReplicatedStorage:FindFirstChild("armas")
+	if armasFolder then
+		weapon = armasFolder:FindFirstChild("FN FAL") or armasFolder:FindFirstChild("FAL") or armasFolder:FindFirstChild("fn fal") or armasFolder:FindFirstChild("FN Fal")
+	end
+	if not weapon then weapon = ServerStorage:FindFirstChild("FN FAL") or ReplicatedStorage:FindFirstChild("FN FAL") end
+
+	if not weapon or not weapon:IsA("Tool") then
+		r_Notification:FireClient(player, "Erro: Arma FAL não encontrada no formato Tool em ReplicatedStorage.Armas")
+		return
+	end
+	if money.Value < FAL_PRICE then
+		r_Notification:FireClient(player, "Dinheiro insuficiente para a FAL ($2k).")
+		return
+	end
+
+	-- Debito + entrega atomicos: se a entrega falhar, estorna
+	money.Value = money.Value - FAL_PRICE
+	local ok = pcall(function()
+		weapon:Clone().Parent = backpack
+	end)
+	if not ok then
+		money.Value = money.Value + FAL_PRICE
+		r_Notification:FireClient(player, "Falha ao entregar a FAL. Valor estornado.")
+		return
+	end
+	r_Notification:FireClient(player, "FN FAL Comprada com sucesso!")
 end)
 
 r_SellJewels.OnServerEvent:Connect(function(player)
+	if not isNearKali(player) then return end
 	local joias = player:GetAttribute("Joias") or 0
-	if joias > 0 then
-		player:SetAttribute("Joias", 0)
-		r_HUD:FireClient(player, "Update", 0)
-		
-		local totalGanhos = 0
-		for i = 1, joias do totalGanhos = totalGanhos + math.random(1000, 3000) end
-		
-		local eco = player:FindFirstChild("Economia")
-		if eco then
-			local money = eco:FindFirstChild("Dinheiro")
-			if money then money.Value = money.Value + totalGanhos end
-		end
-		r_Notification:FireClient(player, "Você vendeu joias por $"..totalGanhos)
-		
-		state.robbers[player.UserId] = nil
-		local hasRobber = false
-		for k, v in pairs(state.robbers) do hasRobber = true break end
-		if not hasRobber and state.isRobberyActive then
-			stopRobbery()
-		end
+	if type(joias) ~= "number" or joias <= 0 then return end
+
+	-- Só zera a posse depois de confirmar que há onde pagar
+	local eco = player:FindFirstChild("Economia")
+	local money = eco and eco:FindFirstChild("Dinheiro")
+	if not money then
+		r_Notification:FireClient(player, "Não foi possível vender as joias agora.")
+		return
+	end
+
+	local totalGanhos = 0
+	for i = 1, joias do totalGanhos = totalGanhos + math.random(1000, 3000) end
+
+	player:SetAttribute("Joias", 0)
+	r_HUD:FireClient(player, "Update", 0)
+	money.Value = money.Value + totalGanhos
+	r_Notification:FireClient(player, "Você vendeu joias por $"..totalGanhos)
+
+	state.robbers[player.UserId] = nil
+	local hasRobber = false
+	for k, v in pairs(state.robbers) do hasRobber = true break end
+	if not hasRobber and state.isRobberyActive then
+		stopRobbery()
 	end
 end)

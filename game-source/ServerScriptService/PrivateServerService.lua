@@ -21,6 +21,7 @@ local TeleportService    = game:GetService("TeleportService")
 local MemoryStoreService = game:GetService("MemoryStoreService")
 local HttpService        = game:GetService("HttpService")
 local RunService         = game:GetService("RunService")
+local Teams              = game:GetService("Teams")
 
 -- ─── Configuração ────────────────────────────────────────────────────────────────────────────
 
@@ -33,6 +34,20 @@ if not configFolder then
 end
 
 local Config = require(configFolder:WaitForChild("Config", 10))
+local ServerSecrets = require(game:GetService("ServerScriptService"):WaitForChild("ServerSecrets"))
+
+-- [SEGURANCA] Valida RestrictedTeams por igualdade exata contra os times reais.
+-- Lista invalida bloqueia a criacao (fail-closed) em vez de falhar aberta.
+local restrictedTeamsValid = true
+for _, teamName in ipairs(Config.RestrictedTeams) do
+	if not Teams:FindFirstChild(teamName) then
+		restrictedTeamsValid = false
+		warn("[PrivateServerService] RestrictedTeams contem time inexistente:", teamName)
+	end
+end
+if not restrictedTeamsValid then
+	warn("[PrivateServerService] Criacao de servidor privado bloqueada ate corrigir RestrictedTeams (fail-closed).")
+end
 
 -- ─── Criacao dos Remotes ───────────────────────────────────────────────────────────────────────
 local eventsFolder = configFolder:FindFirstChild(EVENTS_FOLDER)
@@ -138,10 +153,17 @@ end
 -- ─── Verificacao de permissao ──────────────────────────────────────────────────────────────────────
 local function canCreateServer(player)
 	local team = player.Team
+	-- [SEGURANCA] fail-closed: sem time ou time desconhecido nao cria servidor
 	if not team then
-		return true
+		return false
 	end
 	local teamName = team.Name
+	if not Teams:FindFirstChild(teamName) then
+		return false
+	end
+	if not restrictedTeamsValid then
+		return false
+	end
 	for _, restricted in ipairs(Config.RestrictedTeams) do
 		if teamName == restricted then
 			return false
@@ -172,7 +194,7 @@ end)
 -- ─── Função de Deletar Webhook com tratativa de erros ──────────────────────────────────────────────
 local function queueWebhookDeletion(messageId, delayTime)
 	task.delay(delayTime or Config.WebhookDeleteDelay, function()
-		local deleteUrl = Config.TrainingWebhookUrl .. "/messages/" .. messageId
+		local deleteUrl = ServerSecrets.TrainingWebhookUrl .. "/messages/" .. messageId
 		local deleteOk, response = pcall(function()
 			return HttpService:RequestAsync({ Url = deleteUrl, Method = "DELETE" })
 		end)
@@ -225,7 +247,7 @@ local function sendTrainingWebhook(player, shortCode, trainingType)
 		embeds     = { embed },
 	})
 
-	local sendUrl = Config.TrainingWebhookUrl .. "?wait=true"
+	local sendUrl = ServerSecrets.TrainingWebhookUrl .. "?wait=true"
 	local sendOk, response = pcall(function()
 		return HttpService:PostAsync(sendUrl, payload, Enum.HttpContentType.ApplicationJson)
 	end)

@@ -14,7 +14,7 @@ local Config = {}
 Config.RestrictedTeams = {
 	"[C] Civil",
 	"[PR] Praças",
-	"[Gd] Graduados",
+	"[GD] Graduados",
 }
 
 -- ─── Configurações de código ──────────────────────────────────────────────────

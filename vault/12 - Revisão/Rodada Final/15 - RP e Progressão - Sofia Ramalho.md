@@ -80,6 +80,20 @@ Conferi por hash (tamanho + Adler-32 do `Source`) os 13 scripts da área contra 
 - F-03 e F-06 são decisões de produto.
 - F-04/F-05 são residuais pequenos aceitos.
 
+## Fechamento (edição autorizada - servidor privado)
+
+| Item | Correção | Evidência |
+|------|----------|-----------|
+| Typo de time | `ReplicatedStorage.PrivateServer.Config`: `"[Gd] Graduados"` → `"[GD] Graduados"` (igualdade exata com `Teams`) | Varredura de todas as fontes: zero ocorrências de `[Gd]`; os 3 nomes de `RestrictedTeams` existem em `Teams` (`existe_em_Teams=true`) |
+| Falha-aberta na criação | `PrivateServerService.canCreateServer`: sem `Team` → nega; time que não existe em `Teams` → nega; lista de restrição inválida → nega (`restrictedTeamsValid`) | `if not team then return false end`; `if not Teams:FindFirstChild(teamName) then return false end`; validação na inicialização com `warn` |
+| Outros checks de time | Conferidos: `LS` e `Workspace.BASE-TREINO.botao.ProximityPrompt.Script` usam `[GD] Graduados` exato; o `string.find` do `ArmarioService` é intencional (chaves de divisão BAC/PE/CIE/FE) | Scan por `[Gd]`, `Graduados`, `Team.Name` + `find/match` |
+| Observação em área alheia | `ServerScriptService.HeistJoalheriaV2` lista `"Black Team"`, que não existe em `Teams` | Não corrigido (fora da minha permissão); fica para o dono do script |
+
+- A entrada em servidor privado por código (`JoinServer`) continua aberta de propósito: quem tem o código entra. O fail-closed foi aplicado à **criação** (permissão por time).
+- `loadstring`: `PrivateServerService` OK; `PrivateServer.Config` OK.
+- Snapshots: `PrivateServerService` `15885|1558770082` e `Config` `3054|2672898205`, iguais ao Studio. O snapshot anterior de `PrivateServerService` estava desatualizado (faltava a linha do `ServerSecrets`) e foi regravado com o conteúdo atual.
+- Sem playtest.
+
 ## Links
 
 [[Home]] · [[Equipe de Revisão]] · [[Manual da Revisão]] · [[15 - RP e Progressão - Sofia Ramalho]] · [[Armário]] · [[Prancheta]] · [[Recrutamento]] · [[Prisão]] · [[Segurar]] · [[KillLog e Billboard]] · [[Progressão]]

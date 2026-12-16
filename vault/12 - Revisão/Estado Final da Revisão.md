@@ -25,6 +25,7 @@ Detalhes por agente em [[Equipe de Revisão]] e [[Manual da Equipe]].
 | 4 | Integração do anti-cheat | `ACRemoteGuard.New` nil; guard=false |
 | 5 | Após correção do guard + Economia | `math.random` com intervalo vazio no nonce |
 | 6 | Final | **Sem erros novos**; anti-cheat completo em modo sombra; dados íntegros |
+| 7 | Após a última rodada de remanescentes (Refil/Surrender/HitEffect, times do servidor privado, compras do Heist) | **Sem erros de servidor**; anti-cheat completo (`guard=true, signals=true`); dados íntegros |
 
 Em todos os playtests o `PlayerData` do jogador de teste foi comparado antes/depois: nenhuma perda de dados.
 
