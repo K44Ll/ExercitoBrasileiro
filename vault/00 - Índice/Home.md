@@ -42,6 +42,9 @@ Documentação técnica completa do jogo Roblox **Exército Brasileiro [EB]**, r
 ### Relatórios
 [[Auditoria Completa]] · [[Cobertura da Análise]] · [[Limitações da Investigação]] · [[Confirmações em Runtime]]
 
+### Revisão e Anti-Cheat
+[[Equipe de Revisão]] · [[Manual da Revisão]] · [[Manual da Equipe]]
+
 ## Identificação do jogo
 
 | Campo | Valor |
