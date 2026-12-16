@@ -32,7 +32,7 @@ status: analisado
   - `LoadingUI` aguarda `Patente ~= "CARREGANDO..."` antes de liberar o botão de entrada, então o menu só libera depois da API responder (ou do fallback).
   - `PatenteService` espera o evento `LoadingFinished` do cliente para vestir a farda do time, dar a `FN FAL` (não-civil) e disparar `TriggerAutoEquip`.
 - **Condições de execução:** se a API falhar (HTTP local desligado, erro de rede), `puxapat` retorna `"[C]"` e o jogador vira Civil; `dadivisao` retorna `"N/A"`.
-- **Estados:** `leaderstats.Patente/Divisão/Subdivisão/Curso/Dispositivo`; `Player.Team`; `Player.VIP` (criado por `GamepassesService`, fora desta área); `Player.AutoEquip`.
+- **Estados:** `leaderstats.Patente/Divisão/Subdivisão/Curso/Dispositivo`; `Player.Team`; `Player.VIP` (criado por `Economia`, fora desta área); `Player.AutoEquip`.
 - **Eventos que alteram estado:** `Players.PlayerAdded`, `Player.Team`, `LoadingFinished.OnServerEvent`, `EnviarDevice.OnServerEvent`, `Team` changed (`PatenteService` e `ArmarioService`), `Patente.Value` changed (`PrisaoServer`, `TorreServer`).
 - **Resultados produzidos:** time, farda, arma, ferramentas (Prancheta/Recrutamento/Segurar/Prisão), acessórios de auto-equip e tag de nome.
 
@@ -111,7 +111,7 @@ Criados em `Teams` (não existe Roblox Group configurado; `game.CreatorType = Us
 - **Billboard (tag):** `Nome - Patente` (dourado + `[VIP]` se `Player.VIP`), segunda linha `Divisão | Subdivisão | Curso`. Cor do nome = cor do time (ou dourado VIP); cor da segunda linha = cor do time.
 - **Kill feed:** `[Patente] Nome` com a cor do time via RichText.
 - **Dispositivo:** `leaderstats.Dispositivo` recebe o emoji do aparelho (`M` → 📱, `P` → 💻, `C` → 🎮) pelo RemoteEvent `EnviarDevice`; é informado pelo cliente, sem validação do aparelho real.
-- **VIP:** `Player.VIP` (BoolValue) é criado pelo sistema de gamepasses (fora desta área) e consumido pelo Billboard.
+- **VIP:** `Player.VIP` (BoolValue) é criado pelo sistema de economia (`Economia`) e consumido pelo Billboard.
 
 ## Ferramentas iniciais (StarterPack)
 Todo jogador recebe `Continência` e `Descansar` no `StarterPack` (Tools com `RequiresHandle = true` no DataModel, sem `Handle`, cada uma com um LocalScript):

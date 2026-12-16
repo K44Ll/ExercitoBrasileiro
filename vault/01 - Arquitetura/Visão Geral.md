@@ -42,7 +42,7 @@ flowchart TB
     subgraph COMPARTILHADO["Compartilhado (ReplicatedStorage)"]
         PK["Packages: Knit, Comm, Component, Input, Promise, Signal, Trove, Timer, Streamable, TableUtil, Option, EnumList"]
         ACSE["ACS_Engine: Events, Modules, GunModels, AttModels, HUD, GameRules"]
-        EV["Eventos (22 remotes) · PrisaoRemotes (6) · LoadingFinished · TorreEvent"]
+        EV["Eventos (21 remotes + NVG) · PrisaoRemotes (6) · LoadingFinished · TorreEvent"]
         CH["Character: Fardas e Acessórios por time"]
     end
     subgraph SERVIDOR["Servidor (ServerScriptService)"]
@@ -75,22 +75,22 @@ flowchart TB
 | ACS (armas, combate, HUD) | `ServerScriptService.ACS_Server`, `StarterCharacterScripts.ACS_Client`, `ReplicatedStorage.ACS_Engine` | Ativo (ver [[ACS Framework]]) |
 | Knit (serviços do servidor) | `ServerScriptService.KnitServer` + `services/` | Ativo — 3 serviços Knit e 2 scripts avulsos na mesma pasta |
 | Patente/times via API externa | `ServerScriptService.LS` | Ativo, depende de HTTP externo |
-| Economia (dinheiro, salário, PIX, loja) | `Economia`, `MoneyService`, `GamepassesService`, GUIs | Ativo, com inconsistências (ver [[Fluxo de Dados]]) |
-| Gamepasses / Loja | `GamepassesService`, `Gamepasses.Launch`, `Gamepasses.radioconfig`, `StarterGui.Loja` | Ativo |
+| Economia (dinheiro, salário, PIX, loja) | `Economia`, `MoneyService`, `GamepassesService`, GUIs | Parcial: persistência frágil (ver [[Economia]]) |
+| Gamepasses / Loja | `GamepassesService`, `Gamepasses.Launch`, `Gamepasses.radioconfig`, `StarterGui.Loja` | Parcial (ver [[Loja e Gamepasses]]) |
 | Códigos de recompensa | `CodigosService`, `ReplicatedStorage.CodigosModule`, `StarterGui.EconomiaGUI` | Ativo |
 | Armário / AutoEquip | `ArmarioService`, `Workspace.*.Armario-armario`, `StarterGui.Armario-Armario` | Ativo |
 | Prancheta | `Gd.Prancheta`, `StarterGui.Prancheta.PranchetaManager` | Ativo |
 | Recrutamento | `Gd.Recrutamento`, `RecrutamentoChatService` | Ativo |
 | Segurar / Algemar | `Gd.Segurar`, `services.SegurarService` | Ativo |
-| Prisão | `PrisaoServer`, `PrisaoClient`, `ServerStorage.Prisão`, `PrisaoRemotes` | Ativo |
-| Heist Joalheria | `HeistJoalheriaV2`, `HeistClientSystem`, remotes `Heist_*` | Ativo |
+| Prisão | `PrisaoServer`, `PrisaoClient`, `ServerStorage.Prisão`, `PrisaoRemotes` | Parcial: colocação na cela quebrada (ver [[Prisão]]) |
+| Heist Joalheria | `HeistJoalheriaV2`, `HeistClientSystem`, remotes `Heist_*` | Provavelmente inativo (ver [[Heist Joalheria]]) |
 | Torres / Parkour / Obby | `TorreServer`, `TorreClient`, `TorreEvent`, modelos em Workspace | Parcial: botões físicos são placeholders `Hello world!` |
 | Viagem Rápida | `ViagemRapidaServer`, `ViagemRapidaClient`, `Workspace.Viagem Rapida` | Ativo |
 | Servidores privados | `PrivateServerService`, `PrivateServerClient`, `ReplicatedStorage.PrivateServer.Config` | Ativo |
 | Administração | `AdminService`, `AdminBarClient`, `Workspace.HD Admin` | Ativo (duas camadas de admin) |
 | Menu principal / loading | `LoadingUI`, `MainMenuService` | Ativo |
 | Detecção de dispositivo | `EnviaDevice`, `LS`, `Data.LocalScript` | Ativo |
-| Anti-cheat | validações do `ACS_Server`, `AntiCheatClient` | Ativo (superfície analisada em [[Autoridade do Servidor]]) |
+| Anti-cheat | validações do `ACS_Server`, `AntiCheatClient` | Inativo/quebrado (ver [[Vulnerabilidades Potenciais]]) |
 
 ## Estilo arquitetural (o que se observa no código)
 

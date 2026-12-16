@@ -19,7 +19,7 @@ status: analisado
 | API externa de patente/divisão | `http://node62.lunes.host:3233/patente/<SENHA>/<UserId>`, `/div/divisao/<SENHA>/<UserId>`, `/subdiv/...`, `/curso/...` | `LS` | sistema externo (fora do jogo) |
 | DataStore `PlayerData` | chave `UserId` → `{ Dinheiro = n }` | `Economia`, `services.MoneyService` (declara, não usa) | `Economia`, `CodigosService` |
 | DataStore `AutoEquip_v2` | chave do jogador → itens salvos do armário | `ArmarioService` | `ArmarioService` |
-| DataStore `CodigosUsados_v1` | chave `UserId` → `{ CODIGO = true }` | `CodigosService` | `CodigosService` |
+| DataStore `CodigosUsados_v1` | chave `tostring(UserId)` → `{ CODIGO = true }` | `CodigosService` | `CodigosService` |
 | DataStore `PrisaoEB_v1` | pendências de prisão por `UserId` | `PrisaoServer` | `PrisaoServer` |
 | MemoryStore `PrivateServerCodes_v1` | shortCode → accessCode (expira em 48 h) | `PrivateServerService` | `PrivateServerService` |
 | MarketplaceService | gamepasses `VIP` 1836212393, `DINHEIRO2X` 1836554340, `RÁDIO` 1840927349 | `GamepassesService`, GUIs da Loja | Roblox |
@@ -128,7 +128,7 @@ sequenceDiagram
   2. `CDA Revision AC` acessa `plr.Banned`, que não é criado por nenhum script → erro no handler.
   3. Dois scripts escrevem no mesmo DataStore `PlayerData` (`Economia` no leave; `CodigosService` no resgate) com last-write-wins — risco de perda de dinheiro.
   4. `MoneyService` declara `store` e não o usa.
-  5. A API de patente e as senhas/webhooks estão embutidos no código (risco de vazamento; ver [[Segurança]]).
+  5. A API de patente e as senhas/webhooks estão embutidos no código (risco de vazamento; ver [[Vulnerabilidades Potenciais]]).
 
 ## Estado
 **Completo** para os fluxos principais; nomes de campos internos de cada sistema (heist, torre) são tratados nos documentos de sistema.
@@ -142,4 +142,4 @@ sequenceDiagram
 - `ServerScriptService.ACS_Server` → `Evt.Damage.OnServerInvoke = Damage`.
 
 ## Links
-[[Visão Geral]] · [[Inicialização]] · [[Cliente e Servidor]] · [[Dependências]] · [[Arquitetura Geral]] · [[Economia]] · [[DataStores]] · [[Salvamento e Carregamento]] · [[Segurança]] · [[Catálogo de Arquivos]]
+[[Visão Geral]] · [[Inicialização]] · [[Cliente e Servidor]] · [[Dependências]] · [[Arquitetura Geral]] · [[Economia]] · [[DataStores]] · [[Salvamento e Carregamento]] · [[Autoridade do Servidor]] · [[Catálogo de Arquivos]]

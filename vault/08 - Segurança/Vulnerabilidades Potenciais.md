@@ -279,7 +279,7 @@ Auditoria estática do jogo "Exército Brasileiro [EB]". Nada foi explorado, exe
 - **B-03 · Admin: checagem de grupo inútil:** `player:GetRankInGroup(0) >= 200` sempre falha (grupo 0); só os 3 IDs fixos são admins.
 - **B-04 · Prisão: `SetAsync` a cada 10 s por preso:** consumo de orçamento de DataStore; sem `UpdateAsync`.
 - **B-05 · Comparação de patente morta:** os scripts de portão em `Workspace` comparam `patente.Value == "[Cb] Cabo"`, mas os valores reais produzidos por `LS` são `"[Cb]"`; o atalho para Cabo nunca funciona.
-- **B-06 · Cálculo de proteção de colete errado:** `if SKP_4 == 1` compara uma IntValue com número (sempre falso); o ramo usa sempre a proteção do colete.
+- **B-06 · Proteção balística inoperante (reavaliado):** `SKP_4` é a zona de acerto (número), então `SKP_4 == 1` não é uma comparação inválida; não é bug por si. A proteção continua inoperante porque `VestProtect`/`HelmetProtect` são 0 por padrão e nada os altera.
 - **B-07 · Friendly fire total:** `TeamKill = true` e `TeamDmgMult = 1` em `GameRules.Config`.
 - **B-08 · Remotes órfãos:** `Eventos.AbreUIs`, `JoalheriaAlarme`, `Heist_BreakGlass`, `Eventos.Check`; superfície morta que ainda pode ser invocada.
 - **B-09 · `ServerBullet` filtra NaN por texto:** `string.find(tostring(v), "nan")` pode ser burlado por outros tipos/objetos e não valida tabelas.

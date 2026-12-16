@@ -8,7 +8,7 @@ status: analisado
 ## Identificação
 - **Objetivo:** lado cliente do ACS: capturar input, montar o viewmodel em primeira pessoa (braços + arma), simular o projétil com raycast, controlar munição/recarga/cadência, recoil/spread, acessórios, animações, HUD de arma, posturas, e receber/executar os broadcasts do servidor (sons de tiro de terceiros, impactos, laser, lanterna, supressão, CombatLog).
 - **Localização (instâncias):**
-  - `StarterPlayer.StarterCharacterScripts.ACS_Client.ACS_Framework` (LocalScript, **2845 linhas** — o maior script do jogo).
+  - `StarterPlayer.StarterCharacterScripts.ACS_Client.ACS_Framework` (LocalScript, **2.846 linhas** — o maior script do jogo).
   - `StarterPlayer.StarterCharacterScripts.ACS_Client.FX` (LocalScript) + `FX.config`.
   - `StarterPlayer.StarterPlayerScripts.ACS_EventHandler` (LocalScript).
 - **Arquivos/scripts envolvidos:** os acima; dependem de `ReplicatedStorage.ACS_Engine` (Events, Modules, HUD, ArmModel, GunModels, AttModels, AttModules, GameRules) e da configuração `ACS_Client`.

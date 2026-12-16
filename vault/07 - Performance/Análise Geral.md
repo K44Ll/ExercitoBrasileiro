@@ -35,8 +35,8 @@ Total medido: **44.314 descendentes**.
 | `MemStorageService` | 234 | **somente Studio** |
 | `CoreGui` | 207 | **somente Studio/editor** |
 | `ServerStorage` | 108 | 1 script |
-| `StarterPlayer` | 58 | 21 scripts |
-| `ServerScriptService` | 34 | 32 scripts |
+| `StarterPlayer` | 58 | 20 scripts + 1 módulo |
+| `ServerScriptService` | 34 | 26 scripts + 6 módulos |
 | `VisualizationModeService` | 34 | **somente Studio** |
 | `Teams` | 8 | |
 | `TextChatService` | 8 | |
@@ -122,7 +122,7 @@ flowchart TD
 | `StarterGui.Prancheta.PranchetaManager` | `RenderStepped` | quando a prancheta está ativa: `RaycastParams.new()` + raycast por frame |
 | `ReplicatedStorage.ACS_Engine.HUD.StatusUI.Stances` | `while wait()` + `BindToRenderStep` | `Terrain:ReadVoxels` em região todo frame (afogamento) + shake de câmera |
 | `ServerScriptService.RopeDamper` | 2× `Heartbeat` + 2× `while true` | duas versões do mesmo sistema no mesmo script; varredura completa do Workspace a cada 5 s |
-| `Workspace.*.Flag.AnimatedFlag.Animate` (16 cópias) | `while true` | 16 × `wait(0.05)` alternando transparência de 16 mesh parts |
+| `Workspace.*.Flag.AnimatedFlag.Animate` (13 cópias) | `while true` | 13 × `wait(0.05)` alternando transparência das mesh parts |
 | `StarterPlayer.StarterPlayerScripts.ACS_EventHandler` / `ACS_Framework` | `while Bullet do Heartbeat:Wait()` | raycast passo a passo por bala, com recursão e `Ignore_Model` crescente |
 
 ## Carga de instâncias e conexões (contagem estática no código)

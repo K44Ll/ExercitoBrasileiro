@@ -67,7 +67,7 @@ Implementada em `ServerScriptService.PrisaoServer` (fora desta área, resumida a
 - O oficial escolhe o alvo com a Tool; o motivo passa por `TextSafety.ValidateFreeText` (máx. 100) e filtro de texto; a pena é `clamp(1..60)` minutos.
 - 8 celas (`Workspace.PRISAO.Cela1..8`); o estado guarda 1 preso por cela (o fallback pode sobrepor jogadores quando todas estão ocupadas). Contagem regressiva com save a cada 10 s em DataStore `PrisaoEB_v1`.
 - Quem sai do jogo preso e volta recebe pena de fuga de **5 minutos**.
-- **Defeito:** `PrisaoServer` procura `workspace:FindFirstChild("CelaN")`, mas as celas são filhas de `Workspace.PRISAO` → os tweens de porta da prisão não encontram a porta (inferido: preso entra na cela, mas a porta não abre/fecha pelo sistema).
+- **Defeito:** `PrisaoServer` procura `workspace:FindFirstChild("CelaN")`, mas as celas são filhas de `Workspace.PRISAO` → `prenderJogador` retorna antes do teleporte: o preso não chega a ser colocado na cela (confirmado pela auditoria de consistência).
 
 ## Treinamento
 - `Workspace.BASE-TREINO` (portão, palcos e bandeira) é a área de treino aberta a Oficiais e divisões.

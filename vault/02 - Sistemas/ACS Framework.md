@@ -43,7 +43,7 @@ flowchart LR
 
 | Filho | Tipo | Papel |
 |---|---|---|
-| `Events` | Folder | 22 remotes do ACS (`AcessId`, `Damage`, `Atirar`, `Equip`, `Grenade`, `HitEffect`, `GunStance`, `Stance`, `Surrender`, `Squad`, `Drag`, `Refil`, `ServerBullet`, `SVLaser`, `SVFlash`, `Whizz`, `Suppression`, `CombatLog`, `DoorEvent`, `Breach`, `HeadRot`, `NVG`). |
+| `Events` | Folder | 21 remotes do ACS (18 RemoteEvents + 3 RemoteFunctions: `AcessId`, `Damage`, `Atirar`, `Equip`, `Grenade`, `HitEffect`, `GunStance`, `Stance`, `Surrender`, `Squad`, `Drag`, `Refil`, `ServerBullet`, `SVLaser`, `SVFlash`, `Whizz`, `Suppression`, `CombatLog`, `DoorEvent`, `Breach`, `HeadRot`) + `NVG` (BindableEvent). |
 | `Modules` | Folder | `Spring` (springs de recoil/sway), `Hitmarker` (efeitos de impacto por material), `Thread` (Spawn/Wait via BindableEvent+Heartbeat), `Utilities` (Weld/WeldComplex/CheckForHumanoid), `Ragdoll`. |
 | `GameRules` | Configuration | `Config` (regras globais) e `CombatLog` (tabela compartilhada do log). |
 | `GunModels` | Folder | Modelos das armas (`FN FAL`, `golden AK-47`) usados no viewmodel e no modelo do servidor. |

@@ -89,9 +89,9 @@ Impacto marcado como **confirmado** (lido no código/medido) ou **inferido** (es
 - **Gravidade:** **Alta**.
 - **Solução possível:** limitar a distância (enviar só a jogadores próximos), agrupar/limitar laser a 10–15 Hz, usar `UnreliableRemoteEvent` para efeitos cosméticos e nunca para dano, desligar broadcasts de flash/laser quando não há jogadores com NVG/laser equipado.
 
-### G-09 · 16 bandeiras animadas com `while true` + `wait(0.05)` no servidor
+### G-09 · 13 bandeiras animadas com `while true` + `wait(0.05)` no servidor
 
-- **Localização:** `Workspace.<Base>.Flag.AnimatedFlag.Animate` — 16 cópias (2 por base × 8 locais: Base-FE/BAC/CIE/PE ×2, Build-EB ×2, BASE-TREINO, LADO DE FORA/PLANALTO ×2).
+- **Localização:** `Workspace.<Base>.Flag.AnimatedFlag.Animate` — 13 cópias (contagem direta no DataModel).
 - **Explicação técnica (confirmado):** `while true do wait(waittime); reset(); flag["N"].Transparency = 0 ... end` com 16 passos e `reset()` chamando `flag:GetChildren()` a cada passo. Cada script roda infinitamente no servidor replicando mudanças de `Transparency`.
 - **Impacto:** 16 threads permanentes, ~20 ciclos/s × 16 `GetChildren()` e centenas de escritas de propriedade replicadas por segundo. **Inferido:** consumo moderado mas constante de servidor e rede, 100% evitável.
 - **Gravidade:** **Alta** (por volume e total falta de necessidade).

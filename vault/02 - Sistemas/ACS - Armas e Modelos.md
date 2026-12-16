@@ -97,7 +97,7 @@ flowchart TD
 - Model com 21 filhos diretos e 54 descendentes (`MeshPart`s `Part`, `Slide`, `Handguard`, `Selector`, `Mag`, `Bolt`, além de `AimPart`, `Chamber`, `SmokePart`, `Handle`).
 - `Nodes` (Folder) com `Sight`, `Barrel`, `UnderBarrel`, `Other` — pontos de encaixe dos acessórios.
 - `Handle` com sons `AimDown/AimUp/Click/MagIn/MagOut/MagPouch/SafetyClick/ShellInsert` e Attachments `Chamber`/`Muzzle`.
-- `Handle.Chamber` → `Shell` (ParticleEmitter) e `Smoke` (ParticleEmitter); `Shell` contém o ModuleScript `CoreTextureSystem` e seu filho `TextureConfiguration`.
+- `Handle.Chamber` → `Shell` (ParticleEmitter) e `Smoke` (ParticleEmitter); `Shell` contém o Script `CoreTextureSystem` e seu filho `TextureConfiguration`.
 
 ### `CoreTextureSystem` (dentro do AK)
 - Módulo utilitário de gerenciamento de texturas/luz (autor original `@Retsatrophe`, 2022): constrói camadas de configuração (`Configuration`), aplica `SpotLight` em peças chamadas `LightPart`, reage à hora do dia (`Lighting:GetMinutesAfterMidnight`) e à mudança de propriedades, com fade-in/out/flicker.

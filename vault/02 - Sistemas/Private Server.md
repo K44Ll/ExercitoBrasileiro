@@ -129,7 +129,7 @@ Não há restrição de time para **entrar** - só para criar (comentário expl�
 
 ## Integrações
 
-- **Sistemas relacionados:** [[Menus]] (GUI e ícone da topbar), [[Loading]] (MainMenuEvent/fluxo de entrada), [[Loja e Gamepasses]] (o botão de rádio depende do gamepass), [[Data Stores]] (MemoryStore), [[Segurança]]/[[Autoridade do Servidor]].
+- **Sistemas relacionados:** [[Menus]] (GUI e ícone da topbar), [[Loading]] (MainMenuEvent/fluxo de entrada), [[Loja e Gamepasses]] (o botão de rádio depende do gamepass), [[DataStores]] (MemoryStore), [[Vulnerabilidades Potenciais]]/[[Autoridade do Servidor]].
 - **Como se comunicam:** RemoteFunctions em `ReplicatedStorage.PrivateServer.Events`; o cliente nunca recebe o `accessCode`.
 - **O que acontece se a dependência falhar:** MemoryStore indisponível → cai para tabela local (só funciona no mesmo servidor); `ReserveServer` falha em jogo → erro ao usuário; `TeleportAsync` falha → mensagem de erro e o código já foi consumido (o servidor reservado fica órfão até expirar).
 
@@ -172,4 +172,4 @@ Não há restrição de time para **entrar** - só para criar (comentário expl�
 
 ## Links
 
-[[Menus]] · [[Loading]] · [[Fluxos de Interface]] · [[Loja e Gamepasses]] · [[Rádio]] · [[Data Stores]] · [[Segurança]] · [[Autoridade do Servidor]]
+[[Menus]] · [[Loading]] · [[Fluxos de Interface]] · [[Loja e Gamepasses]] · [[Rádio]] · [[DataStores]] · [[Vulnerabilidades Potenciais]] · [[Autoridade do Servidor]]

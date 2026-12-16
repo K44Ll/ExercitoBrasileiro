@@ -43,7 +43,7 @@ status: analisado
 | Caminho | Quem dispara | Quem escuta | Argumentos | Validações no servidor | Efeitos |
 |---|---|---|---|---|---|
 | `Ok` | Cliente `ACS_Framework` (detector local de `BodyGyro`/`BodyVelocity`) | Servidor `CDA Revision AC` | nenhum | **Nenhuma** | Tenta `plr.Banned.Value = true` e `Kick`; `Banned` não existe no DataModel → erro em tempo de execução |
-| `ID` | Cliente `GUI_RADIO`/`radioconfig` (fallback legado de rádio) | Servidor `radioconfig` | id (string/número) | Valida dígitos e tamanho; rate limit 30 s | Troca `SoundId` do rádio do jogador |
+| `ID` | Nenhum emissor cliente encontrado (nenhum `ID:FireServer` existe; fallback legado sem uso) | Servidor `radioconfig` | id (string/número) | Valida dígitos e tamanho; rate limit 30 s | Troca `SoundId` do rádio do jogador |
 | `ArmarioEvent` | Cliente `Armario UI` (`Equip`, `Add`, `Sync`) | Servidor `ArmarioService` | action (string), data (string/nil) | Nome do acessório validado contra pastas do time; debounce 0,5 s | Equipa acessório, altera auto-equip, responde `FireClient("Result", payload)` |
 | `AdminEvent` | Cliente `AdminBarClient` | Servidor `AdminService` | command, targetName, extra | `isAdmin` (IDs fixos), regex `^[a-z]+$`/`^[%w_]+$`, whitelist de comandos, cooldown 30 s | kick/ban/team/kill/heal/to/goto/bring/speed/jump/freeze/thaw |
 | `EnviarDevice` | Cliente `EnviaDevice` | Servidor `LS` | device ("M"/"P"/"C") | Whitelist `{M,P,C}` | Escreve emoji em `leaderstats.Dispositivo` |

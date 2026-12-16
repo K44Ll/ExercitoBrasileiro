@@ -80,7 +80,7 @@ O remote legado `Eventos.ID` repete exatamente o fluxo de `"Play"` (mesma valida
 
 ## Integrações
 
-- **Sistemas relacionados:** [[Som e Áudio]] (o som do rádio é roteado para o SoundGroup `RadiosVolume`), [[Loja e Gamepasses]] (gamepass e BoolValue), [[Configurações]] (mudo de rádios), [[Data Stores]] (não há persistência do rádio tocado).
+- **Sistemas relacionados:** [[Som e Áudio]] (o som do rádio é roteado para o SoundGroup `RadiosVolume`), [[Loja e Gamepasses]] (gamepass e BoolValue), [[Configurações]] (mudo de rádios), [[DataStores]] (não há persistência do rádio tocado).
 - **Como se comunicam:** RemoteEvents `RadioAction`/`ID`; BoolValue `plr.Radio`; SoundGroup do cliente.
 - **O que acontece se a dependência falhar:** sem `TextSafety` o script quebra ao tocar; sem gamepass o servidor ignora as ações; sem `Sound` no personagem o servidor recria; sem `plr.Radio` o botão fica oculto.
 

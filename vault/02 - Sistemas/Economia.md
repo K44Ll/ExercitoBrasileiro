@@ -64,7 +64,7 @@ Player
 | Venda de joias | `HeistJoalheriaV2` (`r_SellJewels`) | `math.random(1000, 3000)` por joia |
 | PIX recebido | `MoneyService:Pix` | valor − taxa de 10%–30% |
 | PIX enviado | `MoneyService:Pix` | valor integral debitado do emissor |
-| Compra FN FAL na Kali | `KaliShopService` | 1500 |
+| Compra FN FAL na Kali (código existe, mas nenhuma UI dispara) | `KaliShopService` | 1500 |
 | Compra Jammer (heist) | `HeistJoalheriaV2` | 2000 |
 | Compra FN FAL (heist) | `HeistJoalheriaV2` | 2000 |
 

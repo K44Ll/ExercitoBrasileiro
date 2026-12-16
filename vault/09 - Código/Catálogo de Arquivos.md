@@ -39,17 +39,17 @@ Convenções: caminhos são nomes completos do DataModel (`GetFullName`). Répli
 | `ServerScriptService.Billboard` | Script | Cria billboard/tag acima do personagem (com tratamento de VIP) | Interface, jogador | Ativo |
 | `ServerScriptService.CDA Revision AC` | Script | Banimento via `Eventos.Ok`; verifica `plr.Banned` no join | Segurança | Parcial — `plr.Banned` não é criado por ninguém |
 | `ServerScriptService.CodigosService` | Script | Valida/resgata códigos (`CodigosModule`), 1 uso por conta (`CodigosUsados_v1`), grava economia | Economia, códigos | Ativo |
-| `ServerScriptService.HeistJoalheriaV2` | Script | Lógica servidor do assalto à Joalheria (portas, alarme, joias) | Heist | Ativo |
+| `ServerScriptService.HeistJoalheriaV2` | Script | Lógica servidor do assalto à Joalheria (portas, alarme, joias) | Heist | Bloqueado (`WaitForChild("Joalheria")` não resolve) |
 | `ServerScriptService.KaliShopService` | Script | Compra de armas do NPC Kali com dinheiro (FN FAL $1500) | Economia, loja | Ativo |
-| `ServerScriptService.PrisaoServer` | Script | Prisão: celas, countdown, pendências (`PrisaoEB_v1`) | Prisão | Ativo |
+| `ServerScriptService.PrisaoServer` | Script | Prisão: celas, countdown, pendências (`PrisaoEB_v1`) | Prisão | Parcial (colocação na cela quebrada) |
 | `ServerScriptService.PrivateServerService` | Script | Cria remotes de servidor privado, MemoryStore de códigos, teleporte e webhook de treinamento | Servidor privado | Ativo |
 | `ServerScriptService.RecrutamentoChatService` | Script | Cria `RecrutamentoChatGate` e valida quem tem a ferramenta Recrutamento | Recrutamento, chat | Ativo |
 | `ServerScriptService.RopeDamper` | Script | Amortece rotação de peças presas por RopeConstraint | Mundo, física | Ativo |
 | `ServerScriptService.SoftShutdown` | Script | GUI e teleporte de jogadores quando o servidor fecha | Operação | Ativo |
 | `ServerScriptService.TorreServer` | Script | Lógica das torres/parkour: cronômetro, SurfaceGui, dados do curso | Torres, parkour | Ativo |
 | `ServerScriptService.ViagemRapidaServer` | Script | Teleporta para destinos de `Workspace["Viagem Rapida"]`, respeita `ExclusiveTeam` e combate (15 s) | Viagem rápida | Ativo |
-| `ServerScriptService.portaconfig` | Script | Abre/fecha portas (Models com `Part` "Porta") por toque | Mundo, portas | Ativo |
-| `ServerScriptService.BankSystemServer` | Script | Adiciona ProximityPrompts aos modelos do banco | Banco, mundo | Ativo |
+| `ServerScriptService.portaconfig` | Script | Abre/fecha portas (Models com `Part` "Porta") por toque | Mundo, portas | Parcial (aborta em `Joalheria.Porta`, que é Model) |
+| `ServerScriptService.BankSystemServer` | Script | Adiciona ProximityPrompts aos modelos do banco | Banco, mundo | Bloqueado (`WaitForChild("BankBuild")` não resolve) |
 | `ServerScriptService.services.SegurarService` | Script | Algemar/segurar jogador (weld, imobiliza), webhook Discord | Segurar, RP | Ativo |
 | `ServerScriptService.services.KillLogService` | Script | Kill feed + embed Discord a partir de `Humanoid.Died` | Logs, combate | Ativo |
 | `ServerScriptService.Gamepasses.Launch` | Script | Chama `GamepassesService:VIP/Money2x/Radio` em `PlayerAdded` | Gamepasses | Ativo |
@@ -69,12 +69,12 @@ Convenções: caminhos são nomes completos do DataModel (`GetFullName`). Répli
 | `StarterPlayer.StarterPlayerScripts.ACS_EventHandler` | LocalScript | Entrada e eventos do ACS no cliente (raycast, interação, mensagens) | ACS | Ativo |
 | `StarterPlayer.StarterPlayerScripts.UIController` | LocalScript | Estilização global de UI (cantos, strokes, cores, tamanhos, hover) | Interface | Ativo |
 | `StarterPlayer.StarterPlayerScripts.AdminBarClient` | LocalScript | Barra de comandos de admin com sugestões/autofill | Administração | Ativo |
-| `StarterPlayer.StarterPlayerScripts.AntiCheatClient` | LocalScript | Detecta GUIs/objetos não-whitelist no PlayerGui e ambiente de executor | Segurança | Ativo |
+| `StarterPlayer.StarterPlayerScripts.AntiCheatClient` | LocalScript | Detecta GUIs/objetos não-whitelist no PlayerGui e ambiente de executor | Segurança | Inativo (módulos dependentes ausentes) |
 | `StarterPlayer.StarterPlayerScripts.AudioConfigManager` | LocalScript | Garante grupos de som (MasterVolume) e configura áudio | Áudio | Ativo |
 | `StarterPlayer.StarterPlayerScripts.AutoJJSHandler` | LocalScript | Toca animação quando o jogador envia mensagem CAIXA ALTA terminada em `!` (se `Config_AutoJJS`) | Social, animação | Ativo |
 | `StarterPlayer.StarterPlayerScripts.DeathCameraTween` | LocalScript | Tween de câmera na morte | Combate, câmera | Ativo |
 | `StarterPlayer.StarterPlayerScripts.UniversalHoverEffect` | LocalScript | Efeito hover universal em botões | Interface | Ativo |
-| `StarterPlayer.StarterPlayerScripts.HeistClientSystem` | LocalScript | UI e fluxo cliente do heist (hack, quebrar vidro, vender joias) | Heist | Ativo |
+| `StarterPlayer.StarterPlayerScripts.HeistClientSystem` | LocalScript | UI e fluxo cliente do heist (hack, quebrar vidro, vender joias) | Heist | Bloqueado (heist não inicia) |
 | `StarterPlayer.StarterPlayerScripts.MobileGuiAdapter` | LocalScript | Adapta Armário, Loja, Rádio e botões para mobile | Mobile, interface | Ativo |
 | `StarterPlayer.StarterPlayerScripts.PixClientSystem` | LocalScript | UI do PIX (transferência entre jogadores) | Economia, PIX | Ativo |
 | `StarterPlayer.StarterPlayerScripts.PrisaoClient` | LocalScript | UI da prisão (oficial/preso, countdown) | Prisão | Ativo |
@@ -131,8 +131,8 @@ Convenções: caminhos são nomes completos do DataModel (`GetFullName`). Répli
 | Caminho | Tipo | Papel provável | Sistemas relacionados | Estado |
 |---|---|---|---|---|
 | `ReplicatedStorage.ACS_Engine.HUD.CombatLog.CLS` | LocalScript | Exibe log de combate | ACS, HUD | Ativo |
-| `ReplicatedStorage.ACS_Engine.HUD.GPShud.GPS` | LocalScript | HUD de GPS | ACS, HUD | Ativo |
-| `ReplicatedStorage.ACS_Engine.HUD.StatusUI.FomeSede` | LocalScript | HUD de fome/sede | ACS, HUD | Ativo |
+| `ReplicatedStorage.ACS_Engine.HUD.GPShud.GPS` | LocalScript | HUD de GPS | ACS, HUD | Quebrado (`ServerConfigs`/`Saude` inexistentes) |
+| `ReplicatedStorage.ACS_Engine.HUD.StatusUI.FomeSede` | LocalScript | HUD de fome/sede | ACS, HUD | Quebrado (`ServerConfigs` inexistente) |
 | `ReplicatedStorage.ACS_Engine.HUD.StatusUI.InteractionMenu.LocalScript` | LocalScript | Menu de interação | ACS, HUD | Ativo |
 | `ReplicatedStorage.ACS_Engine.HUD.StatusUI.Main` | LocalScript | HUD principal de status | ACS, HUD | Ativo |
 | `ReplicatedStorage.ACS_Engine.HUD.StatusUI.MobileGunUI.Attachments.AttachmentList` | LocalScript | Lista de acessórios da arma no mobile | ACS, mobile | Ativo |
@@ -221,7 +221,7 @@ Convenções: caminhos são nomes completos do DataModel (`GetFullName`). Répli
 | Grupo | Exemplos / quantidade |
 |---|---|
 | Pacotes (`ReplicatedStorage.Packages`) | `Knit`, `Comm`, `Component`, `Input`, `Promise`, `Signal`, `Streamable`, `TableUtil`, `Timer`, `Trove`, `Option`, `EnumList` + pasta `_Index` com as versões reais (ex.: `evaera_promise@4.0.0`, `sleitnick_comm@1.0.1`, `sleitnick_component@2.4.8`, `sleitnick_input@2.3.0`, `sleitnick_signal@1.5.0` e `@2.0.1`, `sleitnick_trove@0.4.2` e `@1.1.0`) |
-| ACS (`ReplicatedStorage.ACS_Engine`) | `GameRules.Config`, `GameRules.CombatLog`, `Modules.Utilities`, `Modules.Spring`, `Modules.Ragdoll`, `Modules.Hitmarker`, `Modules.Thread`, 18 `AttModules` (Base, Acog, Reflex, Suppressor, ...) |
+| ACS (`ReplicatedStorage.ACS_Engine`) | `GameRules.Config`, `GameRules.CombatLog`, `Modules.Utilities`, `Modules.Spring`, `Modules.Ragdoll`, `Modules.Hitmarker`, `Modules.Thread`, 17 `AttModules` (Base, Acog, Reflex, Suppressor, ...) |
 | Jogo | `ServerScriptService.TextSafety`, `ReplicatedStorage.CodigosModule`, `ReplicatedStorage.UITheme`, `ReplicatedStorage.Shared.Hello`, `ReplicatedStorage.PrivateServer.Config` |
 | Terceiros no Workspace | `HD Admin` (MainModule, Settings, Config...) e `TopbarPlus.Icon` (com `Elements`, `Features`, `Packages`, `Utility`, `Types`) |
 

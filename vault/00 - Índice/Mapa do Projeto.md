@@ -48,12 +48,12 @@ Núcleo de lógica do servidor. Principais: `ACS_Server` (combate), `PrisaoServe
 → [[ACS Framework]] · [[Prancheta]] · [[Recrutamento]] · [[Segurar]]
 
 ### StarterPlayer (20 scripts)
-- `StarterCharacterScripts.ACS_Client.ACS_Framework` (2.845 linhas) e `FX` → [[ACS - Cliente]]
+- `StarterCharacterScripts.ACS_Client.ACS_Framework` (2.846 linhas) e `FX` → [[ACS - Cliente]]
 - `StarterPlayerScripts`: `ACS_EventHandler`, `PrivateServerClient`, `UIController`, `PrisaoClient`, `HeistClientSystem`, `PixClientSystem`, `LoadingUI`, `MobileGuiAdapter`, `AdminBarClient`, `AntiCheatClient`, `AudioConfigManager`, `DeathCameraTween`, `UniversalHoverEffect`, `AutoJJSHandler`, `EnviaDevice`, `AbreGUI`, `Client`, `Data.LocalScript`
 → [[Cliente e Servidor]] · [[Fluxos de Interface]]
 
 ### StarterGui (19 scripts)
-Interfaces: `PranchetaManager`, `Armario-Armario`, `EconomiaGUI`, `ConfiguracoesUI`, `Loja`, `RadioGUI`, `TorreUI`, `ViagemRapidaGUI`, `LoadingUI`, `MobileOptimizer`, `CustomCursorGUI`, `KillFeedGUI`.
+Interfaces: `PranchetaManager`, `Armario-Armario`, `EconomiaGUI`, `ConfiguracoesUI`, `Loja`, `RadioGUI`, `TorreUI`, `ViagemRapidaGUI`, `MobileOptimizer`, `CustomCursorGUI`, `KillFeedGUI`.
 → [[Menus]] · [[HUD]]
 
 ### StarterPack / ServerStorage

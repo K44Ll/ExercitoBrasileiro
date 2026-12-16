@@ -53,7 +53,7 @@ status: parcial
 - **Economia (MoneyService):** o heist altera `Dinheiro` diretamente, sem passar pelo `MoneyService`; o multiplicador `Money2x` **não** se aplica à venda de joias nem às compras.
 - **Scanner de armas:** uma FN FAL comprada por civil é destruída ao passar no scanner (`Workspace.Scanner.view.Script`) — sistemas se anulam.
 - **PIX / Kali:** a loja da Kali divide a GUI com os botões de venda/compra (o dinheiro vendido pode ser transferido por PIX).
-- **Portas (`portaconfig`):** a mesma `Joalheria.Porta` é girada por toque pelo `portaconfig`, independente do estado do assalto.
+- **Portas (`portaconfig`):** tenta girar `Joalheria.Porta` por toque, mas `Porta` é `Model` (não `Part`) → `porta.Touched` erra e o script deve abortar antes das demais portas (inferido; exige playtest).
 - **Falha de dependência:** sem `Workspace.Joalheria` no topo, o servidor trava no `WaitForChild` e nada do heist inicia.
 
 ## Implementação
