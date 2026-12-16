@@ -178,9 +178,24 @@
       "daily-notes:Abrir a nota de hoje": false,
       "templates:Inserir modelo": false,
       "command-palette:Abrir paleta de comandos": false,
-      "bases:Criar nova base": false
+      "bases:Criar nova base": false,
+      "galaxy-view:Abrir Galaxy View": false
     }
   },
   "active": "59763de4c3e0115d",
-  "lastOpenFiles": []
+  "lastOpenFiles": [
+    "00 - Índice/Mapa do Projeto.md",
+    "00 - Índice/Home.md",
+    "Templates/Brief de Análise.md",
+    "Templates",
+    "11 - Relatórios",
+    "10 - Problemas e Pendências",
+    "09 - Código",
+    "08 - Segurança",
+    "07 - Performance",
+    "06 - Interface",
+    "05 - Dados e Persistência",
+    "04 - Comunicação",
+    "03 - Gameplay/Mecânicas"
+  ]
 }
