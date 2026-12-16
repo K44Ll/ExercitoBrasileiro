@@ -1,0 +1,306 @@
+{
+  "skills": {
+    "brainstorming": {
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "computedHash": "4629ff83020929b4b2d17fe119a97f68146dc4b183f1c25294c6ed6282dd5789",
+      "skillPath": "skills/brainstorming/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "diagnosing-superpowers": {
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "computedHash": "4a94f65ff15b1cce6815102917a0b15b545e98fc0e7ada7b73b1ef3d2ac9dc00",
+      "skillPath": "skills/diagnosing-superpowers/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "dispatching-parallel-agents": {
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "computedHash": "d799e464fdfb0edc80b3b7ad7cce03e64ee07fc5db231c988688a81438503659",
+      "skillPath": "skills/dispatching-parallel-agents/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "executing-plans": {
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "computedHash": "a8d6b5dbf885539b1892eebb2a7d80cc69b923cbc8c8f7c3c4ccaab59a179df9",
+      "skillPath": "skills/executing-plans/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "finishing-a-development-branch": {
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "computedHash": "00bdeb50326a4075f05891b90a24b057beffcb720dbfad59ad245a55ec58010b",
+      "skillPath": "skills/finishing-a-development-branch/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "receiving-code-review": {
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "computedHash": "528d336858d6f7d22cfcb887a249409ce682cb7d37a939cb15a82f2576a35876",
+      "skillPath": "skills/receiving-code-review/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "requesting-code-review": {
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "computedHash": "06427b61d50100719795e9376c9f001a2b7fc94ad6cf1053c89ea1b73c231790",
+      "skillPath": "skills/requesting-code-review/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "roblox-analytics-liveops": {
+      "commit": "726361be30971bc58076b9fc0d3b71b089c1e54c",
+      "computedHash": "0b4599c9d0479a3400837191b70e46300046bde99a8e00ae89fe2b22944018ec",
+      "skillPath": "skills/roblox-analytics-liveops/SKILL.md",
+      "source": "EL4CTEO/roblox-skills",
+      "sourceType": "github"
+    },
+    "roblox-architecture": {
+      "commit": "726361be30971bc58076b9fc0d3b71b089c1e54c",
+      "computedHash": "631233d7c8eb5a224e526ce63240ec3962128c2b511b32172b416c8014f96edc",
+      "skillPath": "skills/roblox-architecture/SKILL.md",
+      "source": "EL4CTEO/roblox-skills",
+      "sourceType": "github"
+    },
+    "roblox-audio": {
+      "commit": "726361be30971bc58076b9fc0d3b71b089c1e54c",
+      "computedHash": "98edd776e9b2ed0cabb8f320850fb514344f252f45771e85b076d58fc504db6e",
+      "skillPath": "skills/roblox-audio/SKILL.md",
+      "source": "EL4CTEO/roblox-skills",
+      "sourceType": "github"
+    },
+    "roblox-characters-animation": {
+      "commit": "726361be30971bc58076b9fc0d3b71b089c1e54c",
+      "computedHash": "c3e4c0a1043b7c44a37374b8be95d2d47fdb7255c3726acd4ef74c8808e996d0",
+      "skillPath": "skills/roblox-characters-animation/SKILL.md",
+      "source": "EL4CTEO/roblox-skills",
+      "sourceType": "github"
+    },
+    "roblox-code-review": {
+      "commit": "726361be30971bc58076b9fc0d3b71b089c1e54c",
+      "computedHash": "064b591e72d363774ffc83e073777cb0e5e304aabbc327987ea37b501834edc2",
+      "skillPath": "skills/roblox-code-review/SKILL.md",
+      "source": "EL4CTEO/roblox-skills",
+      "sourceType": "github"
+    },
+    "roblox-data-stores": {
+      "commit": "726361be30971bc58076b9fc0d3b71b089c1e54c",
+      "computedHash": "c0ff98b4d7758f2ef6fadd54234adafa31d88faee19794c20d7c8def1a33ff80",
+      "skillPath": "skills/roblox-data-stores/SKILL.md",
+      "source": "EL4CTEO/roblox-skills",
+      "sourceType": "github"
+    },
+    "roblox-game-systems": {
+      "commit": "726361be30971bc58076b9fc0d3b71b089c1e54c",
+      "computedHash": "da5778c0a1f98a9ae34244df2a37f59e1556ab0e9373deb18c2f6722921042ec",
+      "skillPath": "skills/roblox-game-systems/SKILL.md",
+      "source": "EL4CTEO/roblox-skills",
+      "sourceType": "github"
+    },
+    "roblox-input": {
+      "commit": "726361be30971bc58076b9fc0d3b71b089c1e54c",
+      "computedHash": "fd071a0bad6dae1edbc66674b5f734ddd531b8eb5aa56e43e32da3063632a3f1",
+      "skillPath": "skills/roblox-input/SKILL.md",
+      "source": "EL4CTEO/roblox-skills",
+      "sourceType": "github"
+    },
+    "roblox-luau": {
+      "commit": "726361be30971bc58076b9fc0d3b71b089c1e54c",
+      "computedHash": "f662ab65408204cb5d013bcc73ab0110b50d7747878958cad4155854795c3e2a",
+      "skillPath": "skills/roblox-luau/SKILL.md",
+      "source": "EL4CTEO/roblox-skills",
+      "sourceType": "github"
+    },
+    "roblox-monetization": {
+      "commit": "726361be30971bc58076b9fc0d3b71b089c1e54c",
+      "computedHash": "61dcdb0c98f10e3e1d0ddff8a6498ffb8bc3357745ef26d8a6b4e8bf9a3962f9",
+      "skillPath": "skills/roblox-monetization/SKILL.md",
+      "source": "EL4CTEO/roblox-skills",
+      "sourceType": "github"
+    },
+    "roblox-networking": {
+      "commit": "726361be30971bc58076b9fc0d3b71b089c1e54c",
+      "computedHash": "595e68e074de74aed4f1712c02ab01999d5c3553a1369875d2df3581867eb1d1",
+      "skillPath": "skills/roblox-networking/SKILL.md",
+      "source": "EL4CTEO/roblox-skills",
+      "sourceType": "github"
+    },
+    "roblox-npc-ai": {
+      "commit": "726361be30971bc58076b9fc0d3b71b089c1e54c",
+      "computedHash": "a1d13635a441febce40548ba0006503cb2263bd6bc03177fef027476e1b11a58",
+      "skillPath": "skills/roblox-npc-ai/SKILL.md",
+      "source": "EL4CTEO/roblox-skills",
+      "sourceType": "github"
+    },
+    "roblox-open-cloud": {
+      "commit": "726361be30971bc58076b9fc0d3b71b089c1e54c",
+      "computedHash": "2e20df5c4d8aa6d90cc860c0a2a7052bb72ba17665695972a4c6cea070a1b447",
+      "skillPath": "skills/roblox-open-cloud/SKILL.md",
+      "source": "EL4CTEO/roblox-skills",
+      "sourceType": "github"
+    },
+    "roblox-performance": {
+      "commit": "726361be30971bc58076b9fc0d3b71b089c1e54c",
+      "computedHash": "0ed4c451b8dca152dc0d133f1a689cab6e1ce44a3d5294cf08059f48ddb57b44",
+      "skillPath": "skills/roblox-performance/SKILL.md",
+      "source": "EL4CTEO/roblox-skills",
+      "sourceType": "github"
+    },
+    "roblox-physics": {
+      "commit": "726361be30971bc58076b9fc0d3b71b089c1e54c",
+      "computedHash": "6dfdc3731e7801b1185c5b00f2eb979a77c8f1f720165f1640ceca71371def27",
+      "skillPath": "skills/roblox-physics/SKILL.md",
+      "source": "EL4CTEO/roblox-skills",
+      "sourceType": "github"
+    },
+    "roblox-security": {
+      "commit": "726361be30971bc58076b9fc0d3b71b089c1e54c",
+      "computedHash": "f04d923a1b66acfc82b9ee8c1dd84b639785136fb1e8ecded51306f88acd665c",
+      "skillPath": "skills/roblox-security/SKILL.md",
+      "source": "EL4CTEO/roblox-skills",
+      "sourceType": "github"
+    },
+    "roblox-studio-mcp": {
+      "commit": "726361be30971bc58076b9fc0d3b71b089c1e54c",
+      "computedHash": "54961d0eca27a917dc3727c30ad99465b1632c64837beca3a8662fe3337b7548",
+      "skillPath": "skills/roblox-studio-mcp/SKILL.md",
+      "source": "EL4CTEO/roblox-skills",
+      "sourceType": "github"
+    },
+    "roblox-teleport-matchmaking": {
+      "commit": "726361be30971bc58076b9fc0d3b71b089c1e54c",
+      "computedHash": "4a27783a66531efe8fe99abf3542e70dbff48b55417d957c5e431465716b896f",
+      "skillPath": "skills/roblox-teleport-matchmaking/SKILL.md",
+      "source": "EL4CTEO/roblox-skills",
+      "sourceType": "github"
+    },
+    "roblox-testing": {
+      "commit": "726361be30971bc58076b9fc0d3b71b089c1e54c",
+      "computedHash": "09ac44410faba8f30f7dd8cb605ec8db9f0c6db492b51e02a972ada951504369",
+      "skillPath": "skills/roblox-testing/SKILL.md",
+      "source": "EL4CTEO/roblox-skills",
+      "sourceType": "github"
+    },
+    "roblox-text-chat": {
+      "commit": "726361be30971bc58076b9fc0d3b71b089c1e54c",
+      "computedHash": "8061187dbca7b059ec37e04c6acd2dac4c651a53ddb035fbe2bb9769d359201f",
+      "skillPath": "skills/roblox-text-chat/SKILL.md",
+      "source": "EL4CTEO/roblox-skills",
+      "sourceType": "github"
+    },
+    "roblox-tooling": {
+      "commit": "726361be30971bc58076b9fc0d3b71b089c1e54c",
+      "computedHash": "cd83324af8af510c5561fa08430cf29214c5585cb6c1278e5b332f4dcab2bd1c",
+      "skillPath": "skills/roblox-tooling/SKILL.md",
+      "source": "EL4CTEO/roblox-skills",
+      "sourceType": "github"
+    },
+    "roblox-ui": {
+      "commit": "726361be30971bc58076b9fc0d3b71b089c1e54c",
+      "computedHash": "a4daa88a48290abf3000898c7c9693401082665aff7f48b490c2162b0a65f494",
+      "skillPath": "skills/roblox-ui/SKILL.md",
+      "source": "EL4CTEO/roblox-skills",
+      "sourceType": "github"
+    },
+    "roblox-world-building": {
+      "commit": "726361be30971bc58076b9fc0d3b71b089c1e54c",
+      "computedHash": "46e9b834ae41ee5b6f923e31b81de2978cba98974170fcbf4435e38b22d44f26",
+      "skillPath": "skills/roblox-world-building/SKILL.md",
+      "source": "EL4CTEO/roblox-skills",
+      "sourceType": "github"
+    },
+    "skill-creator": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "2d7f889e6ae93c6c27d699856942c336b5b8644537496987d5571043d059b1dc",
+      "skillPath": "skills/skill-creator/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "subagent-driven-development": {
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "computedHash": "a0ffb1420e28c615ca447f4c8c74f27da5b8668d725d3e27a83dcadcb8d7aa72",
+      "skillPath": "skills/subagent-driven-development/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "systematic-debugging": {
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "computedHash": "14693affd1af7c3c480d49856f25f3315dd19c418d9ec554da4890f533825153",
+      "skillPath": "skills/systematic-debugging/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "test-driven-development": {
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "computedHash": "2782702b2cf69ace085ed30d067b6f8bfd2d777ad51770fc5bdae9cb5c1b5c04",
+      "skillPath": "skills/test-driven-development/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "using-git-worktrees": {
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "computedHash": "1aea61c0f08ae7f0453b95396c792cd2a78c852bc0047b86dc7d343a381e6679",
+      "skillPath": "skills/using-git-worktrees/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "using-superpowers": {
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "computedHash": "cf497421f1f453fe906ddaf2191ac3bd5c8c9400a8e25c4f82bfabde1127523c",
+      "skillPath": "skills/using-superpowers/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "verification-before-completion": {
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "computedHash": "09b0e3a4689c1c38a3b8fc6ef57a1d4165aa33c0013d546dbde9dd348941a319",
+      "skillPath": "skills/verification-before-completion/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "web-browse": {
+      "commit": "b21555033abc6a82649ad1d0a6ea1f9f00cf7fc6",
+      "computedHash": "384271de63e2b38b98317a1e2f5708b545079d4c4da3ed9e20da8fe0b65f8365",
+      "skillPath": "skills/web-browse/SKILL.md",
+      "source": "zedxter/utility-belt",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "web-extract": {
+      "commit": "b21555033abc6a82649ad1d0a6ea1f9f00cf7fc6",
+      "computedHash": "f1b55155516ccf37b7f79e7f1ad02613efa2ee3b45f084c0ba00b422a496f517",
+      "skillPath": "skills/web-extract/SKILL.md",
+      "source": "zedxter/utility-belt",
+      "sourceType": "github"
+    },
+    "web-search": {
+      "commit": "b21555033abc6a82649ad1d0a6ea1f9f00cf7fc6",
+      "computedHash": "6e9b2db7a8949b681a1c183f51b174da282c6fbfebcaf05a3736feecfa5eebdd",
+      "skillPath": "skills/web-search/SKILL.md",
+      "source": "zedxter/utility-belt",
+      "sourceType": "github"
+    },
+    "writing-plans": {
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "computedHash": "58676190e2cbcc46fcf09e3046b68bbc9d0ef2d8efad9401ee889005a39384d3",
+      "skillPath": "skills/writing-plans/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "writing-skills": {
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "computedHash": "0b3c39bc6c169f920c6032b7ff65149f08e8c3bb645d2601c5e5c7cfceba94a2",
+      "skillPath": "skills/writing-skills/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
