@@ -97,7 +97,7 @@ sequenceDiagram
   - `while patente.Value == "CARREGANDO..."` pode travar para sempre.
   - O menu principal não tem opções além de Play/Créditos (sem configurações antes do jogo).
   - `LoadCharacter()` no Play gera um respawn extra mesmo com `Players.CharacterAutoLoads = true`.
-  - `IgnoredGuiInset` + `DisplayOrder = 1000` cobrem tudo, inclusive o chat/topbar até o Play.
+  - `IgnoreGuiInset` + `DisplayOrder = 1000` cobrem tudo, inclusive o chat/topbar até o Play.
 
 ## Estado
 

@@ -14,7 +14,7 @@ status: parcial
   - `StarterGui.ConfiguracoesUI.ConfigLogic` (LocalScript) - escreve as preferências em atributos do jogador.
   - `StarterGui.RadioGUI.*` + `ServerScriptService.Gamepasses.radioconfig` - rádio (ver [[Rádio]]).
   - Sons espalhados por `Workspace`, `ReplicatedStorage.ACS_Engine`, `ReplicatedStorage.Character.Radio` etc.
-- **Arquivos/scripts envolvidos:** `AudioConfigManager`, `ConfigLogic`, `radioconfig`, `AutoJJSHandler` (usa um Sound? não - usa Animation), scripts de armas/ACS (fora desta área).
+- **Arquivos/scripts envolvidos:** `AudioConfigManager`, `ConfigLogic`, `radioconfig`, além dos scripts de armas/ACS que tocam os sons (fora desta área).
 
 ## Funcionamento
 
@@ -37,7 +37,7 @@ senão, se não tem SoundGroup (ou já é MasterVolume) → SoundGroup = MasterV
 
 - Isso captura o som criado pelo `radioconfig` (filho do modelo `Radio`).
 - **Não** captura `ReplicatedStorage.Character.Radio.Handle.Sound` (o pai é `Handle`), que fica no Master.
-- Sons em `ReplicatedStorage`, `StarterGui` ou `SoundService` não são percorridos; só passam a ser tratados quando clonados para Workspace/Players.
+- Sons em `ReplicatedStorage`, `StarterGui` (template) ou `SoundService` não são percorridos; só passam a ser tratados quando clonados para `Workspace` ou para algum descendente de `Players` (o que inclui `PlayerGui`, já que `PlayerGui` é filho de `Player`). Na prática não há sons em GUIs, então o efeito é nulo.
 - Sons já pertencentes a outro SoundGroup não são sobrescritos.
 
 ### Preferências do jogador
