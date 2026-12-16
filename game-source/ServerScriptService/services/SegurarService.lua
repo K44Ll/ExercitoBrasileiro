@@ -182,6 +182,7 @@ local function isAllowedToGrab(player, targetChar)
 end
 
 local lastGrab = {}
+local grabGeneration = {}
 
 SegurarEvent.OnServerEvent:Connect(function(player, action, targetEntity)
 	if action ~= "Toggle" then return end
@@ -231,8 +232,10 @@ SegurarEvent.OnServerEvent:Connect(function(player, action, targetEntity)
 	lastGrab[player.UserId] = now
 
 	grab(player, targetChar)
+	grabGeneration[player] = (grabGeneration[player] or 0) + 1
+	local generation = grabGeneration[player]
 	task.delay(MAX_HOLD_SECONDS, function()
-		if holding[player] == targetChar then
+		if holding[player] == targetChar and grabGeneration[player] == generation then
 			release(player)
 		end
 	end)

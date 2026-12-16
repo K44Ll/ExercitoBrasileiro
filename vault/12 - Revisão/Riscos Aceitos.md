@@ -42,6 +42,15 @@ Registro oficial dos findings que **não serão corrigidos nesta fase**, com jus
 - `Economia`: sessão por jogador, marcação idempotente de códigos, `createValue` seguro.
 - `Thread` como shim moderno, `newNonce` corrigido.
 
+## Fechamento formal dos findings (contagens finais)
+
+| Relatório | Corrigidos | Risco aceito | Ação do dono | Sem classificação |
+|---|---|---|---|---|
+| Segurança (Carla) | 12 | 6 | 2 | **0** |
+| Combate (Rui) | 6 | 7 | 4 | **0** |
+
+Ações do dono restantes: rotacionar o webhook único e decidir sobre HTTPS/senha da API de patentes; restaurar ou remover o sistema de portas da HUD (`ACS_WorkSpace.Doors`); decidir o balanceamento do AK (`StoredAmmo = math.huge`/calibre); M-09/M-10/M-11 do mapa.
+
 ## Critério de saída
 
 O projeto está "impecável" para os itens que dependem de código. O que resta é: ações do dono (segredos/infra/assets/decisões), redesigns de combate já documentados, e o enforcement do anti-cheat após observação. Nenhum item restante é um erro desconhecido ou sem registro.

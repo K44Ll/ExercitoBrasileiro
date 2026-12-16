@@ -10,6 +10,33 @@ local plr 			= game:GetService("Players")
 local TextChatService = game:GetService("TextChatService")
 local TextSafety		= require(game:GetService("ServerScriptService"):WaitForChild("TextSafety"))
 
+-- [ANTI-CHEAT] Runtime compartilhado: quando presente, o guard vira o dono
+-- das conexoes dos remotes abaixo; sem ele, o caminho antigo continua.
+local ACRuntime = nil
+do
+	local antiCheat = game:GetService("ServerScriptService"):FindFirstChild("AntiCheat")
+	local src = antiCheat and antiCheat:FindFirstChild("src")
+	local module = src and src:FindFirstChild("ACRuntime")
+	if module then
+		local ok, result = pcall(require, module)
+		if ok then ACRuntime = result end
+	end
+end
+
+local function bindRemote(key, remote, handler, isFunction)
+	if ACRuntime then
+		if isFunction then
+			ACRuntime.bindFunction(key, remote, handler)
+		else
+			ACRuntime.bindEvent(key, remote, handler)
+		end
+	elseif isFunction then
+		remote.OnServerInvoke = handler
+	else
+		remote.OnServerEvent:Connect(handler)
+	end
+end
+
 local ACS_Workspace = workspace:WaitForChild("ACS_WorkSpace")
 local Engine 		= RS:WaitForChild("ACS_Engine")
 local Evt 			= Engine:WaitForChild("Events")
@@ -411,9 +438,9 @@ local function Damage(SKP_0, SKP_1, SKP_2, SKP_3, SKP_4, SKP_5, SKP_6, SKP_7, SK
 	return;
 end
 
-Evt.Damage.OnServerInvoke = Damage
+bindRemote("acs.damage", Evt.Damage, Damage, true)
 
-Evt.HitEffect.OnServerEvent:Connect(function(Player, Position, HitPart, Normal, Material, Settings)
+local function handleHitEffect(Player, Position, HitPart, Normal, Material, Settings)
 	if not allowRelay(Player, "HitEffect", 25, 50) then return end
 	-- [FECHAMENTO] valida antes de retransmitir e nunca repassa Settings do cliente.
 	if typeof(Position) ~= "Vector3" or typeof(Normal) ~= "Vector3" then return end
@@ -425,15 +452,20 @@ Evt.HitEffect.OnServerEvent:Connect(function(Player, Position, HitPart, Normal, 
 	if not attacker or not attacker:FindFirstChild("HumanoidRootPart") then return end
 	if (HitPart.Position - attacker.HumanoidRootPart.Position).Magnitude > MAX_GUN_RANGE then return end
 	Evt.HitEffect:FireAllClients(Player, Position, HitPart, Normal, Material, {CanBreachDoor = false})
-end)
+end
+bindRemote("acs.hitEffect", Evt.HitEffect, handleHitEffect)
 
 Evt.GunStance.OnServerEvent:Connect(function(Player,stance,Data)
 	if not allowRelay(Player, "GunStance", 15, 30) then return end
 	Evt.GunStance:FireAllClients(Player,stance,Data)
 end)
 
-Evt.ServerBullet.OnServerEvent:Connect(function(Player,Origin,Direction,WeaponData,ModTable)
+local function handleServerBullet(Player,Origin,Direction,WeaponData,ModTable)
 	if not allowRelay(Player, "ServerBullet", 15, 30) then return end
+	-- [FECHAMENTO] valida tipos e finitude antes do filtro de string.
+	if typeof(Origin) ~= "Vector3" or typeof(Direction) ~= "Vector3" then return end
+	if Origin ~= Origin or Direction ~= Direction then return end -- NaN
+	if Origin.Magnitude == math.huge or Direction.Magnitude == math.huge then return end -- inf
 	-- this is trash i know
 	local _origin = string.lower(tostring(Origin))
 	local _direction = string.lower(tostring(Direction))
@@ -450,10 +482,11 @@ Evt.ServerBullet.OnServerEvent:Connect(function(Player,Origin,Direction,WeaponDa
 		end
 	end
 	Evt.ServerBullet:FireAllClients(Player,Origin,Direction,WeaponData,ModTable)
-end)
+end
+bindRemote("acs.serverBullet", Evt.ServerBullet, handleServerBullet)
 
 
-Evt.Stance.OnServerEvent:Connect(function(Player, Stance, Virar)
+local function handleStance(Player, Stance, Virar)
 	if not TextSafety.CheckRateLimit(Player, "ACSStance", 0.05) then return; end; --// limita spam de tweens
 
 	if not Player or not Player.Character then return; end; --// Player or Character doesn't exist
@@ -528,7 +561,8 @@ Evt.Stance.OnServerEvent:Connect(function(Player, Stance, Virar)
 		TS:Create(LS, TweenInfo.new(.3), {C1 = CFrame.new(.5,0.5,0)* CFrame.Angles(math.rad(0),math.rad(-90),math.rad(0))} ):Play()
 	end
 
-end)
+end
+bindRemote("acs.stance", Evt.Stance, handleStance)
 
 Evt.Surrender.OnServerEvent:Connect(function(Player,Victim)
 	if not Player or not Player.Character then return; end;
@@ -666,7 +700,7 @@ function loadAttachment(weapon,WeaponData)
 	end
 end
 
-Evt.Equip.OnServerEvent:Connect(function(Player,Arma,Mode,Settings,Anim)
+local function handleEquip(Player,Arma,Mode,Settings,Anim)
 	if not Player or not Player.Character then return; end;
 	local Count		= 0;
 	local Ignored	= false;
@@ -798,7 +832,8 @@ Evt.Equip.OnServerEvent:Connect(function(Player,Arma,Mode,Settings,Anim)
 		LS.Enabled = true
 	end
 	return;
-end)
+end
+bindRemote("acs.equip", Evt.Equip, handleEquip)
 
 local AllowedSquads = {
 	Alpha = Color3.fromRGB(255, 89, 89),
@@ -833,17 +868,19 @@ Evt.Atirar.OnServerEvent:Connect(function(Player, Arma, Suppressor, FlashHider)
 	Evt.Atirar:FireAllClients(Player, Arma, Suppressor, FlashHider)
 end)
 
-Evt.Whizz.OnServerEvent:Connect(function(Player, Victim)
+local function handleWhizz(Player, Victim)
 	if not allowRelay(Player, "Whizz", 20, 40) then return end
 	Evt.Whizz:FireClient(Victim)
-end)
+end
+bindRemote("acs.whizz", Evt.Whizz, handleWhizz)
 
-Evt.Suppression.OnServerEvent:Connect(function(Player,Victim,Mode,Intensity,Time)
+local function handleSuppression(Player,Victim,Mode,Intensity,Time)
 	if not allowRelay(Player, "Suppression", 20, 40) then return end
 	Evt.Suppression:FireClient(Victim,Mode,Intensity,Time)
-end)
+end
+bindRemote("acs.suppression", Evt.Suppression, handleSuppression)
 
-Evt.Refil.OnServerEvent:Connect(function(Player, ...)
+local function handleRefil(Player, ...)
 	local Args = {...}
 	if #Args <= 2 then
 		if typeof(Args[1]) == 'Instance' and Args[1].ClassName:match('Value') then
@@ -877,17 +914,20 @@ Evt.Refil.OnServerEvent:Connect(function(Player, ...)
 			}
 		})
 	end
-end)
+end
+bindRemote("acs.refil", Evt.Refil, handleRefil)
 
-Evt.SVLaser.OnServerEvent:Connect(function(Player,Position,Modo,Cor,IRmode,Arma)
+local function handleSVLaser(Player,Position,Modo,Cor,IRmode,Arma)
 	if not allowRelay(Player, "SVLaser", 10, 20) then return end
 	Evt.SVLaser:FireAllClients(Player,Position,Modo,Cor,IRmode,Arma)
-end)
+end
+bindRemote("acs.svLaser", Evt.SVLaser, handleSVLaser)
 
-Evt.SVFlash.OnServerEvent:Connect(function(Player,Arma,Mode)
+local function handleSVFlash(Player,Arma,Mode)
 	if not allowRelay(Player, "SVFlash", 5, 10) then return end
 	Evt.SVFlash:FireAllClients(Player,Arma,Mode)
-end)
+end
+bindRemote("acs.svFlash", Evt.SVFlash, handleSVFlash)
 
 ----------------------------------------------------------------
 --\\DOORS & BREACHING SYSTEM
@@ -929,7 +969,7 @@ local function hasDoorKey(Player, keyName)
 	return false
 end
 
-Evt.DoorEvent.OnServerEvent:Connect(function(Player,Door,Mode,Key)
+local function handleDoorEvent(Player,Door,Mode,Key)
 	if not Player.Character then return end
 	local root = Player.Character:FindFirstChild("HumanoidRootPart")
 	if not root then return end
@@ -964,7 +1004,8 @@ Evt.DoorEvent.OnServerEvent:Connect(function(Player,Door,Mode,Key)
 		-- [SEGURANCA] Lockpick sem item/charge: negado. O botão da HUD nunca fica visível hoje.
 		return
 	end
-end)
+end
+bindRemote("acs.doorEvent", Evt.DoorEvent, handleDoorEvent)
 
 -- MedSys removed
 

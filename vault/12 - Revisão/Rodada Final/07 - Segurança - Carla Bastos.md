@@ -7,7 +7,7 @@ status: concluido
 
 ## Resumo / Veredito
 
-**NÃO é ZERO: 20 findings remanescentes (2 Alta, 9 Média, 9 Baixa). Nenhum Crítico novo.** Nenhuma edição foi feita nesta rodada: a varredura não encontrou nada crítico que exigisse correção imediata, e os itens abertos são os já conhecidos adiados (segredos coordenados, fuga da prisão, sistemas de terceiros).
+**Fechamento: 20 findings classificados - 12 CORRIGIDOS, 6 RISCO ACEITO, 2 AÇÃO DO DONO, 0 sem classificação.** (Na varredura original: 2 Alta, 9 Média, 9 Baixa; nenhum Crítico.) Nesta rodada de fechamento apliquei apenas uma correção segura (F-13, geração do timer do Segurar); o restante foi revalidado no estado atual do jogo.
 
 Os patches de segurança das rodadas anteriores continuam aplicados e compilando, e as correções dos outros agentes nos scripts da minha área (LS, LoadingUI, Economia, CodigosService, MoneyService, MainMenuService, PrisaoServer, SegurarService) foram validadas uma a uma: nenhuma regressão de segurança introduzida.
 
@@ -88,6 +88,35 @@ Nenhuma encontrada na minha área. Os patches compilam e não abriram novos cami
 - **Snapshots (redigidos):** `ServerScriptService/ServerSecrets.lua`, `ACS_Server.lua`, `services/SegurarService.lua`, `services/KillLogService.lua`, `PrivateServerService.lua`, `Gamepasses/radioconfig.lua` e `ReplicatedStorage/PrivateServer/Config.lua`.
 - **Rotação:** o webhook restante já foi exposto publicamente (ficou em módulo replicado) e **deve ser rotacionado pelo dono**. Não rotacionei.
 - **Senha da API de patente:** mantida por decisão do dono (`LS`, linha 8, `API_BASE` em HTTP).
+
+## Fechamento final dos 20 findings
+
+Revalidado no estado atual do jogo (esta tabela substitui a lista anterior). Nenhum item ficou sem classificação.
+
+| ID | Classificação | Evidência do estado atual | Encaminhamento |
+|----|---------------|---------------------------|----------------|
+| F-01 | **AÇÃO DO DONO** | `discord.com/api/webhooks` = 1 ocorrência, em `ServerScriptService.ServerSecrets` (server-only); `LS` ainda com `API_PASSWORD = "<segredo>"` e `API_BASE = "http://..."` | Dono: rotacionar o webhook único; decidir sobre HTTPS/rotação da senha da API |
+| F-02 | **CORRIGIDO** | `MainMenuService` exige `LoadingFinished` e `playerPlayed`; `ViagemRapidaServer`: `if player:GetAttribute("Preso") then return end`; `PrisaoServer`: `preso:SetAttribute("Preso", true)` + re-cela em `CharacterAdded`; `SegurarService`: `if targetPlayer and targetPlayer:GetAttribute("Preso") then return end` | - |
+| F-03 | **CORRIGIDO** | `ACS_Server`: `cadence = (60 / serverData.ShootRate) * 0.85` com `LastShot`, além de LOS, alcance, dados do servidor, teto de dano e bucket | Munição continua no cliente, mas não permite DPS acima da cadência |
+| F-04 | **CORRIGIDO** | `PrisaoServer.isOficial`: `return OFICIAIS[pat.Value] == true` (lista positiva) | - |
+| F-05 | **CORRIGIDO** | `allowRelay(Player, "Whizz"/"Suppression", 20, 40)` + `bindRemote("acs.whizz"/"acs.suppression", ...)`; schemas em `ACRemoteRegistry` |
+| F-06 | **CORRIGIDO** | `isNearKali(player)` em `r_BuyJammer`/`r_BuyFAL`/`r_SellJewels`; débito e entrega atômicos com estorno |
+| F-07 | **RISCO ACEITO** | `loadingFinished.OnServerEvent` ainda sem rate limit em `PatenteService`/`GamepassesService` | Entrega é idempotente (checa posse) e `UserOwnsGamePassAsync` é limitado pelo Roblox; rate limit seria melhoria |
+| F-08 | **CORRIGIDO** | `Config.RestrictedTeams` agora com `"[GD] Graduados"`; `PrivateServerService` valida os times e bloqueia criação se inválido (fail-closed) |
+| F-09 | **AÇÃO DO DONO** | `Workspace.ACS_WorkSpace.Doors` continua inexistente; 0 modelos com `Door`+`Locked`; `getNearest()` retorna `nil` | Dono: restaurar a pasta/portas ou remover o sistema de portas da HUD |
+| F-10 | **CORRIGIDO** | `ServerScriptService.AntiCheat` (ACBootstrap, ACRemoteGuard, ACMovement, ACDecisionEngine, ACRateLimiter, ...) | O `AntiCheatClient` legado segue inerte e pode ser removido |
+| F-11 | **RISCO ACEITO** | `Economia`: session lock via `UpdateAsync`; se outra sessão segura o lock, o jogador é expulso após os retries | Escolha conservadora: evita dois escritores; timeout de lock é 300 s |
+| F-12 | **RISCO ACEITO** | `HACK_WORDS` com 6 palavras e `HACK_MAX_ATTEMPTS = 3`; servidor decide | O anagrama é exibido e o minigame é simples; expandir a lista se quiser |
+| F-13 | **CORRIGIDO** (nesta rodada) | `grabGeneration[player]` no `task.delay`: solta só se a geração do grab ainda for a mesma | `loadstring` OK |
+| F-14 | **RISCO ACEITO** | `AdminService`/`AdminBarClient`: `GetRankInGroup(0)`, ban expulsa mesmo se `BanAsync` falhar, freeze sem timeout, speed/jump sem clamp | Superfície restrita a `ADMIN_IDS` (sem escalada de cliente); itens são manutenção |
+| F-15 | **CORRIGIDO** | `ACS_Server`: `if v == player or v == player.Name or v == player.UserId then` | `_G` continua por legado |
+| F-16 | **CORRIGIDO** | `PlayerRemoving` limpa `LogDamage`, `damageBuckets`, `relayBuckets`, `LastShot`, `CD_WEBHOOK` |
+| F-17 | **CORRIGIDO** | `Evt.Breach.OnServerInvoke` agora só retorna `nil` (sem webhook/kick); honeypot do `Refil` só é disparável por cliente (nunca legítimo) | Remotes órfãos (`AbreUIs`, `Check`, `JoalheriaAlarme`, `Heist_BreakGlass`) seguem sem handler = superfície morta |
+| F-18 | **RISCO ACEITO** | `ReplicatedStorage.CodigosModule` continua replicado | Sem segredos operacionais nem códigos de teste; são códigos promocionais de uso único por conta |
+| F-19 | **RISCO ACEITO** | `marcarCodigo` idempotente: `if old[codigo] then return nil end` | Gap de crash entre marcar e premiar é o preço de evitar duplicação |
+| F-20 | **CORRIGIDO** | `LS`: `print(response)` removido; erros passam por `redact()` | - |
+
+**Contagem final: 12 corrigidos / 6 risco aceito / 2 ação do dono / 0 abertos sem classificação.**
 
 ## Perguntas em aberto
 
