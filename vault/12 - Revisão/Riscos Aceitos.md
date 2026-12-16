@@ -1,0 +1,50 @@
+---
+tags: [revisao, riscos-aceitos, consolidacao]
+status: concluido
+---
+
+# Riscos Aceitos e Itens Reclassificados
+
+Registro oficial dos findings que **não serão corrigidos nesta fase**, com justificativa, mitigação existente e ação necessária. O objetivo é que nenhum item fique "esquecido": ou é corrigido, ou é aceito formalmente aqui.
+
+## Ações do dono (bloqueiam o fechamento total)
+
+| Item | Estado atual | Por que não foi corrigido | Ação do dono |
+|---|---|---|---|
+| 5 webhooks do Discord | Já movidos para `ServerScriptService.ServerSecrets` (server-only) | Tokens já estiveram expostos; rotacionar é ação do dono | Rotacionar os 5 webhooks |
+| Senha da API de patentes em HTTP | Embutida no `LS`, endpoint HTTP | Decisão do dono + infraestrutura (TLS no eb-bot) | Ativar HTTPS e trocar a senha |
+| Importar os 8 `.glb` de `assets-3d/` | Open Cloud bloqueado (`x-api-key` longo) | Erro de ambiente; `insert_asset` exige assetId | Importar manualmente no Studio e informar os assetIds |
+| M-06 / M-09 / M-10 / M-11 (mapa) | Planos prontos nos relatórios | Exigem decisão de design | Decidir o destino de bases duplicadas, Casa Civil, perímetro oeste e REC-TAF |
+| Enforcement do anti-cheat | Modo sombra ativo | Observação em servidor real antes de punir | Autorizar a fase de enforcement após observação |
+| Pistas `parkur5`/`parkour5` | Botões ausentes | O conteúdo das pistas não existe; criar é trabalho de mapa | Decidir se cria as pistas ou remove as referências |
+
+## Redesigns documentados (aceitos por ora)
+
+| Item | Evidência | Mitigação atual |
+|---|---|---|
+| Zona/momento do tiro ainda decididos pelo cliente no ACS | `02 - Combate - Rui Tavares.md`, S-40 | Servidor valida vítima, distância, linha de visão, cadência, clamp de dano e rate limit; o redesign completo está documentado |
+| Munição sem estado server-side (recarga não validada) | `02 - Combate - Rui Tavares.md` | Cadência server-side por arma; redesign documentado |
+| HD Admin caixa-preta | `01 - Arquitetura`, `07 - Segurança` | Isolado em `Workspace`; documentado como não auditável |
+| Assets de terceiros quebrados (`1840884617`, `203785492`, `257460689`) e TopbarPlus desatualizado | Console dos playtests | Não impedem o jogo; pertencem a pacotes externos |
+| `Shared.Hello` como tombstone | Varredura final do Davi | Sem consumidores |
+| U-07/U-08/U-11/U-12/U-17/U-21/U-22/U-24/U-25/U-27/U-28 (GUI) | `04 - GUI - Lúcia Andrade.md` | Dependem de decisão de design ou de outros donos; documentados |
+
+## Itens corrigidos nas últimas rodadas (para não reabrir)
+
+- Fuga da prisão por `ViagemRapidaEvent`/`SegurarEvent` (bloqueio server-side).
+- `isOficial` em lista positiva.
+- `LoadingFinished` idempotente.
+- `Refil`/`Breach` deixam de expulsar jogador legítimo.
+- `Surrender`/`HitEffect`/relays com validação e rate limit.
+- Nome de time `[Gd]` → `[GD]` e falha fechada no servidor privado.
+- Compras do Heist com posse/proximidade e débito atômico.
+- `Economia`: sessão por jogador, marcação idempotente de códigos, `createValue` seguro.
+- `Thread` como shim moderno, `newNonce` corrigido.
+
+## Critério de saída
+
+O projeto está "impecável" para os itens que dependem de código. O que resta é: ações do dono (segredos/infra/assets/decisões), redesigns de combate já documentados, e o enforcement do anti-cheat após observação. Nenhum item restante é um erro desconhecido ou sem registro.
+
+## Links
+
+[[Estado Final da Revisão]] · [[Vulnerabilidades Potenciais]] · [[Sistemas Incompletos]] · [[Dívidas Técnicas]] · [[Auditoria Completa]]
