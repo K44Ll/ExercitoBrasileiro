@@ -65,6 +65,8 @@ local ACGrants = loadModule("ACGrants")
 local ACMovement = loadModule("ACMovement")
 local ACDecisionEngine = loadModule("ACDecisionEngine")
 local ACSignalReceiver = loadModule("ACSignalReceiver")
+local ACRemoteRegistry = loadModule("ACRemoteRegistry")
+local ACRuntime = loadModule("ACRuntime")
 
 log(("dependencias: config=%s evidence=%s bus=%s validate=%s limiter=%s guard=%s grants=%s movement=%s decision=%s signals=%s"):format(
 	tostring(ACConfig ~= nil), tostring(ACEvidence ~= nil), tostring(ACEventBus ~= nil),
@@ -184,6 +186,23 @@ if ENABLE_GUARD and ACRemoteGuard then
 		log("remote guard em observacao (registros por sistema ficam para a etapa de enforcement)")
 	else
 		warn("[AntiCheat] ACRemoteGuard.new falhou: " .. tostring(result))
+	end
+end
+
+-- ── Schemas dos remotes (registro apenas; sem attach) ───────
+-- Enforcement continua desligado: as flags do topo nao mudam aqui.
+if guard and ACRemoteRegistry then
+	local ok, report = pcall(ACRemoteRegistry.install, guard)
+	if ok and type(report) == "table" then
+		if ACRuntime then
+			ACRuntime.publish(guard, report.registrations)
+		end
+		log(("remote registry: %d registrados, %d ignorados (attach pendente por sistema)"):format(
+			#(report.registered or {}),
+			report.skippedCount or 0
+		))
+	else
+		warn("[AntiCheat] ACRemoteRegistry.install falhou: " .. tostring(report))
 	end
 end
 

@@ -11,7 +11,7 @@ local players = game:GetService("Players")
 local http = game:GetService("HttpService")
 
 local acs = rs:WaitForChild("Character"):WaitForChild("Radio")
-local webhook = "<segredo>"
+local webhook = require(game:GetService("ServerScriptService"):WaitForChild("ServerSecrets")).WebhookUrl
 
 local function SendWebhook(plr, id)
 	local data = {

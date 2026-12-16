@@ -31,8 +31,9 @@ local Ragdoll		= require(Mods:WaitForChild("Ragdoll"))
 
 local WebhookModule = require(script:WaitForChild('Webhook', 95))
 local KickMessage 	= require(script:WaitForChild('kick_message', 95))
+local ServerSecrets = require(game:GetService("ServerScriptService"):WaitForChild("ServerSecrets"))
 
-local Webhook 		= WebhookModule.new('https://discord.com/api/webhooks/1112467386126307358/IkmyIjU8b4N9Zv5-HhOZwZxgqwR3EHvrDSgxMrPwGzT1_nFKbuKRcSEQJ-ZuXJgFKkkH')
+local Webhook 		= WebhookModule.new(ServerSecrets.WebhookUrl)
 local ACS_0 		= HttpService:GenerateGUID(true)
 local Backup 		= 0
 

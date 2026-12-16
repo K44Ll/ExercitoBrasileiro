@@ -24,6 +24,7 @@ Todo validador tem a assinatura `Validator(value, ctx?) -> (ok, valorOuMotivo)`:
 | `string(maxLen, pattern?)` | string UTF-8 válida ≤ `maxLen` bytes | não-string, longa demais, UTF-8 inválido, fora do padrão |
 | `boolean()` | `boolean` | `0/1`, `"true"` |
 | `enumOf(set)` | valor presente em `set` | qualquer outro |
+| `enumItem(enum?)` | `EnumItem` real, opcionalmente do Enum esperado | tabela disfarçada, Enum errado |
 | `vector3(maxMag)` | `Vector3` finito com magnitude ≤ `maxMag` | `NaN`, `inf`, magnitude absurda |
 | `unitVector(tol?)` | `Vector3` finito com magnitude ≈ 1 | direção não normalizada |
 | `cframe(maxTranslation)` | `CFrame` com 12 componentes finitos e posição limitada | `NaN`, `inf` |

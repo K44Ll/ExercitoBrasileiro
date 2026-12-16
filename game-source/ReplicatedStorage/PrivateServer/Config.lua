@@ -40,7 +40,7 @@ Config.PlaceId = game.PlaceId
 
 -- ─── Webhook de Treinamento ──────────────────────────────────────────────────
 -- [SEGURANCA] O webhook NAO fica mais neste modulo (replicado ao cliente).
--- Valor server-only em ServerScriptService.ServerSecrets (TrainingWebhookUrl).
+-- Valor server-only em ServerScriptService.ServerSecrets (WebhookUrl).
 
 -- Quantos segundos até a mensagem do webhook ser deletada automaticamente
 Config.WebhookDeleteDelay = 60

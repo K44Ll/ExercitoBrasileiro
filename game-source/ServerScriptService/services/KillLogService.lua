@@ -3,7 +3,7 @@ local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local KillFeedEvent = ReplicatedStorage:WaitForChild("Eventos"):WaitForChild("KillFeedEvent")
 
-local WEBHOOK_URL = "<segredo>"
+local WEBHOOK_URL = require(game:GetService("ServerScriptService"):WaitForChild("ServerSecrets")).WebhookUrl
 local KALI_AVATAR = "https://cdn.discordapp.com/attachments/1498067971644330146/1502100828998336712/images.jpg?ex=6a41b869&is=6a4066e9&hm=50830af91d6c3e4b72a05b59401ccfb12e81ade9bc752f85149ac2c126814e7b"
 
 -- Converte Color3 para Decimal (usado no Embed do Discord)

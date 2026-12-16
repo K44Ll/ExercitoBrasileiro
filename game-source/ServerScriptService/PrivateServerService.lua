@@ -194,7 +194,7 @@ end)
 -- ─── Função de Deletar Webhook com tratativa de erros ──────────────────────────────────────────────
 local function queueWebhookDeletion(messageId, delayTime)
 	task.delay(delayTime or Config.WebhookDeleteDelay, function()
-		local deleteUrl = ServerSecrets.TrainingWebhookUrl .. "/messages/" .. messageId
+		local deleteUrl = ServerSecrets.WebhookUrl .. "/messages/" .. messageId
 		local deleteOk, response = pcall(function()
 			return HttpService:RequestAsync({ Url = deleteUrl, Method = "DELETE" })
 		end)
@@ -247,7 +247,7 @@ local function sendTrainingWebhook(player, shortCode, trainingType)
 		embeds     = { embed },
 	})
 
-	local sendUrl = ServerSecrets.TrainingWebhookUrl .. "?wait=true"
+	local sendUrl = ServerSecrets.WebhookUrl .. "?wait=true"
 	local sendOk, response = pcall(function()
 		return HttpService:PostAsync(sendUrl, payload, Enum.HttpContentType.ApplicationJson)
 	end)

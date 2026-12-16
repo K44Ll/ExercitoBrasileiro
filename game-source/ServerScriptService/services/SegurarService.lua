@@ -3,7 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
 local SegurarEvent = ReplicatedStorage:WaitForChild("Eventos"):WaitForChild("SegurarEvent")
 
-local WEBHOOK_URL = "<segredo>"
+local WEBHOOK_URL = require(game:GetService("ServerScriptService"):WaitForChild("ServerSecrets")).WebhookUrl
 
 local holding = {} -- [Player] = TargetCharacter
 local heldBy = {}  -- [TargetCharacter] = Player

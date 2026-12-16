@@ -24,7 +24,7 @@ Os patches de segurança das rodadas anteriores continuam aplicados e compilando
 
 | ID | Gravidade | Título | Local | Evidência | Correção sugerida |
 |----|-----------|--------|-------|-----------|-------------------|
-| F-01 | Alta | Segredos embutidos no servidor: 5 webhooks (agora server-only) e senha da API de patente em HTTP | `ServerScriptService.ServerSecrets`, `ServerScriptService.LS`, `ACS_Server`, `services.SegurarService`, `services.KillLogService` | `local API_PASSWORD = "<segredo>"`; `API_BASE = "http://node62.lunes.host:3233"`; `GetSecret` = 0; após o adendo, nenhuma URL de webhook em `ReplicatedStorage` (tokens centralizados em `ServerSecrets`, server-only) | Rotacionar todos os tokens (já expostos); `HttpService:GetSecret`; HTTPS na API |
+| F-01 | Alta | Senha da API de patente embutida em HTTP; webhook único (server-only) ainda precisa de rotação | `ServerScriptService.LS`, `ServerScriptService.ServerSecrets` | `local API_PASSWORD = "<segredo>"`; `API_BASE = "http://node62.lunes.host:3233"`; `GetSecret` = 0; `discord.com/api/webhooks` = 1 ocorrência, em `ServerSecrets` (server-only) | Rotacionar o webhook e a senha; `HttpService:GetSecret`; HTTPS na API |
 | F-02 | Alta | Prisão continua escapável por `ViagemRapidaEvent` e `SegurarEvent` | `ServerScriptService.ViagemRapidaServer`, `services.SegurarService` | `character:PivotTo(destinoPart.CFrame ...)` sem checar prisão; `part.CanCollide = false` + weld no alvo | Marcar preso (atributo/`celaState`), bloquear teleporte/grab e reaplicar a cela em `CharacterAdded` |
 | F-03 | Média | Combate ainda confia no cliente para o momento do tiro | `ACS_Server.Damage` | LOS, alcance (1500/15), dados do servidor e token bucket (20/12 s) aplicados, mas sem cadência/munição/recarga do servidor; 20 acertos em rajada ainda possíveis | Validar cadência e munição por arma no servidor; no limite, hit detection server-side |
 | F-04 | Média | `isOficial` falha aberto para patente desconhecida | `PrisaoServer.isOficial` | `return not NAO_OFICIAIS[pat.Value]` - qualquer valor novo da API externa vira oficial | Lista positiva de patentes de oficial |
@@ -78,6 +78,16 @@ Nenhuma encontrada na minha área. Os patches compilam e não abriram novos cami
 - **Verificação:** `loadstring` OK em `ServerSecrets`, `PrivateServer.Config`, `PrivateServerService` e `radioconfig`; `script_grep` de `discord.com/api/webhooks` não retorna mais nada em `ReplicatedStorage` (só em scripts de servidor).
 - **Rotação obrigatória:** os tokens já foram expostos (um deles ficava em módulo replicado a todos os clientes). Não rotacionei - ação do dono do jogo. Rotacione os 5 webhooks.
 - **Senha da API de patente:** mantida como está por decisão do dono (`LS`, linha 8, com `API_BASE` em HTTP). Registrada como risco aceito.
+
+## Adendo 2 - consolidação em um único webhook (autorizado)
+
+- **Pontos consolidados:** `ACS_Server` (via módulo `Webhook`), `services.KillLogService`, `services.SegurarService`, `PrivateServerService` e `Gamepasses.radioconfig` - todos passaram a usar `require(ServerScriptService.ServerSecrets).WebhookUrl`.
+- **Valor mantido:** o webhook que já era usado por `SegurarService` e `KillLogService` (o de maior número de consumidores). Os outros quatro valores foram removidos dos scripts.
+- **`ServerScriptService.ServerSecrets`** agora expõe só `WebhookUrl` (server-only): `TrainingWebhookUrl` e `RadioWebhookUrl` deixaram de existir.
+- **Verificação:** `loadstring` OK em 6/6 scripts (`ServerSecrets`, `ACS_Server`, `KillLogService`, `SegurarService`, `PrivateServerService`, `radioconfig`); `script_grep` de `discord.com/api/webhooks` retorna **uma única** ocorrência, em `ServerScriptService.ServerSecrets`; zero em `ReplicatedStorage`; nenhum print do token (o módulo `Webhook` também não imprime a URL).
+- **Snapshots (redigidos):** `ServerScriptService/ServerSecrets.lua`, `ACS_Server.lua`, `services/SegurarService.lua`, `services/KillLogService.lua`, `PrivateServerService.lua`, `Gamepasses/radioconfig.lua` e `ReplicatedStorage/PrivateServer/Config.lua`.
+- **Rotação:** o webhook restante já foi exposto publicamente (ficou em módulo replicado) e **deve ser rotacionado pelo dono**. Não rotacionei.
+- **Senha da API de patente:** mantida por decisão do dono (`LS`, linha 8, `API_BASE` em HTTP).
 
 ## Perguntas em aberto
 

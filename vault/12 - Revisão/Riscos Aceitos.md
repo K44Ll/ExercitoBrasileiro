@@ -11,11 +11,12 @@ Registro oficial dos findings que **não serão corrigidos nesta fase**, com jus
 
 | Item | Estado atual | Por que não foi corrigido | Ação do dono |
 |---|---|---|---|
-| 5 webhooks do Discord | Já movidos para `ServerScriptService.ServerSecrets` (server-only) | Tokens já estiveram expostos; rotacionar é ação do dono | Rotacionar os 5 webhooks |
+| 5 webhooks do Discord | Consolidados em 1 webhook server-only (`ServerSecrets`) por decisão do dono | O token já esteve exposto; rotacionar é ação do dono | Rotacionar o webhook restante |
 | Senha da API de patentes em HTTP | Embutida no `LS`, endpoint HTTP | Decisão do dono + infraestrutura (TLS no eb-bot) | Ativar HTTPS e trocar a senha |
-| Importar os 8 `.glb` de `assets-3d/` | Open Cloud bloqueado (`x-api-key` longo) | Erro de ambiente; `insert_asset` exige assetId | Importar manualmente no Studio e informar os assetIds |
-| M-06 / M-09 / M-10 / M-11 (mapa) | Planos prontos nos relatórios | Exigem decisão de design | Decidir o destino de bases duplicadas, Casa Civil, perímetro oeste e REC-TAF |
-| Enforcement do anti-cheat | Modo sombra ativo | Observação em servidor real antes de punir | Autorizar a fase de enforcement após observação |
+| Importar os 8 `.glb` de `assets-3d/` | Open Cloud bloqueado (`x-api-key` longo) | Erro de ambiente; `insert_asset` exige assetId | Autorizado a importar pelo agente; como o pipeline falha, os props foram reconstruídos nativamente no jogo (os `.glb` ficam prontos para quando voltar) |
+| M-06 (bases duplicadas) | **Decidido pelo dono: manter as bases duplicadas** | Custo de consolidação sem benefício claro | Nenhuma |
+| M-09 / M-10 / M-11 (mapa) | Planos prontos nos relatórios | Exigem decisão de design | Decidir o destino da Casa Civil, perímetro oeste e REC-TAF |
+| Enforcement do anti-cheat | **Autorizado pelo dono** | Observação em servidor real antes de punir | Validar no playtest após ativar |
 | Pistas `parkur5`/`parkour5` | Botões ausentes | O conteúdo das pistas não existe; criar é trabalho de mapa | Decidir se cria as pistas ou remove as referências |
 
 ## Redesigns documentados (aceitos por ora)

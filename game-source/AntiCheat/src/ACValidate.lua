@@ -112,6 +112,20 @@ function V.enumOf(allowed: { [any]: any }): Validator
 	end
 end
 
+-- EnumItem real, opcionalmente de um Enum específico (ex.: Enum.Material).
+function V.enumItem(expectedEnum: Enum?): Validator
+	return function(value: unknown): (boolean, any)
+		if typeof(value) ~= "EnumItem" then
+			return reject("esperado EnumItem")
+		end
+		local item = value :: EnumItem
+		if expectedEnum and item.EnumType ~= expectedEnum then
+			return reject("enum inesperado")
+		end
+		return ok(item)
+	end
+end
+
 function V.vector3(maxMagnitude: number): Validator
 	assert(type(maxMagnitude) == "number" and maxMagnitude >= 0, "ACValidate.vector3: limite invalido")
 	return function(value: unknown): (boolean, any)
