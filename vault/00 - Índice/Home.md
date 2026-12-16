@@ -25,7 +25,7 @@ Documentação técnica completa do jogo Roblox **Exército Brasileiro [EB]**, r
 [[RemoteEvents]] · [[RemoteFunctions]] · [[Eventos Internos]] · [[Protocolos]]
 
 ### Dados e Persistência
-[[DataStores]] · [[Salvamento e Carregamento]]
+[[DataStores]] · [[Salvamento e Carregamento]] · [[API de Patentes (eb-bot)]]
 
 ### Interface
 [[HUD]] · [[Menus]] · [[Configurações]] · [[Mobile]] · [[Loading]] · [[Fluxos de Interface]]
@@ -40,7 +40,7 @@ Documentação técnica completa do jogo Roblox **Exército Brasileiro [EB]**, r
 [[Bugs Identificados]] · [[Sistemas Incompletos]] · [[Dívidas Técnicas]]
 
 ### Relatórios
-[[Auditoria Completa]] · [[Cobertura da Análise]] · [[Limitações da Investigação]]
+[[Auditoria Completa]] · [[Cobertura da Análise]] · [[Limitações da Investigação]] · [[Confirmações em Runtime]]
 
 ## Identificação do jogo
 

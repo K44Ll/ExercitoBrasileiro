@@ -100,7 +100,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 300
+    "width": 300,
+    "collapsed": true
   },
   "right": {
     "id": "d9db77226172c9a3",
@@ -206,6 +207,8 @@
   },
   "active": "98e610072ed0a8e0",
   "lastOpenFiles": [
+    "05 - Dados e Persistência/API de Patentes (eb-bot).md",
+    "11 - Relatórios/Confirmações em Runtime.md",
     "10 - Problemas e Pendências/Dívidas Técnicas.md",
     "10 - Problemas e Pendências/Sistemas Incompletos.md",
     "10 - Problemas e Pendências/Bugs Identificados.md",
@@ -230,8 +233,6 @@
     "02 - Sistemas/Prisão.md",
     "02 - Sistemas/Parkour e Obby.md",
     "00 - Índice/Glossário.md",
-    "05 - Dados e Persistência/Salvamento e Carregamento.md",
-    "02 - Sistemas/Torres.md",
     "Templates",
     "11 - Relatórios",
     "10 - Problemas e Pendências",
