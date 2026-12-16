@@ -49,4 +49,4 @@ Nenhum confirmado na nova passada. Observação sem ação: `LS` ainda imprime a
 
 ## Links
 
-[[Home]] · [[Equipe de Revisão]] · [[03 - Arquitetura - Beatriz Vasconcelos]]
+[[Home]] · [[Equipe de Revisão]] · [[12 - Revisão/Rodada 1/03 - Arquitetura - Beatriz Vasconcelos|Rodada 1 - Arquitetura]]
