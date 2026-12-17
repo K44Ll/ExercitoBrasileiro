@@ -11,8 +11,8 @@ Registro oficial dos findings que **não serão corrigidos nesta fase**, com jus
 
 | Item | Estado atual | Por que não foi corrigido | Ação do dono |
 |---|---|---|---|
-| 5 webhooks do Discord | Consolidados em 1 webhook server-only (`ServerSecrets`) por decisão do dono | O token já esteve exposto; rotacionar é ação do dono | Rotacionar o webhook restante |
-| Senha da API de patentes em HTTP | Embutida no `LS`, endpoint HTTP | Decisão do dono + infraestrutura (TLS no eb-bot) | Ativar HTTPS e trocar a senha |
+| Webhook do Discord | 1 webhook server-only em `ServerSecrets` | **Decisão do dono: manter como está, desde que funcione** | Nenhuma |
+| API de patentes (HTTP + senha embutida) | Embutida no `LS`, endpoint HTTP; respondeu corretamente nos playtests (`[Cmdt]`, `[CIE]`, `[ITA]`) | **Decisão do dono: manter como está, desde que funcione** | Nenhuma |
 | Importar os 8 `.glb` de `assets-3d/` | Open Cloud bloqueado (`x-api-key` longo) | Erro de ambiente; `insert_asset` exige assetId | Autorizado a importar pelo agente; como o pipeline falha, os props foram reconstruídos nativamente no jogo (os `.glb` ficam prontos para quando voltar) |
 | M-06 (bases duplicadas) | **Decidido pelo dono: manter as bases duplicadas** | Custo de consolidação sem benefício claro | Nenhuma |
 | M-09 / M-10 / M-11 (mapa) | Planos prontos nos relatórios | Exigem decisão de design | Decidir o destino da Casa Civil, perímetro oeste e REC-TAF |
@@ -49,7 +49,7 @@ Registro oficial dos findings que **não serão corrigidos nesta fase**, com jus
 | Segurança (Carla) | 12 | 6 | 2 | **0** |
 | Combate (Rui) | 6 | 7 | 4 | **0** |
 
-Ações do dono restantes: rotacionar o webhook único e decidir sobre HTTPS/senha da API de patentes; decidir o balanceamento do AK (`StoredAmmo = math.huge`/calibre); M-09/M-10/M-11 do mapa. O sistema de portas da HUD foi resolvido no código (código morto removido; `DoorEvent` mantido por ser usado pelas portas com chave do ACS).
+Ações do dono restantes: decidir o balanceamento do AK (`StoredAmmo = math.huge`/calibre); M-09/M-10/M-11 do mapa. Webhook e senha da API permanecem como estão por decisão do dono. O sistema de portas da HUD foi resolvido no código (código morto removido; `DoorEvent` mantido por ser usado pelas portas com chave do ACS).
 
 ## Critério de saída
 
