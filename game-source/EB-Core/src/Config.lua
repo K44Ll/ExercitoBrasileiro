@@ -32,6 +32,18 @@ local Config = {
 		MaxSourceLength = 64,
 		MaxPermissionLength = 64,
 	},
+
+	-- Catalogo de eventos de dominio registrados no EventService no boot.
+	-- Formato: [nome] = { description, owner } (EventSpec do EventService).
+	Events = {
+		["Data.Loading"] = { description = "Perfil comecou a carregar", owner = "DataService" },
+		["Data.Loaded"] = { description = "Perfil carregado", owner = "DataService" },
+		["Data.LoadFailed"] = { description = "Falha ao carregar perfil", owner = "DataService" },
+		["Data.Saved"] = { description = "Perfil persistido", owner = "DataService" },
+		["Data.SaveFailed"] = { description = "Falha ao persistir perfil", owner = "DataService" },
+		["Data.Conflict"] = { description = "Conflito de sessao na persistencia", owner = "DataService" },
+		["Data.Released"] = { description = "Sessao liberada", owner = "DataService" },
+	},
 }
 
 local function deepFreeze(value: any): any

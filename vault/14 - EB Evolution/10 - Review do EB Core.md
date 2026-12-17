@@ -1026,6 +1026,32 @@ Condições fora do meu veredito: (1) o playtest de QA do driver em modo observa
 
 ---
 
+## 13. Equipe 1 - residuais R-06 e R-08 (Renata Prado, 2026-12-17)
+
+> Correção dos dois residuais do `DataService`/integração apontados no §12.6. Sem playtest; hashes conferidos no Studio em modo Edit.
+
+### 13.1 R-06 - `Refresh` não invalidava o cache do RankApi
+
+- `IdentityService:_load(player, force)` agora chama `rankApi:Invalidate(player.UserId)` quando `force = true`, antes da consulta. `Refresh` deixa de ser servido pelo cache curto de 60 s do `RankApiClient`.
+- A invalidação ocorre também quando o Refresh falha, para a próxima tentativa não reutilizar cache velho.
+- Teste novo `R-06 Refresh invalida o cache do RankApi antes de consultar` em `identity_service_test.luau` (spy de `Invalidate`): `14 pass, 0 fail`.
+
+### 13.2 R-08 - `BindToClose` não aguardava a drenagem
+
+- `DataService:ReleaseAll()` deixou de contar `PENDING` como liberado: retorna `(liberadas, falhas, pendentes)`.
+- Novos `DataService:PendingReleases()` e `DataService:DrainPendingReleases(timeout?)`: a drenagem conclui as liberações pendentes (save final + remoção do lock) e retorna quantas restaram.
+- `EBCoreBootstrap` no `BindToClose`: após `ReleaseAll`, chama `DrainPendingReleases(25)` (dentro dos 30 s do Roblox) e reporta os pendentes.
+- Teste novo `R-08 ReleaseAll nao conta PENDING como liberado e a drenagem conclui` em `DataService_test.luau`: `29 pass, 0 fail`.
+
+### 13.3 Testes e integração
+
+| Item | Resultado |
+|---|---|
+| 13 suítes Lune | **204 pass, 0 fail** |
+| `DataService` no Studio | 30920 / 1519547317 ✅ compila |
+| `IdentityService` no Studio | 16232 / 1291360601 ✅ compila |
+| `EBCoreBootstrap` no Studio | 5365 / 2090307214 ✅ compila |
+
 ## Links
 
 [[Brief da Operacao]] · [[01 - EB Core - Contratos]] · [[03 - Plano de Code Review]] · [[07 - Integracao do EB Core]] · [[05 - Matriz de Autorizacao]] · [[Home]]

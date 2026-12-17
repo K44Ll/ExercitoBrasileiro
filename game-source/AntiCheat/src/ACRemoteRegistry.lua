@@ -299,7 +299,7 @@ local Definitions: { Definition } = {
 					if not character:FindFirstChildOfClass("Humanoid") then
 						return false, "no-humanoid"
 					end
-					local near, nearReason = ctx.near(player, character, 8)
+					local near, nearReason = ctx.near(player, character, 12) -- alinhado ao MAX_GRAB_DISTANCE do SegurarService
 					if not near then
 						return false, nearReason
 					end

@@ -1,0 +1,116 @@
+-- Testes do MoneyAdapter: shim AddMoney/RemoveMoney sobre o EconomyService real.
+-- O DataService e o espelho sao fakes; o EconomyService e o de producao.
+local Harness = require("../../../EB-Core/tests/harness")
+local Env = require("./economy_env")
+local MoneyAdapter = require("../src/MoneyAdapter")
+
+local H = Harness.new("MoneyAdapter")
+
+local function make(options: any?)
+	local env = Env.new(options)
+	local adapter = MoneyAdapter.new({
+		Economy = env.economy,
+		CreditSource = "Reward",
+		DebitSource = "Shop",
+	})
+	return env, adapter
+end
+
+H:test("AddMoney credita, gera recibo e persiste (ledger + espelho)", function()
+	local env, adapter = make()
+	local player = env:addPlayer(1, "Ana")
+	local ok, code, receipt = adapter:AddMoney(player, 100)
+	Harness.truthy(ok)
+	Harness.equal(code, nil)
+	Harness.equal(receipt.amount, 100)
+	Harness.equal(receipt.source, "Reward")
+	Harness.equal(env:balance(player), 100)
+	Harness.equal(env.mirror:Value(player), 100)
+	Harness.equal(env.data:Get(player, "wallet").amount, 100)
+end)
+
+H:test("AddMoney normaliza float e rejeita 0, negativo, NaN, inf e string", function()
+	local env, adapter = make()
+	local player = env:addPlayer(1, "Ana")
+	local ok, _, receipt = adapter:AddMoney(player, 10.9)
+	Harness.truthy(ok)
+	Harness.equal(receipt.amount, 10, "floor preserva o IntValue legado")
+	for _, bad in ipairs({ 0, -5, 0 / 0, math.huge }) do
+		local badOk, code = adapter:AddMoney(player, bad)
+		Harness.falsy(badOk)
+		Harness.equal(code, "INVALID_ARG")
+	end
+	local strOk, strCode = adapter:AddMoney(player, "10")
+	Harness.falsy(strOk)
+	Harness.equal(strCode, "INVALID_ARG")
+	Harness.equal(env:balance(player), 10, "nada mudou")
+end)
+
+H:test("AddMoney com o mesmo opId nao dobra o saldo", function()
+	local env, adapter = make()
+	local player = env:addPlayer(1, "Ana")
+	local ok1, _, first = adapter:AddMoney(player, 50, { opId = "code:BEMVINDO" })
+	Harness.truthy(ok1)
+	local ok2, code2, second = adapter:AddMoney(player, 50, { opId = "code:BEMVINDO" })
+	Harness.falsy(ok2)
+	Harness.equal(code2, "DUPLICATE_OP")
+	Harness.equal(second, first, "devolve o recibo original")
+	Harness.equal(env:balance(player), 50)
+end)
+
+H:test("AddMoney NAO aplica o 2xMoney legado (MULTIPLIABLE vazia, Q7)", function()
+	local env, adapter = make()
+	local player = env:addPlayer(1, "Ana")
+	env.identity:SetPerk("doubleMoney", true)
+	local _, _, receipt = adapter:AddMoney(player, 100)
+	Harness.equal(receipt.amount, 100, "nenhuma fonte dobra por padrao")
+	Harness.equal(env:balance(player), 100)
+end)
+
+H:test("RemoveMoney debita com recibo; saldo insuficiente nao muda nada", function()
+	local env, adapter = make()
+	local player = env:addPlayer(1, "Ana", 100)
+	local ok, code, receipt = adapter:RemoveMoney(player, 30)
+	Harness.truthy(ok)
+	Harness.equal(code, nil)
+	Harness.equal(receipt.amount, -30)
+	Harness.equal(receipt.source, "Shop")
+	Harness.equal(env:balance(player), 70)
+	local lowOk, lowCode, detail = adapter:RemoveMoney(player, 999)
+	Harness.falsy(lowOk)
+	Harness.equal(lowCode, "INSUFFICIENT_FUNDS")
+	Harness.equal(detail.balance, 70)
+	Harness.equal(env:balance(player), 70)
+end)
+
+H:test("fonte desconhecida e rejeitada sem tocar no saldo", function()
+	local env, adapter = make()
+	local player = env:addPlayer(1, "Ana", 10)
+	local addOk, addCode = adapter:AddMoney(player, 5, { source = "Banco" })
+	Harness.falsy(addOk)
+	Harness.equal(addCode, "UNKNOWN_SOURCE")
+	local remOk, remCode = adapter:RemoveMoney(player, 5, { source = "Banco" })
+	Harness.falsy(remOk)
+	Harness.equal(remCode, "UNKNOWN_SOURCE")
+	Harness.equal(env:balance(player), 10)
+end)
+
+H:test("jogador sem wallet carregada retorna NOT_LOADED; player invalido INVALID_ARG", function()
+	local _, adapter = make()
+	local ghost = { UserId = 99, Name = "Ghost" }
+	local ok, code = adapter:AddMoney(ghost, 10)
+	Harness.falsy(ok)
+	Harness.equal(code, "NOT_LOADED")
+	local nilOk, nilCode = adapter:AddMoney(nil, 10)
+	Harness.falsy(nilOk)
+	Harness.equal(nilCode, "INVALID_ARG")
+end)
+
+H:test("GetBalance delega ao ledger", function()
+	local env, adapter = make()
+	local player = env:addPlayer(1, "Ana", 25)
+	Harness.equal(adapter:GetBalance(player), 25)
+	Harness.equal(adapter:GetBalance({ UserId = 99, Name = "Ghost" }), nil)
+end)
+
+H:finish()

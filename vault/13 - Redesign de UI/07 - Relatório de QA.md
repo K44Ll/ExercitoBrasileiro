@@ -283,4 +283,33 @@ Contagem exata das 41 linhas da seção 2:
 
 Gamepad/console (`SelectionGroup`, anel de foco, `B`, slider por D-pad), toque/mobile, captura visual (contraste/repaint), GUIs de runtime não abertas (prisão, heist, Pix, servidor privado, admin, killfeed) e VR/Quest.
 
+## 10. QA do driver do EB Core (playtest)
+
+> 2026-12-17, Studio reconectado (`0fe4df79-cd99-41a1-a8a4-56f0f9d523da`), 1 jogador local. Detalhe completo em [[07 - Integracao do EB Core]] §11.
+
+| Item | Resultado | Evidência |
+| --- | --- | --- |
+| Status do Output | **OK** | `[EBCore] modo observacao: 14 carregados, 0 falhas` |
+| Driver (EventService + DataService) | **OK** | `DriverMode=Observation`, `DriverServices=EventService,DataService`, `ObservationLoaded=14`, `ObservationFailed=0` |
+| `profile_v2` (store novo) | **OK** | Criado no play (antes não existia); lease renovado (`time` +31 s entre leituras); liberado no shutdown (`[EBCore] shutdown: 1 sessoes liberadas, 0 falhas`; lock ainda visível na leitura imediata pós-Stop e ausente ~1 min depois) |
+| `PlayerData` do jogador de teste | **OK** | `version=1, Dinheiro=0` antes, `Dinheiro=0` durante e depois - o EB Core não toca este store (só o Economia legado o usa) |
+| Achado menor | - | `[EventService] evento desconhecido: Data.Loading/Data.Loaded/Data.Saved/Data.Released` (catálogo incompleto, não bloqueia) |
+
+## 11. QA final da operação
+
+> 2026-12-17, playtest autorizado no Studio (`0fe4df79-cd99-41a1-a8a4-56f0f9d523da`), 1 jogador local. Balanço completo em [[18 - QA Final]].
+
+| Área | Resultado | Evidência |
+| --- | --- | --- |
+| Início (menu → PLAY → personagem) | **OK** | PLAY clicado de verdade; personagem com `Health=100` |
+| Driver do EB Core | **OK** | `[EBCore] modo observacao: 14 carregados, 0 falhas`; `DriverMode=Observation`, serviços `EventService,DataService` |
+| Armário | **OK (parcial)** | Billboard criada; tela aberta programaticamente com 35 botões e itens de 44 px; fluxo por ProximityPrompt não exercitado |
+| Prisão/algemas | **Mínimo estrutural** | `PrisaoRemotes` (6), `ServerStorage.Prisão` presente e init no Output; fluxo real não exercitado |
+| Ciclo dia/noite | **OK** | `ClockTime` no cliente 16,339 → 16,419 em 6 s (`WorldAmbienceClient`); no servidor fica fixo por design |
+| Anti-cheat | **OK** | `remote registry: 35 registrados, 1 ignorados` (o briefing cita 16 - confirmar com os donos) |
+| `PlayerData` | **OK** | `version=1, Dinheiro=0` antes/durante/depois; lock do Economia transitório após o Stop e liberado. Sem perda |
+| Erros NOVOS no Output | **Nenhum** | Só os ruídos conhecidos (assets 1840884617 e 203785492) |
+
+Não testado: prisão funcional, heist, PIX, servidor privado, admin, rádio, gamepad/toque, multiplayer, rejoin e `profile_v2` entre sessões.
+
 Relacionado: [[Brief do Redesign]] · [[02 - Inventário de GUIs]] · [[05 - Auditoria Multiplataforma]] · [[03 - Arquitetura do Sistema de UI]] · [[Equipe de Revisão]]

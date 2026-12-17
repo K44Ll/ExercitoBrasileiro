@@ -77,6 +77,8 @@ function Namespaces.wallet(old, warn)
 		if raw == nil then
 			raw = old.amount
 		end
+	elseif old ~= nil then
+		warn("wallet", "fonte legada de tipo inesperado (" .. describe(old) .. "); usando 0")
 	end
 
 	if raw == nil then

@@ -66,6 +66,7 @@ local BACKOFF_BASE = 0.5
 local MAX_QUEUE_DEPTH = 5
 local DEFAULT_TIMEOUT = 10
 local AWAIT_STEP = 0.1
+local DRAIN_STEP = 0.05
 
 -- Types compartilhado (PR-18). No Roblox: script.Parent.Types; no Lune: caminho
 -- relativo, mantendo o modulo puro e testavel sem sandbox.
@@ -956,23 +957,72 @@ function Service.RefreshLock(self: any, player: any): boolean
 	return ok == true and refreshed
 end
 
+-- R-08: conta liberacoes pendentes (Release devolveu PENDING e a drenagem
+-- ainda nao concluiu).
+function Service.PendingReleases(self: any): number
+	local pending = 0
+	for userId in pairs(self._sessions) do
+		local state = self._saveState[userId]
+		if state ~= nil and (state.inFlight or state.releasePending) then
+			pending += 1
+		end
+	end
+	return pending
+end
+
+-- R-08: drena as liberacoes pendentes ate zerar ou estourar o orcamento.
+-- Deve rodar no BindToClose (dentro dos 30 s do Roblox). Retorna quantas
+-- continuam pendentes (0 = tudo liberado).
+function Service.DrainPendingReleases(self: any, timeout: number?): number
+	local deadline = if isFiniteNumber(timeout) and timeout >= 0
+		then self._deps.Clock() + timeout
+		else nil
+	while true do
+		local store = getProfileStore(self)
+		local pending = 0
+		for userId, session in pairs(self._sessions) do
+			local state = self._saveState[userId]
+			if state ~= nil and (state.inFlight or state.releasePending) then
+				if not state.inFlight and store ~= nil then
+					-- O save em voo terminou: a fila finaliza agora.
+					self:_flush(userId, store, session)
+				else
+					pending += 1
+				end
+			end
+		end
+		if pending == 0 then
+			return 0
+		end
+		if deadline ~= nil and self._deps.Clock() >= deadline then
+			return pending
+		end
+		self._deps.Sleep(DRAIN_STEP)
+	end
+end
+
 -- Libera todas as sessoes (BindToClose): save final + release por jogador.
--- PENDING conta como sucesso: a drenagem da fila conclui a liberacao.
-function Service.ReleaseAll(self: any): (number, number)
+-- R-08: PENDING NAO conta como liberado; o chamador deve aguardar com
+-- DrainPendingReleases. Retorna (liberadas, falhas, pendentes).
+function Service.ReleaseAll(self: any): (number, number, number)
 	local targets = {}
 	for _, session in pairs(self._sessions) do
 		table.insert(targets, session.player)
 	end
-	local released, failed = 0, 0
+	local released, failed, pending = 0, 0, 0
 	for _, player in ipairs(targets) do
-		local ok = self:Release(player)
+		local ok, code = self:Release(player)
 		if ok then
-			released += 1
+			if code == "PENDING" then
+				pending += 1
+			else
+				released += 1
+			end
 		else
 			failed += 1
 		end
 	end
-	return released, failed
+	return released, failed, pending
 end
 
 return Service

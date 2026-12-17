@@ -226,6 +226,23 @@ Playtest com a FAL equipada e disparada gerou rejeições em sombra de payloads 
 
 **Justificativa:** valores medidos + margem (não um chute): profundidade 4 permite uma camada futura de recuo/attachment sem quebrar arma nova; 96 chaves cobrem as 65 atuais com folga. O validador continua rejeitando tabela com metatable, chave não string/número, função/thread/userdata, profundidade acima do limite e tabela gigante. `tableOf` com whitelist continua nos campos em que o schema é conhecido; os handlers continuam validando os campos específicos (`Anim.SV_*` CFrame, `secureSettings` do ACS). A fronteira não virou "aceita qualquer coisa": 10.000 chaves e profundidade 5 continuam rejeitadas (testes REG-21/REG-22).
 
+## Allowlist do P-05 para o ciclo dia/noite (WorldAmbienceClient)
+
+O `StarterPlayerScripts.WorldAmbienceClient` (Equipe 9) escreve `Lighting.ClockTime` a cada atualização do ciclo (intervalo de 1..30 s, default do `WorldTheme`) enquanto `Workspace.WorldClockEnabled ~= false`. O `ACClientSignals` vigia `ClockTime` no P-05; sem allowlist, cada tick do ciclo viraria um evento advisory - ruído e falso positivo.
+
+Mudança em `StarterPlayer.StarterPlayerScripts.ACClientSignals` (`setupLightingWatcher`):
+
+- `CYCLE_PROPERTIES = { ClockTime = true }` - propriedades escritas pelo ciclo.
+- Toda mudança atualiza o baseline **antes** da decisão; se a propriedade é do ciclo e `Workspace:GetAttribute("WorldClockEnabled") ~= false`, retorna sem reportar.
+- Com `WorldClockEnabled == false`, a detecção continua: mudança abrupta de `ClockTime` (ou de qualquer outra propriedade vigiada) segue gerando P-05.
+
+Notas:
+
+- Baseline atualizado durante o ciclo: ao desligar a flag, a próxima mudança é comparada com o último valor legítimo, não com o baseline do settle.
+- Residual conhecido: ao desligar a flag, o `WorldAmbienceClient` restaura a iluminação original (`restoreAll`) e pode gerar um P-05 único de desligamento - advisory N0, deduplicado por 30 s, sem ação. Se incomodar, a próxima rodada sincroniza o baseline na transição enabled→disabled.
+- Outras propriedades alteradas pelo ciclo (`ColorShift_Top/Bottom`, Atmosphere, Bloom, ColorCorrection) não estão na lista vigiada do P-05; se entrarem, precisam do mesmo tratamento.
+- Sem suíte automatizada para `ACClientSignals` (pré-existente): verificação por read-back (Source do Studio idêntico ao arquivo local, 29838 bytes) e execução das 14 suítes (228 testes, 0 falhas).
+
 ## Limitações e próximos passos
 
 1. Nada foi validado com jogadores reais: os limites de sombra (distância, tabelas, arity) precisam de playtest.

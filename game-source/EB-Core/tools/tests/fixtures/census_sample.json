@@ -1,0 +1,8 @@
+{
+  "stores": {
+    "PlayerData": { "1001": true, "1002": true, "1003": true },
+    "CodigosUsados_v1": { "1001": true, "1002": true },
+    "AutoEquip_v2": { "1001": true },
+    "PrisaoEB_v1": {}
+  }
+}

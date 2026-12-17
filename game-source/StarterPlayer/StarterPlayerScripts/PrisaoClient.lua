@@ -1,6 +1,7 @@
 local Players        = game:GetService("Players")
 local TweenService   = game:GetService("TweenService")
 local rs             = game:GetService("ReplicatedStorage")
+local UITheme = require(rs:WaitForChild("UITheme"))
 local localPlayer    = Players.LocalPlayer
 local playerGui      = localPlayer:WaitForChild("PlayerGui")
 
@@ -34,13 +35,18 @@ local function criarGUIOficial(nomeAlvo)
     overlay.BorderSizePixel = 0
     overlay.Parent = gui
 
-    -- Painel central
+    -- Painel central (responsivo: encolhe em telas pequenas)
     local panel = Instance.new("Frame")
-    panel.Size = UDim2.new(0, 420, 0, 300)
-    panel.Position = UDim2.new(0.5, -210, 0.5, -150)
-    panel.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
+    panel.AnchorPoint = Vector2.new(0.5, 0.5)
+    panel.Size = UDim2.new(1, -24, 0, 300)
+    panel.Position = UDim2.fromScale(0.5, 0.5)
+    panel.BackgroundColor3 = UITheme.Colors.Surface
     panel.BorderSizePixel = 0
     panel.Parent = overlay
+
+    local panelSize = Instance.new("UISizeConstraint")
+    panelSize.MaxSize = Vector2.new(420, 300)
+    panelSize.Parent = panel
 
     local corner = Instance.new("UICorner")
     corner.CornerRadius = UDim.new(0, 10)
@@ -49,7 +55,7 @@ local function criarGUIOficial(nomeAlvo)
     -- Barra superior
     local topbar = Instance.new("Frame")
     topbar.Size = UDim2.new(1, 0, 0, 48)
-    topbar.BackgroundColor3 = Color3.fromRGB(180, 30, 30)
+    topbar.BackgroundColor3 = UITheme.Colors.Danger
     topbar.BorderSizePixel = 0
     topbar.Parent = panel
 
@@ -60,7 +66,7 @@ local function criarGUIOficial(nomeAlvo)
     local fixCorner = Instance.new("Frame")
     fixCorner.Size = UDim2.new(1, 0, 0.5, 0)
     fixCorner.Position = UDim2.new(0, 0, 0.5, 0)
-    fixCorner.BackgroundColor3 = Color3.fromRGB(180, 30, 30)
+    fixCorner.BackgroundColor3 = UITheme.Colors.Danger
     fixCorner.BorderSizePixel = 0
     fixCorner.Parent = topbar
 
@@ -68,7 +74,7 @@ local function criarGUIOficial(nomeAlvo)
     title.Size = UDim2.new(1, 0, 1, 0)
     title.BackgroundTransparency = 1
     title.Text = "\u{1F512}  Prender: " .. nomeAlvo
-    title.TextColor3 = Color3.fromRGB(255, 255, 255)
+    title.TextColor3 = UITheme.Colors.Text
     title.Font = Enum.Font.GothamBold
     title.TextSize = 16
     title.Parent = topbar
@@ -79,23 +85,23 @@ local function criarGUIOficial(nomeAlvo)
     lblMotivo.Position = UDim2.new(0, 20, 0, 58)
     lblMotivo.BackgroundTransparency = 1
     lblMotivo.Text = "Motivo da prisão:"
-    lblMotivo.TextColor3 = Color3.fromRGB(200, 200, 200)
+    lblMotivo.TextColor3 = UITheme.Colors.TextMuted
     lblMotivo.Font = Enum.Font.Gotham
-    lblMotivo.TextSize = 13
+    lblMotivo.TextSize = 14
     lblMotivo.TextXAlignment = Enum.TextXAlignment.Left
     lblMotivo.Parent = panel
 
     local inputMotivo = Instance.new("TextBox")
     inputMotivo.Size = UDim2.new(1, -40, 0, 50)
     inputMotivo.Position = UDim2.new(0, 20, 0, 80)
-    inputMotivo.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+    inputMotivo.BackgroundColor3 = UITheme.Colors.SurfaceRaised
     inputMotivo.BorderSizePixel = 0
     inputMotivo.PlaceholderText = "Ex: Desobediência, agressão..."
     inputMotivo.Text = ""
-    inputMotivo.TextColor3 = Color3.fromRGB(255, 255, 255)
-    inputMotivo.PlaceholderColor3 = Color3.fromRGB(120, 120, 120)
+    inputMotivo.TextColor3 = UITheme.Colors.Text
+    inputMotivo.PlaceholderColor3 = UITheme.Colors.TextMuted
     inputMotivo.Font = Enum.Font.Gotham
-    inputMotivo.TextSize = 13
+    inputMotivo.TextSize = 14
     inputMotivo.ClearTextOnFocus = false
     inputMotivo.TextWrapped = true
     inputMotivo.MultiLine = true
@@ -112,21 +118,21 @@ local function criarGUIOficial(nomeAlvo)
     lblTempo.Position = UDim2.new(0, 20, 0, 140)
     lblTempo.BackgroundTransparency = 1
     lblTempo.Text = "Tempo de prisão (minutos):"
-    lblTempo.TextColor3 = Color3.fromRGB(200, 200, 200)
+    lblTempo.TextColor3 = UITheme.Colors.TextMuted
     lblTempo.Font = Enum.Font.Gotham
-    lblTempo.TextSize = 13
+    lblTempo.TextSize = 14
     lblTempo.TextXAlignment = Enum.TextXAlignment.Left
     lblTempo.Parent = panel
 
     local inputTempo = Instance.new("TextBox")
     inputTempo.Size = UDim2.new(0, 100, 0, 36)
     inputTempo.Position = UDim2.new(0, 20, 0, 163)
-    inputTempo.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+    inputTempo.BackgroundColor3 = UITheme.Colors.SurfaceRaised
     inputTempo.BorderSizePixel = 0
     inputTempo.PlaceholderText = "1 - 60"
     inputTempo.Text = ""
-    inputTempo.TextColor3 = Color3.fromRGB(255, 255, 255)
-    inputTempo.PlaceholderColor3 = Color3.fromRGB(120, 120, 120)
+    inputTempo.TextColor3 = UITheme.Colors.Text
+    inputTempo.PlaceholderColor3 = UITheme.Colors.TextMuted
     inputTempo.Font = Enum.Font.GothamBold
     inputTempo.TextSize = 14
     inputTempo.ClearTextOnFocus = false
@@ -138,12 +144,12 @@ local function criarGUIOficial(nomeAlvo)
 
     -- Botão Confirmar
     local btnConfirmar = Instance.new("TextButton")
-    btnConfirmar.Size = UDim2.new(0, 170, 0, 40)
+    btnConfirmar.Size = UDim2.new(0.5, -30, 0, 40)
     btnConfirmar.Position = UDim2.new(0, 20, 0, 240)
-    btnConfirmar.BackgroundColor3 = Color3.fromRGB(180, 30, 30)
+    btnConfirmar.BackgroundColor3 = UITheme.Colors.Danger
     btnConfirmar.BorderSizePixel = 0
     btnConfirmar.Text = "\u{2714}  PRENDER"
-    btnConfirmar.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btnConfirmar.TextColor3 = UITheme.Colors.Text
     btnConfirmar.Font = Enum.Font.GothamBold
     btnConfirmar.TextSize = 14
     btnConfirmar.Parent = panel
@@ -154,12 +160,12 @@ local function criarGUIOficial(nomeAlvo)
 
     -- Botão Cancelar
     local btnCancelar = Instance.new("TextButton")
-    btnCancelar.Size = UDim2.new(0, 170, 0, 40)
-    btnCancelar.Position = UDim2.new(0, 230, 0, 240)
-    btnCancelar.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+    btnCancelar.Size = UDim2.new(0.5, -30, 0, 40)
+    btnCancelar.Position = UDim2.new(0.5, 10, 0, 240)
+    btnCancelar.BackgroundColor3 = UITheme.Colors.Border
     btnCancelar.BorderSizePixel = 0
     btnCancelar.Text = "\u{2716}  CANCELAR"
-    btnCancelar.TextColor3 = Color3.fromRGB(200, 200, 200)
+    btnCancelar.TextColor3 = UITheme.Colors.TextMuted
     btnCancelar.Font = Enum.Font.GothamBold
     btnCancelar.TextSize = 14
     btnCancelar.Parent = panel
@@ -168,18 +174,20 @@ local function criarGUIOficial(nomeAlvo)
     bccCorner.CornerRadius = UDim.new(0, 6)
     bccCorner.Parent = btnCancelar
 
-    -- Hover effects
+    -- Hover effects (cor visivelmente mais clara)
+    local dangerHover = UITheme.Colors.Danger:Lerp(Color3.new(1, 1, 1), 0.18)
+    local borderHover = UITheme.Colors.Border:Lerp(Color3.new(1, 1, 1), 0.25)
     btnConfirmar.MouseEnter:Connect(function()
-        TweenService:Create(btnConfirmar, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(220, 50, 50)}):Play()
+        TweenService:Create(btnConfirmar, TweenInfo.new(0.15), {BackgroundColor3 = dangerHover}):Play()
     end)
     btnConfirmar.MouseLeave:Connect(function()
-        TweenService:Create(btnConfirmar, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(180, 30, 30)}):Play()
+        TweenService:Create(btnConfirmar, TweenInfo.new(0.15), {BackgroundColor3 = UITheme.Colors.Danger}):Play()
     end)
     btnCancelar.MouseEnter:Connect(function()
-        TweenService:Create(btnCancelar, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(70, 70, 80)}):Play()
+        TweenService:Create(btnCancelar, TweenInfo.new(0.15), {BackgroundColor3 = borderHover}):Play()
     end)
     btnCancelar.MouseLeave:Connect(function()
-        TweenService:Create(btnCancelar, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(50, 50, 60)}):Play()
+        TweenService:Create(btnCancelar, TweenInfo.new(0.15), {BackgroundColor3 = UITheme.Colors.Border}):Play()
     end)
 
     btnConfirmar.Activated:Connect(function()
@@ -205,9 +213,9 @@ local function criarGUIOficial(nomeAlvo)
     end)
 
     -- Animação de entrada
-    panel.Position = UDim2.new(0.5, -210, 1.2, 0)
+    panel.Position = UDim2.fromScale(0.5, 1.2)
     TweenService:Create(panel, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-        Position = UDim2.new(0.5, -210, 0.5, -150)
+        Position = UDim2.fromScale(0.5, 0.5)
     }):Play()
 
     oficialGui = gui
@@ -220,6 +228,8 @@ end
 local presoGui = nil
 local countdownLabel = nil
 local motivoLabel = nil
+local countdownFrame = nil
+local celaAtual = nil
 
 local function formatarTempo(seg)
     local m = math.floor(seg / 60)
@@ -240,7 +250,7 @@ local function criarGUIPreso(tempoInicial, motivo, nomeOficial)
     local topBar = Instance.new("Frame")
     topBar.Size = UDim2.new(1, 0, 0, 80)
     topBar.Position = UDim2.new(0, 0, 0, 0)
-    topBar.BackgroundColor3 = Color3.fromRGB(12, 12, 18)
+    topBar.BackgroundColor3 = UITheme.Colors.Background
     topBar.BackgroundTransparency = 0.15
     topBar.BorderSizePixel = 0
     topBar.Parent = gui
@@ -251,7 +261,7 @@ local function criarGUIPreso(tempoInicial, motivo, nomeOficial)
     titulo.Position = UDim2.new(0, 0, 0, 8)
     titulo.BackgroundTransparency = 1
     titulo.Text = "\u{1F512}  VOCÊ ESTÁ PRESO"
-    titulo.TextColor3 = Color3.fromRGB(220, 50, 50)
+    titulo.TextColor3 = UITheme.Colors.Danger
     titulo.Font = Enum.Font.GothamBold
     titulo.TextSize = 20
     titulo.Parent = topBar
@@ -262,9 +272,9 @@ local function criarGUIPreso(tempoInicial, motivo, nomeOficial)
     lblMotivo.Position = UDim2.new(0.1, 0, 0, 38)
     lblMotivo.BackgroundTransparency = 1
     lblMotivo.Text = "Motivo: " .. motivo .. "  |  Preso por: " .. nomeOficial
-    lblMotivo.TextColor3 = Color3.fromRGB(200, 200, 200)
+    lblMotivo.TextColor3 = UITheme.Colors.TextMuted
     lblMotivo.Font = Enum.Font.Gotham
-    lblMotivo.TextSize = 13
+    lblMotivo.TextSize = 14
     lblMotivo.TextWrapped = true
     lblMotivo.Parent = topBar
     motivoLabel = lblMotivo
@@ -273,9 +283,10 @@ local function criarGUIPreso(tempoInicial, motivo, nomeOficial)
     local cdFrame = Instance.new("Frame")
     cdFrame.Size = UDim2.new(0, 200, 0, 70)
     cdFrame.Position = UDim2.new(0.5, -100, 0, 90)
-    cdFrame.BackgroundColor3 = Color3.fromRGB(180, 30, 30)
+    cdFrame.BackgroundColor3 = UITheme.Colors.Danger
     cdFrame.BorderSizePixel = 0
     cdFrame.Parent = gui
+    countdownFrame = cdFrame
 
     local cdCorner = Instance.new("UICorner")
     cdCorner.CornerRadius = UDim.new(0, 10)
@@ -285,7 +296,7 @@ local function criarGUIPreso(tempoInicial, motivo, nomeOficial)
     countdownLabel.Size = UDim2.new(1, 0, 1, 0)
     countdownLabel.BackgroundTransparency = 1
     countdownLabel.Text = formatarTempo(tempoInicial)
-    countdownLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    countdownLabel.TextColor3 = UITheme.Colors.Text
     countdownLabel.Font = Enum.Font.GothamBold
     countdownLabel.TextSize = 36
     countdownLabel.Parent = cdFrame
@@ -295,6 +306,15 @@ end
 
 -- Recebe atualizacao do servidor
 UpdateCountdown.OnClientEvent:Connect(function(tempoRestante, motivo, nomeOficial, celaIndex)
+    -- Nova pena (outra cela): recria a GUI em vez de misturar com a anterior
+    if presoGui and celaIndex ~= nil and celaAtual ~= nil and celaIndex ~= celaAtual then
+        presoGui:Destroy()
+        presoGui = nil
+        countdownLabel = nil
+        motivoLabel = nil
+        countdownFrame = nil
+    end
+    celaAtual = celaIndex
     if not presoGui then
         criarGUIPreso(tempoRestante, motivo, nomeOficial)
     elseif motivoLabel then
@@ -304,7 +324,7 @@ UpdateCountdown.OnClientEvent:Connect(function(tempoRestante, motivo, nomeOficia
         countdownLabel.Text = formatarTempo(tempoRestante)
         -- Pisca vermelho quando falta menos de 30s
         if tempoRestante <= 30 then
-            TweenService:Create(countdownLabel, TweenInfo.new(0.3), {TextColor3 = Color3.fromRGB(255, 100, 100)}):Play()
+            TweenService:Create(countdownLabel, TweenInfo.new(0.3), {TextColor3 = UITheme.Colors.Danger}):Play()
         end
     end
 end)
@@ -312,16 +332,17 @@ end)
 -- Preso liberado
 LiberarPreso.OnClientEvent:Connect(function()
     if presoGui then
-        -- Animação de saída
-        local frame = presoGui:FindFirstChildOfClass("Frame")
-        if frame then
-            TweenService:Create(frame, TweenInfo.new(0.4), {BackgroundTransparency = 1}):Play()
+        -- Animação de saída no quadro do countdown (referencia guardada)
+        if countdownFrame then
+            TweenService:Create(countdownFrame, TweenInfo.new(0.4), {BackgroundTransparency = 1}):Play()
         end
         task.wait(0.5)
         presoGui:Destroy()
         presoGui = nil
         countdownLabel = nil
         motivoLabel = nil
+        countdownFrame = nil
+        celaAtual = nil
     end
 end)
 
@@ -332,6 +353,8 @@ localPlayer.CharacterAdded:Connect(function()
         presoGui = nil
         countdownLabel = nil
         motivoLabel = nil
+        countdownFrame = nil
+        celaAtual = nil
     end
 end)
 

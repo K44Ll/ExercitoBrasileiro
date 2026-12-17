@@ -654,4 +654,35 @@ H:test("ReleaseAll libera todas as sessoes e permite rejoin imediato", function(
 	Harness.truthy(B:LoadProfile(P))
 end)
 
+H:test("R-08 ReleaseAll nao conta PENDING como liberado e a drenagem conclui", function()
+	local clock = Fakes.clock()
+	local store = Fakes.store({})
+	local service = makeService(store, clock)
+	local player = Fakes.player(1)
+	Harness.truthy(service:LoadProfile(player))
+	Harness.truthy(service:Set(player, "wallet", { amount = 5 }))
+
+	-- Simula um save em voo (outra corrotina ainda dentro do UpdateAsync).
+	local saveState = service._saveState[player.UserId]
+	saveState.inFlight = true
+	local ok, code = service:Release(player)
+	Harness.truthy(ok)
+	Harness.equal(code, "PENDING")
+
+	local released, failed, pending = service:ReleaseAll()
+	Harness.equal(released, 0)
+	Harness.equal(failed, 0)
+	Harness.equal(pending, 1, "PENDING nao conta como liberado")
+	Harness.equal(service:PendingReleases(), 1)
+
+	-- O save em voo termina; o BindToClose drena antes do shutdown.
+	saveState.inFlight = false
+	local remaining = service:DrainPendingReleases(1)
+	Harness.equal(remaining, 0)
+	Harness.equal(service:PendingReleases(), 0)
+	Harness.falsy(service:IsLoaded(player))
+	Harness.equal(store:Raw("profile_v2/1").__meta.sessionLock, nil)
+	Harness.equal(store:Raw("profile_v2/1").namespaces.wallet.amount, 5)
+end)
+
 H:finish()

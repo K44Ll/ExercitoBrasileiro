@@ -98,9 +98,9 @@ local function markdownSourceRow(name, storeName, source)
 		end
 		if name == "playerData" then
 			if source.numericReadSupported == true then
-				note = "chave numerica legivel"
+				note = "chave numerica aceita pelo motor"
 			else
-				note = "chave numerica nao suportada (usa string)"
+				note = "chave numerica recusada (usa string)"
 			end
 			if source.conflict then
 				note = note .. "; CONFLITO numerica x string (numerica venceu)"
@@ -287,14 +287,21 @@ function DryRun.toMarkdown(result)
 		add("")
 	end
 	local warnings = {}
+	local seenWarnings = {}
+	local function addWarning(message)
+		if not seenWarnings[message] then
+			seenWarnings[message] = true
+			table.insert(warnings, message)
+		end
+	end
 	for _, message in ipairs(result.warnings or {}) do
-		table.insert(warnings, message)
+		addWarning(message)
 	end
 	for _, message in ipairs(result.normalizeWarnings or {}) do
-		table.insert(warnings, message)
+		addWarning(message)
 	end
 	for _, message in ipairs(result.migrateWarnings or {}) do
-		table.insert(warnings, message)
+		addWarning(message)
 	end
 	if #warnings > 0 then
 		add("## Avisos")

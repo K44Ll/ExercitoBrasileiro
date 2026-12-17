@@ -45,6 +45,9 @@ Documentação técnica completa do jogo Roblox **Exército Brasileiro [EB]**, r
 ### Revisão e Anti-Cheat
 [[Equipe de Revisão]] · [[Manual da Revisão]] · [[Manual da Equipe]]
 
+### Redesign de UI e EB Evolution
+[[Brief do Redesign]] · [[Brief da Operacao]] · [[Estado Final da Revisão]] · [[Riscos Aceitos]]
+
 ## Identificação do jogo
 
 | Campo | Valor |

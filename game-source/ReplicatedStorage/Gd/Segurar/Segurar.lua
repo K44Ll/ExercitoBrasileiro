@@ -70,5 +70,8 @@ RunService.RenderStepped:Connect(function()
 end)
 
 tool.Activated:Connect(function()
-	SegurarEvent:FireServer("Toggle", hoveredChar)
+	if not hoveredChar then return end
+	-- Servidor espera Player para personagem de jogador (Model e rejeitado)
+	local targetPlayer = Players:GetPlayerFromCharacter(hoveredChar)
+	SegurarEvent:FireServer("Toggle", targetPlayer or hoveredChar)
 end)

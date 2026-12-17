@@ -51,7 +51,7 @@ Métrica usada dos dois lados (staging e Studio): `len` = quantidade de bytes co
 | Instância | Classe | Arquivo de staging | len | hash | Verificação |
 |---|---|---|---|---|---|
 | `EBCore.Types` | ModuleScript | `src/Types.lua` | 2472 | 1145216125 | OK |
-| `EBCore.Config` | ModuleScript | `src/Config.lua` | 926 | 621397292 | OK |
+| `EBCore.Config` | ModuleScript | `src/Config.lua` | 1712 | 1875140339 | OK |
 | `EBCore.Policy` | ModuleScript | `src/Policy.lua` | 10294 | 133444990 | OK |
 | `EBCore.EventService` | ModuleScript | `src/EventService.lua` | 8128 | 257410364 | OK |
 | `EBCore.PermissionService` | ModuleScript | `src/PermissionService.lua` | 19342 | 270337811 | OK |
@@ -64,7 +64,7 @@ Métrica usada dos dois lados (staging e Studio): `len` = quantidade de bytes co
 | `EBCore.Platform` | ModuleScript | `src/Platform.lua` | 4091 | 1108810150 | OK (corrigido - §6) |
 | `EBCore.Integrations.RankApiClient` | ModuleScript | `src/Integrations/RankApiClient.lua` | 3668 | 671068346 | OK |
 | `EBCore.Integrations.MarketplaceAdapter` | ModuleScript | `src/Integrations/MarketplaceAdapter.lua` | 1515 | 170467512 | OK |
-| `EBCore.EBCoreBootstrap` | Script (`RunContext = Server`) | `src/EBCoreBootstrap.server.lua` | 5152 | 147313501 | OK |
+| `EBCore.EBCoreBootstrap` | Script (`RunContext = Server`) | `src/EBCoreBootstrap.server.lua` | 5839 | 619115749 | OK |
 
 **Resultado da verificação final:** 15/15 instâncias com `status = OK` (0 divergentes, 0 ausentes, 0 inesperadas).
 
@@ -93,11 +93,12 @@ Ou seja: os 14 módulos listados em `EBCoreBootstrap.MANIFEST` carregam sem erro
 **O que o bootstrap faz (driver em modo observação):**
 
 1. percorre o manifesto, faz `require` de cada ModuleScript, grava `ObservationLoaded`/`ObservationFailed`/`ObservationAt` e imprime o status;
-2. instancia e inicia **apenas** `EventService` e `DataService` (serviços com `Start` seguro nesta fase);
-3. carrega o perfil de cada jogador em `profile_v2` (store novo - não toca o `PlayerData` do `Economia`);
-4. renova o lease a cada **15 s** com `RefreshLock` para jogadores com sessão;
-5. chama `Release` no `PlayerRemoving` e `ReleaseAll` no `BindToClose`;
-6. grava `DriverMode`, `DriverServices` e `DriverStartedAt`.
+2. registra o catálogo `Config.Events` no `EventService` (7 eventos `Data.*`) antes do `Start` - sem isso o `DataService` emitiria para eventos desconhecidos;
+3. instancia e inicia **apenas** `EventService` e `DataService` (serviços com `Start` seguro nesta fase);
+4. carrega o perfil de cada jogador em `profile_v2` (store novo - não toca o `PlayerData` do `Economia`);
+5. renova o lease a cada **15 s** com `RefreshLock` para jogadores com sessão;
+6. chama `Release` no `PlayerRemoving` e `ReleaseAll` no `BindToClose`;
+7. grava `DriverMode`, `DriverServices` e `DriverStartedAt`.
 
 Não inicia `IdentityService`/`EconomyService` (escreveriam em `leaderstats`/`Dinheiro`, ainda do legado), `PermissionService` (depende de Identity), `InterfaceService`/`NotificationService` (sem consumidor/transporte) nem `AuditService` (sem store e sem eventos de domínio). Não migra nenhum consumidor legado.
 
@@ -160,6 +161,24 @@ O Studio estava em modo Play em três momentos (provavelmente uma sessão de out
 4. **Equipe 6:** revisar `screenId` e o `InterfaceClient` (Q9 do contrato).
 5. **Nada de consumidor legado migrado:** `Knit`, `MoneyService`, `Economia`, `LS` e `AdminService` continuam ativos e intocados.
 
-## 11. Links
+## 11. QA do driver (playtest em 2026-12-17)
+
+> [!info] Método
+> Playtest autorizado no Studio (`0fe4df79-cd99-41a1-a8a4-56f0f9d523da` - o id antigo não estava mais conectado), 1 jogador local, teclado/mouse. Leituras feitas no contexto **Server em jogo** (via `DataStoreService`) e em Edit antes/depois. Executado pela QA (Camila); nenhum script foi alterado.
+
+| Item | Resultado | Evidência |
+| --- | --- | --- |
+| Linha de status no Output | **OK** | `[EBCore] modo observacao: 14 carregados, 0 falhas` + 14 linhas `[EBCore] ok <módulo>` |
+| Driver inicia EventService/DataService | **OK** | `[EBCore] driver em modo observacao: EventService, DataService`; atributos da pasta: `DriverMode=Observation`, `DriverServices=EventService,DataService`, `ObservationLoaded=14`, `ObservationFailed=0` |
+| Perfil em `profile_v2` (store NOVO) | **OK** | Antes: sem registro. Em jogo: `profile_v2/416122579` criado com `schemaVersion=2` e `sessionLock.sessionId=0ea4f140-…-416122579-1`. O `DataService` do driver só abre `profile_v2` (`PROFILE_STORE`); nenhuma referência ao `PlayerData` do Economia no EB Core |
+| Renovação do lease a cada 15 s | **OK** | `sessionLock.time` passou de 1797486419 (leitura com 12 s de sessão) para 1797486450 (leitura com 28 s) - o heartbeat regravou o lock durante a sessão |
+| Release no PlayerRemoving/BindToClose | **OK (com nuance)** | `[EBCore] shutdown: 1 sessoes liberadas, 0 falhas`. O lock ainda aparecia na leitura imediata após o Stop (corrida com o save de liberação) e **não existia mais** na leitura seguinte (~1 min depois) - liberado, com uma janela curta em que o lock antigo é visível; o lease de 45 s cobre essa janela |
+| `PlayerData` não foi tocado pelo EB Core | **OK** | `version=1, Dinheiro=0` antes; `Dinheiro=0` durante (com o lock transitório do **Economia legado**, formato `{jobId, time}` - o do driver é `{sessionId, jobId, time}`) e `Dinheiro=0` sem lock depois. Nenhum valor mudou |
+
+**Achado menor (não bloqueante):** o `EventService` imprime `evento desconhecido: Data.Loading/Data.Loaded/Data.Saved/Data.Released` - o `DataService` emite esses eventos, mas eles não estão no catálogo do `EventService`. É ruído de integração; não impede o driver.
+
+**Não testado neste playtest:** rejoin no mesmo servidor, lock de outro servidor, lock órfão no `profile_v2`, BindToClose de um shutdown real (só o Stop do Studio) e multi-servidor - esses cenários do `DataService` foram validados no staging (Débora), não aqui.
+
+## 12. Links
 
 [[01 - EB Core - Contratos]] · [[Brief da Operacao]] · [[Estado Final da Revisão]] · [[Arquitetura do Anti-Cheat]] · [[Home]]

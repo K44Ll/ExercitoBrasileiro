@@ -130,7 +130,7 @@ local function newData()
 end
 
 local function newRankApi()
-	local api = { calls = 0, fail = false, patente = "[Sd]", division = "N/A" }
+	local api = { calls = 0, invalidations = 0, fail = false, patente = "[Sd]", division = "N/A" }
 	function api:GetIdentity(_userId)
 		self.calls += 1
 		if self.fail then
@@ -142,6 +142,9 @@ local function newRankApi()
 			subdivision = "1",
 			course = "CFO",
 		}
+	end
+	function api:Invalidate(_userId)
+		self.invalidations += 1
 	end
 	return api
 end
@@ -380,6 +383,22 @@ H:test("ID-13 new valida dependencias", function()
 	Harness.throws(function()
 		IdentityModule.new({})
 	end, "deps.platform")
+end)
+
+H:test("R-06 Refresh invalida o cache do RankApi antes de consultar", function()
+	local env = setup()
+	local player = newPlayer(14)
+	env.platform.added(player)
+	Harness.equal(env.rankApi.invalidations, 0, "carga inicial usa o cache")
+
+	Harness.truthy(IdentityService:Refresh(player, "teste"))
+	Harness.equal(env.rankApi.invalidations, 1, "Refresh forca consulta fresca")
+	Harness.equal(env.rankApi.calls, 2)
+
+	-- falha no Refresh tambem invalida (na proxima tentativa nao ha cache velho)
+	env.rankApi.fail = true
+	IdentityService:Refresh(player, "teste")
+	Harness.equal(env.rankApi.invalidations, 2)
 end)
 
 H:finish()

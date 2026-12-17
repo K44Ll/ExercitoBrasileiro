@@ -793,6 +793,11 @@ end
 
 local LIGHTING_PROPERTIES: { string } = { "Ambient", "Brightness", "ClockTime", "GlobalShadows", "FogEnd", "ExposureCompensation" }
 
+-- Propriedades escritas pelo ciclo dia/noite (StarterPlayerScripts.WorldAmbienceClient).
+-- Enquanto Workspace.WorldClockEnabled ~= false a mudança é legítima e não é sinal;
+-- com o ciclo desligado, uma mudança abrupta de ClockTime continua sendo reportada.
+local CYCLE_PROPERTIES: { [string]: boolean } = { ClockTime = true }
+
 local function setupLightingWatcher(): ()
 	task.delay(SETTLE_SECONDS, function()
 		local baseline: { [string]: any } = {}
@@ -805,6 +810,9 @@ local function setupLightingWatcher(): ()
 					local value = (Lighting :: any)[property]
 					if value ~= baseline[property] then
 						baseline[property] = value
+						if CYCLE_PROPERTIES[property] and Workspace:GetAttribute("WorldClockEnabled") ~= false then
+							return
+						end
 						report("P-05", { propriedade = property })
 					end
 				end)

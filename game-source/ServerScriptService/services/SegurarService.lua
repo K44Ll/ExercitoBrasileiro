@@ -3,6 +3,17 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
 local SegurarEvent = ReplicatedStorage:WaitForChild("Eventos"):WaitForChild("SegurarEvent")
 
+local ACRuntime = nil
+do
+	local antiCheat = game:GetService("ServerScriptService"):FindFirstChild("AntiCheat")
+	local src = antiCheat and antiCheat:FindFirstChild("src")
+	local module = src and src:FindFirstChild("ACRuntime")
+	if module then
+		local ok, result = pcall(require, module)
+		if ok then ACRuntime = result end
+	end
+end
+
 local WEBHOOK_URL = require(game:GetService("ServerScriptService"):WaitForChild("ServerSecrets")).WebhookUrl
 
 local holding = {} -- [Player] = TargetCharacter
@@ -184,7 +195,7 @@ end
 local lastGrab = {}
 local grabGeneration = {}
 
-SegurarEvent.OnServerEvent:Connect(function(player, action, targetEntity)
+local function handleSegurar(player, action, targetEntity)
 	if action ~= "Toggle" then return end
 	-- [RP] Preso nao algema (nem troca de lugar com o guarda)
 	if player:GetAttribute("Preso") then return end
@@ -206,7 +217,7 @@ SegurarEvent.OnServerEvent:Connect(function(player, action, targetEntity)
 
 	local targetChar = nil
 	if targetEntity:IsA("Player") then
-		if targetEntity.Parent ~= Players then return end
+		if targetEntity.Parent ~= Players or targetEntity == player then return end
 		targetChar = targetEntity.Character
 	elseif targetEntity:IsA("Model") then
 		-- personagem de jogador deve ser enviado como Player
@@ -239,7 +250,13 @@ SegurarEvent.OnServerEvent:Connect(function(player, action, targetEntity)
 			release(player)
 		end
 	end)
-end)
+end
+
+if ACRuntime then
+	ACRuntime.bindEvent("world.segurar", SegurarEvent, handleSegurar)
+else
+	SegurarEvent.OnServerEvent:Connect(handleSegurar)
+end
 
 local function onCharacterRemoving(char)
 	for p, tChar in pairs(holding) do
@@ -254,15 +271,28 @@ end
 
 Players.PlayerRemoving:Connect(function(player)
 	lastGrab[player.UserId] = nil
+	lastWebhook[player.UserId] = nil
+	grabGeneration[player] = nil
 	if holding[player] then release(player) end
 	if player.Character and heldBy[player.Character] then
 		release(heldBy[player.Character])
 	end
 end)
 
+-- [RP] Quando alguem vira Preso, solta qualquer algema ativa (nao arrasta para fora da cela)
+local function onPresoChanged(player)
+	if player:GetAttribute("Preso") then
+		if holding[player] then release(player) end
+		local char = player.Character
+		if char and heldBy[char] then release(heldBy[char]) end
+	end
+end
+
 Players.PlayerAdded:Connect(function(p)
 	p.CharacterRemoving:Connect(onCharacterRemoving)
+	p:GetAttributeChangedSignal("Preso"):Connect(function() onPresoChanged(p) end)
 end)
 for _, p in ipairs(Players:GetPlayers()) do
 	p.CharacterRemoving:Connect(onCharacterRemoving)
+	p:GetAttributeChangedSignal("Preso"):Connect(function() onPresoChanged(p) end)
 end

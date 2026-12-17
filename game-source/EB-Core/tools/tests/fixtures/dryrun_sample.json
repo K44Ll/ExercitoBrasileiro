@@ -1,0 +1,10 @@
+{
+  "stores": {
+    "PlayerData": {
+      "1001": { "Dinheiro": 1234, "version": 1, "__sessionLock": { "jobId": "legado", "time": 1 } }
+    },
+    "CodigosUsados_v1": { "1001": { "EB2026": true, "BEMVINDO": true } },
+    "AutoEquip_v2": { "1001": ["Capacete", "Colete", "Capacete"] },
+    "PrisaoEB_v1": { "1001": { "tempo": 240 } }
+  }
+}

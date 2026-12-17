@@ -100,6 +100,16 @@ if EventService == nil or DataService == nil then
 end
 
 local events = EventService.new({})
+
+-- Catalogo de eventos de dominio (Config.Events): sem isto, DataService
+-- emite "Data.*" para eventos desconhecidos e o EventService descarta.
+local eventCatalog = if modules.Config ~= nil and type(modules.Config.Events) == "table" then modules.Config.Events else {}
+for name, spec in pairs(eventCatalog) do
+	local defined, code = events:Define(name, spec)
+	if not defined then
+		warn("[EBCore] evento nao registrado: " .. name .. " (" .. tostring(code) .. ")")
+	end
+end
 events:Start()
 
 local stores = {
@@ -168,8 +178,14 @@ end)
 
 game:BindToClose(function()
 	shuttingDown = true
-	local released, failedCount = data:ReleaseAll()
-	print(("[EBCore] shutdown: %d sessoes liberadas, %d falhas"):format(released, failedCount))
+	local released, failedCount, pending = data:ReleaseAll()
+	-- R-08: PENDING nao e liberado; aguarda a drenagem dentro dos 30 s do Roblox.
+	local remaining = if pending > 0 then data:DrainPendingReleases(25) else 0
+	print(("[EBCore] shutdown: %d sessoes liberadas, %d falhas, %d pendentes apos drenagem"):format(
+		released,
+		failedCount,
+		remaining
+	))
 end)
 
 EBCore:SetAttribute("DriverMode", "Observation")

@@ -304,6 +304,11 @@ function IdentityService:_load(player: any, force: boolean?): any
 		return self:Await(player)
 	end
 
+	-- R-06: Refresh explicito nao pode ser servido pelo cache curto do RankApi.
+	if force and type(self._deps.rankApi.Invalidate) == "function" then
+		self._deps.rankApi:Invalidate(player.UserId)
+	end
+
 	self._loading[player] = true
 	if existing == nil then
 		pcall(function()
