@@ -18,6 +18,7 @@ Registro oficial dos findings que **não serão corrigidos nesta fase**, com jus
 | M-09 / M-10 / M-11 (mapa) | Planos prontos nos relatórios | Exigem decisão de design | Decidir o destino da Casa Civil, perímetro oeste e REC-TAF |
 | Enforcement do anti-cheat | **Autorizado pelo dono** | Observação em servidor real antes de punir | Validar no playtest após ativar |
 | Pistas `parkur5`/`parkour5` | Botões ausentes | O conteúdo das pistas não existe; criar é trabalho de mapa | Decidir se cria as pistas ou remove as referências |
+| `acs.doorEvent` (anti-cheat) | Nunca exercitado em playtest | **Decisão do dono: não haverá portas no jogo; ACS é exclusivamente PvP** | Nenhuma |
 
 ## Redesigns documentados (aceitos por ora)
 
