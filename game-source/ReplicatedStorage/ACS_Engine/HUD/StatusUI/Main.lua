@@ -17,7 +17,6 @@ local interactionmouse = script.Parent.InteractionMouse
 local TextoOmbro = script.Parent.OmbroTexto
 
 local RS = game:GetService("ReplicatedStorage")
-local DoorEvent = Evt:WaitForChild("DoorEvent")
 
 local Target = nil
 local TratarAtivo = false 
@@ -28,31 +27,19 @@ local InteragirCheck = false
 
 local EquipeAtivo = false 
 
-local PortaAtivo = false 
-
 local Arrastando = false
 
 local Yeet = false
 local GUI = script.Parent 
 local Sis = nil -- Medic_Sys removed
-local MobileUI = GUI:WaitForChild("MobileUI")
 
+local MobileUI = GUI:WaitForChild("MobileUI")
 local mouse = player:GetMouse()
 mouse.TargetFilter = workspace.CurrentCamera
 local IgnoreList = {Camera,Char}
 
 local ACS_Storage = workspace:WaitForChild("ACS_WorkSpace")
-local mDistance = 5
-
-function getNearest()
-	local nearest = nil
-	local minDistance = mDistance
-	local Character = player.Character or player.CharacterAdded:Wait()
-	local DoorsFolder = ACS_WS:FindFirstChild("Doors")
-
-	function ResetGui()
-
-	end
+function ResetGui()
 	TratarAtivo = false 
 	TratarCheck = false
 
@@ -60,7 +47,6 @@ function getNearest()
 	InteragirCheck = false
 
 	EquipeAtivo = false
-	PortaAtivo = false
 
 	--Arrastando = false
 
@@ -76,26 +62,6 @@ function getNearest()
 	GUI.InteractionMenu.Equipes.Verde.Visible 		= false
 	GUI.InteractionMenu.Equipes.Azul.Visible 		= false
 	GUI.InteractionMenu.Equipes.Amarelo.Visible 	= false
-
-	GUI.InteractionMenu.Porta.Abrir.Visible 		= false
-	GUI.InteractionMenu.Porta.Lock.Visible 			= false
-	GUI.InteractionMenu.Porta.Lockpick.Visible 		= false
-
-	-- Medic_Sys removed
-	if DoorsFolder and Character:FindFirstChild("Torso") then
-		for _, Door in ipairs(DoorsFolder:GetChildren()) do
-			if not Door:FindFirstChild("Door") then continue end
-			local Knob = Door.Door:FindFirstChild("Knob")
-			if Knob then
-				local distance = (Knob.Position - Character.Torso.Position).magnitude
-				if distance < minDistance then
-					nearest = Door
-					minDistance = distance
-				end
-			end
-		end
-	end
-	return nearest
 end
 
 local function InteractionMenuButton()
@@ -283,48 +249,7 @@ GUI.InteractionMenu.Ombro:WaitForChild('Botao').Activated:connect(function()
 	script.Parent.InteractionMenu.Visible = false
 end)
 
-GUI.InteractionMenu.Porta:WaitForChild('Botao').Activated:connect(function()
-	ResetGui()
-	PortaAtivo = not PortaAtivo
-	if PortaAtivo then
-		GUI.InteractionMenu.Porta.Abrir.Visible = true
-		InteragirCheck = true
-	else
-		GUI.InteractionMenu.Porta.Abrir.Visible = false
-		InteragirCheck = false
-	end
-end)
 
-local function InteractDoor()
-	local nearestDoor = getNearest()
-	DoorEvent:FireServer(nearestDoor,2,nil)
-end
-
-GUI.InteractionMenu.Porta:WaitForChild('Abrir').Activated:connect(InteractDoor)
-MobileUI.Extra.OpenDoor.Activated:Connect(InteractDoor)
-
-GUI.InteractionMenu.Porta:WaitForChild('Lock').Activated:connect(function()
-	local nearestDoor = getNearest()
-	DoorEvent:FireServer(nearestDoor,3,nil)
-end)
-
-GUI.InteractionMenu.Porta:WaitForChild('Lockpick').Activated:connect(function()
-	local nearestDoor = getNearest()
-	DoorEvent:FireServer(nearestDoor,4,nil)
-end)
-
-GUI.InteractionMenu.Porta:WaitForChild('Breach').Activated:connect(function()
-	ResetGui()
-	Yeet = false
-	interactionmouse.Icon.Visible = false
-	GUI.InteractionMenu.FLM.Modal = false
-	script.Parent.InteractionMenu.Visible = false
-	local nearestDoor = getNearest()
-	local Raio2 = Ray.new(Camera.CFrame.Position, Camera.CFrame.LookVector * 5)
-	local Hit, Pos, Norm = workspace:FindPartOnRayWithIgnoreList(Raio2, IgnoreList, false, true)
-
-	Evt.Breach:InvokeServer(2,nearestDoor,Pos,Norm,Hit)
-end)
 
 GUI.InteractionMenu.Rappel:WaitForChild('Botao').Activated:Connect(function()
 	if not Evt:FindFirstChild("Rappel") then
@@ -364,58 +289,7 @@ end
 
 game:GetService("RunService").RenderStepped:Connect(function()
 
-	local Porta = getNearest()
-	if Porta ~= nil and Char.Humanoid.Health > 0 and Porta:FindFirstChild("Destroyed") and Porta:FindFirstChild("Locked") and Porta:FindFirstChild("Door") then
-		GUI.InteractionMenu.Porta.Visible = true
 
-		if Porta.Destroyed.Value == false and Char.ACS_Client.Kit.BreachCharges.Value > 0  then
-			local Raio2 = Ray.new(Camera.CFrame.Position, Camera.CFrame.LookVector * 5)
-			local Hit2, Pos2 = workspace:FindPartOnRayWithIgnoreList(Raio2, IgnoreList, false, true)
-			if PortaAtivo == true and Hit2 ~= nil and Hit2.Parent.Name == "Door" then
-				GUI.InteractionMenu.Porta.Breach.Visible = true
-			else
-				GUI.InteractionMenu.Porta.Breach.Visible = false
-			end
-		end
-
-		if Porta.Locked.Value == true then
-			GUI.InteractionMenu.Porta.Abrir.Imagem.ImageColor3 = Color3.fromRGB(255,0,0)
-			GUI.InteractionMenu.Porta.Lock.Text = "Unlock door"
-		else
-			MobileUI.Extra.OpenDoor.Visible = true
-			GUI.InteractionMenu.Porta.Abrir.Imagem.ImageColor3 = Color3.fromRGB(255,255,255)
-			GUI.InteractionMenu.Porta.Lock.Text = "Lock door"
-		end
-
-
-		if (Porta.Door:FindFirstChild("Knob") ~= nil) and (Porta.Door:FindFirstChild("DoorHinge") ~= nil) then
-		else
-			GUI.InteractionMenu.Porta.Visible = false
-			MobileUI.Extra.OpenDoor.Visible = false
-			PortaAtivo = false
-			GUI.InteractionMenu.Porta.Abrir.Visible = false
-			GUI.InteractionMenu.Porta.Lock.Visible = false
-			GUI.InteractionMenu.Porta.Lockpick.Visible = false
-			GUI.InteractionMenu.Porta.Breach.Visible = false
-		end
-
-		if PortaAtivo == true then
-			if Porta:FindFirstChild("RequiresKey") then
-				if Char:FindFirstChild(Porta.RequiresKey.Value) or player.Backpack:FindFirstChild(Porta.RequiresKey.Value) then
-					GUI.InteractionMenu.Porta.Lock.Visible = true
-				end
-			end
-		end
-
-	else
-		GUI.InteractionMenu.Porta.Visible = false
-		MobileUI.Extra.OpenDoor.Visible = false
-		PortaAtivo = false
-		GUI.InteractionMenu.Porta.Abrir.Visible = false
-		GUI.InteractionMenu.Porta.Lock.Visible = false
-		GUI.InteractionMenu.Porta.Lockpick.Visible = false
-		GUI.InteractionMenu.Porta.Breach.Visible = false
-	end
 
 
 	if mouse.Target then

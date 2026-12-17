@@ -33,7 +33,7 @@ O `ACS_Server` mudou desde a última passada (integração do AntiCheat com `bin
 | RF-10 | Média | `StoredAmmo = math.huge` e calibre `5.56x45mm` no AK | **AÇÃO DO DONO** | `ReplicatedStorage.Armas.golden AK-47.ACS_Settings` L16/L18/L84 - munição infinita é balanceamento (arma VIP/gamepass plausível); riscos: HUD "inf" e `inf - inf = nan` no refil; calibre de AK-47 seria 7.62x39mm. `Armas` não foi editado. |
 | RF-11 | Baixa | Ragdoll duplica constraint e ignora `EnableRagdoll` | **AÇÃO DO DONO** | `Modules.Ragdoll` é do Davi; corrigir no módulo dele (fora da minha edição). |
 | RF-12 | Média | Modernização de APIs legadas | **RISCO ACEITO** | `wait/delay/spawn`, `Ray`+`FindPartOnRayWithIgnoreList`, `SetPrimaryPartCFrame` seguem funcionais; migração em massa exige playtest para validar timing. Backlog documentado na Rodada 2. |
-| RF-13 | Média | Portas do ACS inoperantes | **AÇÃO DO DONO** | `ACS_WorkSpace.Doors` não existe e nenhuma instância compatível (`Locked`/`RequiresKey`/`HingeConstraint`) existe no Workspace. HUD e interação têm guarda e não erram; falta conteúdo (portas) por decisão do dono. |
+| RF-13 | Média | Portas do ACS inoperantes | **AÇÃO DO DONO** | `ACS_WorkSpace.Doors` não existe e nenhuma instância compatível existe no Workspace (varredura: 0 `Locked`/`RequiresKey`/`DoorHinge`/`HingeConstraint`/`Knob`/`Destroyed`; único prompt é `Workspace.segmento-muro.Portao-base.botao-porta.ProximityPrompt`, que não usa o HUD do ACS). O código morto dos botões de porta do HUD foi removido; o `DoorEvent` continua usado pela tecla G no `ACS_EventHandler`. Falta conteúdo (portas) por decisão do dono. |
 | RF-14 | Info | `hasLineOfSight` pode gerar falso negativo | **RISCO ACEITO** | Cobertura parcial, veículo ou vítima deitada em rampa podem bloquear tiro legítimo; calibrar exige playtest. |
 | RF-15 | Info | Heurística "kill all" funcional | **RISCO ACEITO** | 5 vítimas distintas em <1 s acionam webhook + kick; multi-kill legítimo é improvável, mas confirmar em playtest. |
 | RF-16 | Info | `CombatLog` com janela deslizante | **CORRIGIDO** | K-07: `Push` mantém as 50 entradas mais recentes (antes o log era zerado por rebind). |
@@ -59,6 +59,20 @@ Por gravidade: 1 Alta (RF-05), 8 Média (RF-01,02,03,04,09,10,12,13), 4 Baixa (R
 | Compilação | `loadstring(ACS_Server.Source)` após a edição | `ACS_Server compila: OK` |
 
 Nenhuma correção nova foi possível para RF-01, RF-06, RF-07, RF-09, RF-10, RF-11, RF-12, RF-13 sem tocar em scripts de outros donos ou sem redesign/playtest.
+
+## Sistema de portas da HUD (última pendência - fechado)
+
+**Decisão: remover o código morto dos botões de porta da HUD em `StatusUI.Main`; manter o remote `DoorEvent` e a UI (inacessível).**
+
+Evidência:
+- Varredura do DataModel (Workspace/ServerStorage/ReplicatedStorage): **0** instâncias `Locked`, `RequiresKey`, `DoorHinge`, `HingeConstraint`, `Knob` ou `Destroyed` que o HUD espera; nenhum Model "Door" com Hinge. O único `ProximityPrompt` de porta é `Workspace.segmento-muro.Portao-base.botao-porta.ProximityPrompt` (script próprio do portão, não usa o HUD do ACS).
+- `DoorEvent` **não foi removido**: é usado por `ACS_EventHandler` (interação G com portas que exigem chave) e registrado pelo AntiCheat (`ACRemoteRegistry`/`ACRuntime`).
+- Antes (grep): 27 referências `InteractionMenu.Porta` no `Main`, além de `getNearest`, `PortaAtivo`, `InteractDoor` e o bloco de porta do `RenderStepped` (~52 linhas).
+- Depois (grep no snapshot final): **0** referências a `PortaAtivo|DoorEvent|getNearest|Porta.|OpenDoor` no `Main`.
+- `loadstring(Main.Source)` -> **Main compila: OK**.
+- A UI `InteractionMenu.Porta` (Visible=false) e o botão mobile `OpenDoor` (Visible=false) permanecem no template, porém inacessíveis; não foram destruídos porque a remoção de instâncias não é um canal de edição verificável por `loadstring` nesta rodada.
+- Melhoria adicional: `ResetGui()` antes era uma função vazia (os resets rodavam a cada frame dentro de `getNearest`); agora os resets vivem dentro de `ResetGui`, o comportamento que os chamadores esperavam.
+- Snapshot atualizado: `game-source/ReplicatedStorage/ACS_Engine/HUD/StatusUI/Main.lua` (399 linhas).
 
 ## Pendências que exigem playtest (risco aceito)
 

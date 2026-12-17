@@ -49,7 +49,7 @@ Registro oficial dos findings que **não serão corrigidos nesta fase**, com jus
 | Segurança (Carla) | 12 | 6 | 2 | **0** |
 | Combate (Rui) | 6 | 7 | 4 | **0** |
 
-Ações do dono restantes: rotacionar o webhook único e decidir sobre HTTPS/senha da API de patentes; restaurar ou remover o sistema de portas da HUD (`ACS_WorkSpace.Doors`); decidir o balanceamento do AK (`StoredAmmo = math.huge`/calibre); M-09/M-10/M-11 do mapa.
+Ações do dono restantes: rotacionar o webhook único e decidir sobre HTTPS/senha da API de patentes; decidir o balanceamento do AK (`StoredAmmo = math.huge`/calibre); M-09/M-10/M-11 do mapa. O sistema de portas da HUD foi resolvido no código (código morto removido; `DoorEvent` mantido por ser usado pelas portas com chave do ACS).
 
 ## Critério de saída
 
