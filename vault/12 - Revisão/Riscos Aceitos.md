@@ -19,6 +19,7 @@ Registro oficial dos findings que **não serão corrigidos nesta fase**, com jus
 | Enforcement do anti-cheat | **Autorizado pelo dono** | Observação em servidor real antes de punir | Validar no playtest após ativar |
 | Pistas `parkur5`/`parkour5` | Botões ausentes | O conteúdo das pistas não existe; criar é trabalho de mapa | Decidir se cria as pistas ou remove as referências |
 | `acs.doorEvent` (anti-cheat) | Nunca exercitado em playtest | **Decisão do dono: não haverá portas no jogo; ACS é exclusivamente PvP** | Nenhuma |
+| `acs.damage` e `world.segurar` (anti-cheat) | Em sombra; clicks sintéticos não ativam o ACS/Tools | **Decisão do dono: aceitos em sombra por ora**; critério de promoção documentado no Registro-de-Remotes | Promover após uma sessão PvP real, se desejar |
 
 ## Redesigns documentados (aceitos por ora)
 
@@ -55,6 +56,10 @@ Ações do dono restantes: decidir o balanceamento do AK (`StoredAmmo = math.hug
 ## Critério de saída
 
 O projeto está "impecável" para os itens que dependem de código. O que resta é: ações do dono (segredos/infra/assets/decisões), redesigns de combate já documentados, e o enforcement do anti-cheat após observação. Nenhum item restante é um erro desconhecido ou sem registro.
+
+## Encerramento (2026-12-16)
+
+O dono do jogo revisou os itens restantes e decidiu: webhook e API de patentes mantidos como estão; sem portas no jogo (ACS exclusivamente PvP); bases duplicadas mantidas; os remotes `acs.damage`, `acs.doorEvent` e `world.segurar` permanecem em sombra por ora. Não há mais nenhuma pendência sem decisão. O objetivo está encerrado.
 
 ## Links
 
