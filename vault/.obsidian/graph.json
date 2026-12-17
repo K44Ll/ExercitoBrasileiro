@@ -97,6 +97,20 @@
         "a": 1,
         "rgb": 8434624
       }
+    },
+    {
+      "query": "path:\"13 - Redesign de UI\"  ",
+      "color": {
+        "a": 1,
+        "rgb": 14972838
+      }
+    },
+    {
+      "query": "path:\"14 - EB Evolution\"  ",
+      "color": {
+        "a": 1,
+        "rgb": 5592405
+      }
     }
   ],
   "collapse-display": true,
