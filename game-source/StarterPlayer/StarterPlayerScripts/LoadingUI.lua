@@ -15,6 +15,7 @@ pcall(function()
 	controls = require(playerModule):GetControls()
 end)
 local menuEvent = ReplicatedStorage:WaitForChild("Eventos"):WaitForChild("MainMenuEvent")
+local UINavigation = require(ReplicatedStorage:WaitForChild("UINavigation"))
 
 local notifiedLoaded = false
 local playPressed = false
@@ -25,7 +26,9 @@ end)
 
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "MainMenu"
-screenGui.IgnoreGuiInset = true
+screenGui.IgnoreGuiInset = false
+screenGui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+screenGui.ClipToDeviceSafeArea = true
 screenGui.ResetOnSpawn = false
 screenGui.DisplayOrder = 1000
 screenGui.Parent = playerGui
@@ -266,7 +269,7 @@ local function fadeOutAndDestroy()
 	screenGui:Destroy()
 end
 
-playButton.MouseButton1Click:Connect(function()
+playButton.Activated:Connect(function()
 	if playPressed then return end
 	playPressed = true
 	playButton.Text = "ENTRANDO..."
@@ -285,15 +288,27 @@ playButton.MouseButton1Click:Connect(function()
 	fadeOutAndDestroy()
 end)
 
-creditsButton.MouseButton1Click:Connect(function()
-	creditsPanel.Visible = true
+creditsButton.Activated:Connect(function()
+	-- Esconde a holder antes de abrir os creditos: o foco do gamepad vai para o painel novo
 	buttonHolder.Visible = false
+	creditsPanel.Visible = true
 end)
 
-closeCredits.MouseButton1Click:Connect(function()
+closeCredits.Activated:Connect(function()
 	creditsPanel.Visible = false
 	buttonHolder.Visible = true
 end)
+
+UINavigation.attach(buttonHolder, {
+	onClose = function() end,
+})
+
+UINavigation.attach(creditsPanel, {
+	onClose = function()
+		creditsPanel.Visible = false
+		buttonHolder.Visible = true
+	end,
+})
 
 for i = 1, 90 do
 	task.wait(0.01)

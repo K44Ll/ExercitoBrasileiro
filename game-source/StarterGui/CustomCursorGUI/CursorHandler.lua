@@ -8,6 +8,12 @@ if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
 	return
 end
 
+-- No gamepad nao existe ponteiro: mantem o cursor do sistema ate o mouse voltar
+if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+	script.Parent.Enabled = false
+	UserInputService.MouseIconEnabled = true
+end
+
 local localPlayer = Players.LocalPlayer
 local mouse = localPlayer:GetMouse()
 
@@ -18,6 +24,10 @@ local nameTag = gui:WaitForChild("NameTag")
 -- Em dispositivos hibridos, alterna entre o cursor custom e o do sistema
 UserInputService.LastInputTypeChanged:Connect(function(inputType)
 	if inputType == Enum.UserInputType.Touch then
+		gui.Enabled = false
+		UserInputService.MouseIconEnabled = true
+	elseif string.find(inputType.Name, "Gamepad") then
+		-- No gamepad nao existe ponteiro: desliga o cursor custom
 		gui.Enabled = false
 		UserInputService.MouseIconEnabled = true
 	elseif inputType == Enum.UserInputType.MouseMovement

@@ -9,15 +9,12 @@ local panel = gui:WaitForChild("MainPanel")
 local closeBtn = panel:WaitForChild("CloseBtn")
 local list = panel:WaitForChild("ListFrame")
 
--- TEMA
-local BG     = Color3.fromRGB(10, 16, 10)
-local PANEL  = Color3.fromRGB(18, 28, 18)
-local ACCENT = Color3.fromRGB(72, 200, 72)
-local ACCDIM = Color3.fromRGB(40, 110, 40)
-local RED    = Color3.fromRGB(195, 45, 45)
-local TEXT   = Color3.fromRGB(210, 230, 210)
-local TXTDIM = Color3.fromRGB(120, 150, 120)
-local STROKE = Color3.fromRGB(50, 90, 50)
+-- TEMA (tokens: ReplicatedStorage.UITheme)
+local GuiService = game:GetService("GuiService")
+local Theme = require(game:GetService("ReplicatedStorage"):WaitForChild("UITheme"))
+local UINavigation = require(game:GetService("ReplicatedStorage"):WaitForChild("UINavigation"))
+local C = Theme.Colors
+local R = Theme.Radius
 
 local function makeCorner(r, parent)
 	local c = Instance.new("UICorner")
@@ -27,78 +24,57 @@ local function makeCorner(r, parent)
 end
 
 local function applyTheme()
-	-- Painel principal
-	panel.BackgroundColor3 = BG
+	panel.BackgroundColor3 = C.Surface
 	panel.BorderSizePixel = 0
 	local pc = panel:FindFirstChildOfClass("UICorner")
-	if pc then pc.CornerRadius = UDim.new(0, 14) else makeCorner(14, panel) end
+	if pc then pc.CornerRadius = UDim.new(0, R.Panel) else makeCorner(R.Panel, panel) end
 	local ps = panel:FindFirstChildOfClass("UIStroke")
 	if ps then
-		ps.Color = STROKE
-		ps.Thickness = 1.5
+		ps.Color = C.Border
+		ps.Thickness = Theme.Stroke.Thickness
 		ps.Transparency = 0
-	else
-		local s = Instance.new("UIStroke")
-		s.Color = STROKE
-		s.Thickness = 1.5
-		s.Parent = panel
 	end
 
-	-- Linha decorativa
 	local hline = panel:FindFirstChild("HeaderLine")
 	if not hline then
 		hline = Instance.new("Frame")
 		hline.Name = "HeaderLine"
-		hline.Size = UDim2.new(0.8, 0, 0, 2)
-		hline.Position = UDim2.new(0.1, 0, 0, 0)
-		hline.BackgroundColor3 = ACCENT
+		hline.Size = UDim2.new(1, -32, 0, 1)
+		hline.Position = UDim2.fromOffset(16, 48)
+		hline.BackgroundColor3 = C.Border
 		hline.BorderSizePixel = 0
 		hline.ZIndex = 3
 		hline.Parent = panel
 		makeCorner(1, hline)
 	end
 
-	-- Titulo
 	local title = panel:FindFirstChild("Title")
 	if title then
 		title.BackgroundTransparency = 1
-		title.TextColor3 = TEXT
-		title.Font = Enum.Font.GothamBlack
+		title.TextColor3 = C.Text
+		title.Font = Theme.Typography.Family.Display
+		title.TextSize = 20
 	end
 
-	-- Botao fechar
-	closeBtn.BackgroundColor3 = RED
-	closeBtn.TextColor3 = Color3.new(1,1,1)
-	closeBtn.Font = Enum.Font.GothamBold
+	closeBtn.BackgroundColor3 = C.SurfaceRaised
+	closeBtn.TextColor3 = C.Danger
+	closeBtn.Font = Theme.Fonts.Bold
 	local cc = closeBtn:FindFirstChildOfClass("UICorner")
-	if not cc then makeCorner(8, closeBtn) end
+	if cc then cc.CornerRadius = UDim.new(0, R.Control) else makeCorner(R.Control, closeBtn) end
 
-	-- Botao abrir revertido para o original (as propriedades originais estão setadas na UI, nao precisamos alterar via script aqui)
-	openBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 25) -- Aproximacao do original
-	openBtn.TextColor3 = Color3.fromRGB(27, 42, 53)
-	openBtn.Font = Enum.Font.GothamBold
-	local os2 = openBtn:FindFirstChildOfClass("UIStroke")
-	if os2 then
-		os2:Destroy()
-	end
+	openBtn.BackgroundColor3 = C.SurfaceRaised
+	openBtn.TextColor3 = C.Text
+	openBtn.Font = Theme.Fonts.Bold
+	openBtn.TextSize = 24
 
-	-- ListFrame
 	list.BackgroundTransparency = 1
-	list.ScrollBarImageColor3 = ACCENT
-	list.ScrollBarThickness = 3
+	list.ScrollBarImageColor3 = C.Border
+	list.ScrollBarThickness = 4
 end
 
 applyTheme()
 
--- O UIAspectRatioConstraint do template (1.8) contradiz o painel vertical (350x450).
--- Normaliza para a proporcao real do painel para os tweens de tamanho funcionarem.
-local panelAspect = panel:FindFirstChildOfClass("UIAspectRatioConstraint")
-if panelAspect then
-	panelAspect.AspectRatio = 350 / 450
-	panelAspect.AspectType = Enum.AspectType.FitWithinMaxSize
-	panelAspect.DominantAxis = Enum.DominantAxis.Width
-end
-
+-- UIAspectRatioConstraint removido: painel responsivo (Scale + UISizeConstraint).
 -- Mobile Detection
 local OnMobile = player:WaitForChild("PlayerScripts"):WaitForChild("Data"):WaitForChild("OnMobile", 5)
 local isMobile = OnMobile and OnMobile.Value or false
@@ -136,16 +112,18 @@ local function togglePanel()
 	isOpen = not isOpen
 	if isOpen then
 		panel.Visible = true
-		local startSize  = isMobile and UDim2.new(0.8, 0, 0.75, 0) or UDim2.new(0, 300, 0, 400)
-		local targetSize = isMobile and UDim2.new(0.9, 0, 0.85, 0) or UDim2.new(0, 350, 0, 450)
+		local startSize  = UDim2.fromScale(0.8, 0.7)
+		local targetSize = UDim2.fromScale(0.9, 0.8)
+		local dur = GuiService.ReducedMotionEnabled and 0 or Theme.Motion.Base
 		panel.Size = startSize
-		TweenService:Create(panel, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Size = targetSize}):Play()
+		TweenService:Create(panel, TweenInfo.new(dur, Theme.Motion.Easing, Theme.Motion.EasingDirection), {Size = targetSize}):Play()
 		if _G.ConfigIcon and not _G.ConfigIcon.isSelected then
 			_G.ConfigIcon:select()
 		end
 	else
-		local targetSize = isMobile and UDim2.new(0.8, 0, 0.75, 0) or UDim2.new(0, 300, 0, 400)
-		local tw = TweenService:Create(panel, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Size = targetSize})
+		local targetSize = UDim2.fromScale(0.8, 0.7)
+		local dur = GuiService.ReducedMotionEnabled and 0 or Theme.Motion.Fast
+		local tw = TweenService:Create(panel, TweenInfo.new(dur, Theme.Motion.Easing, Enum.EasingDirection.In), {Size = targetSize})
 		tw:Play()
 		tw.Completed:Wait()
 		panel.Visible = false
@@ -180,16 +158,19 @@ local function setupToggle(frame, varName, attributeName)
 	local knob = btn:WaitForChild("Knob")
 	local state = player:GetAttribute(attributeName) == true
 
-	-- Aplicar tema ao toggle
-	btn.BackgroundColor3 = PANEL
-	local bs = btn:FindFirstChildOfClass("UIStroke")
-	if bs then bs.Color = STROKE end
+	-- Tema do toggle (tokens)
+	btn.BackgroundColor3 = Theme.Colors.SurfaceSunken
+	btn.TextColor3 = Theme.Colors.TextMuted
 
 	local function updateVisuals()
 		local targetX = state and UDim2.new(1, -24, 0.5, -11) or UDim2.new(0, 2, 0.5, -11)
-		local targetColor = state and ACCENT or Color3.fromRGB(40, 40, 50)
-		TweenService:Create(knob, TweenInfo.new(0.2), {Position = targetX}):Play()
-		TweenService:Create(btn, TweenInfo.new(0.2), {BackgroundColor3 = targetColor}):Play()
+		local targetColor = state and Theme.Colors.Accent or Theme.Colors.SurfaceSunken
+		local dur = GuiService.ReducedMotionEnabled and 0 or Theme.Motion.Fast
+		btn.Text = state and "LIGADO" or "DESLIGADO"
+		btn.TextColor3 = state and Theme.Colors.TextOnAccent or Theme.Colors.TextMuted
+		btn.TextXAlignment = state and Enum.TextXAlignment.Left or Enum.TextXAlignment.Right
+		TweenService:Create(knob, TweenInfo.new(dur), {Position = targetX}):Play()
+		TweenService:Create(btn, TweenInfo.new(dur), {BackgroundColor3 = targetColor}):Play()
 	end
 
 	btn.Activated:Connect(function()
@@ -218,18 +199,17 @@ local volumeFrame = list:WaitForChild("Volume")
 local sliderBg = volumeFrame:WaitForChild("SliderBg")
 local fill = sliderBg:WaitForChild("Fill")
 
--- Tema slider
-sliderBg.BackgroundColor3 = PANEL
-fill.BackgroundColor3 = ACCENT
+-- Tema slider (tokens)
+fill.BackgroundColor3 = Theme.Colors.Accent
 local sc = sliderBg:FindFirstChildOfClass("UICorner")
-if not sc then makeCorner(4, sliderBg) end
+if sc then sc.CornerRadius = UDim.new(1, 0) else makeCorner(1, sliderBg) end
 local fc = fill:FindFirstChildOfClass("UICorner")
-if not fc then makeCorner(4, fill) end
+if fc then fc.CornerRadius = UDim.new(1, 0) else makeCorner(1, fill) end
 
 local dragging = false
 
 local function setSliderVisual(percent)
-	fill.Size = UDim2.new(percent, 0, 1, 0)
+	fill.Size = UDim2.new(percent, 0, 0, 6)
 end
 
 local function updateSlider(input)
@@ -268,3 +248,17 @@ UserInputService.InputChanged:Connect(function(input)
 		updateSlider(input)
 	end
 end)
+
+-- Gamepad/teclado: D-pad e setas ajustam o volume quando o slider esta selecionado
+UINavigation.bindSlider(sliderBg, {
+	step = 0.05,
+	get = function()
+		return player:GetAttribute("Config_Volume") or 0.5
+	end,
+	set = function(value)
+		setSliderVisual(value)
+		player:SetAttribute("Config_Volume", value)
+	end,
+})
+
+UINavigation.attach(panel)

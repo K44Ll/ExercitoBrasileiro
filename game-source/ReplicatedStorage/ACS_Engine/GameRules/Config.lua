@@ -45,7 +45,7 @@ local ServerConfig = {
 	,CrouchRecover = .5					--- Stamina recovery while crouching
 	,ProneRecover = 1					--- Stamina recovery while lying
 
-	,InteractionMenuKey = Enum.KeyCode.Unknown
+	,InteractionMenuKey = Enum.KeyCode.LeftAlt
 	
 	,BuildingEnabled = true
 	,BuildingKey = Enum.KeyCode.RightAlt

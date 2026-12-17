@@ -1,3 +1,30 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+-- Fallback (QA-43): se o require falhar (thread sandboxed em harness/plugin) ou o
+-- módulo estiver ausente, a Billboard ainda é criada com o tema padrão em vez de
+-- derrubar o script inteiro. Valores iguais aos de ReplicatedStorage.UITheme.
+local FALLBACK_THEME = {
+	Colors = {
+		Background = Color3.fromRGB(12, 17, 14),
+		Surface = Color3.fromRGB(21, 29, 24),
+		Border = Color3.fromRGB(49, 70, 57),
+		Text = Color3.fromRGB(238, 244, 239),
+		TextMuted = Color3.fromRGB(157, 173, 162),
+	},
+}
+
+local UITheme = FALLBACK_THEME
+local themeModule = ReplicatedStorage:FindFirstChild("UITheme")
+if themeModule then
+	local ok, loaded = pcall(require, themeModule)
+	if ok and type(loaded) == "table" and type(loaded.Colors) == "table" then
+		UITheme = loaded
+	else
+		warn("[Armario] UITheme indisponível; usando tema de fallback:", loaded)
+	end
+else
+	warn("[Armario] UITheme ausente em ReplicatedStorage; usando tema de fallback.")
+end
 local part = script.Parent
 
 ---------------------------------------------------
@@ -28,7 +55,7 @@ frame.Parent = UI
 
 frame.Size = UDim2.new(1, 0, 1, 0)
 
-frame.BackgroundColor3 = Color3.fromRGB(12, 17, 14)
+frame.BackgroundColor3 = UITheme.Colors.Background
 
 frame.BackgroundTransparency = 0.15
 
@@ -52,9 +79,9 @@ local stroke = Instance.new("UIStroke")
 
 stroke.Parent = frame
 
-stroke.Thickness = 2
+stroke.Thickness = 1
 
-stroke.Color = Color3.fromRGB(49, 70, 57)
+stroke.Color = UITheme.Colors.Border
 
 stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 
@@ -67,8 +94,8 @@ local gradient = Instance.new("UIGradient")
 gradient.Parent = frame
 
 gradient.Color = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(21, 29, 24)),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 17, 14))
+	ColorSequenceKeypoint.new(0, UITheme.Colors.Surface),
+	ColorSequenceKeypoint.new(1, UITheme.Colors.Background)
 })
 
 gradient.Rotation = 90
@@ -90,9 +117,10 @@ text.Position = UDim2.new(0, 10, 0, 0)
 
 text.Font = Enum.Font.GothamBlack
 
-text.TextScaled = true
+text.TextScaled = false
+text.TextSize = 20
 
-text.TextColor3 = Color3.fromRGB(238, 244, 239)
+text.TextColor3 = UITheme.Colors.Text
 
 text.RichText = true
 
@@ -114,9 +142,10 @@ sub.Position = UDim2.new(0, 10, 1, -22)
 
 sub.Font = Enum.Font.Gotham
 
-sub.TextScaled = true
+sub.TextScaled = false
+sub.TextSize = 12
 
-sub.TextColor3 = Color3.fromRGB(157, 173, 162)
+sub.TextColor3 = UITheme.Colors.TextMuted
 
 sub.Text = "Interaja para acessar"
 

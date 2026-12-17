@@ -1,5 +1,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UITheme = require(ReplicatedStorage:WaitForChild("UITheme"))
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local player = Players.LocalPlayer
@@ -28,7 +29,7 @@ local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainFrame"
 mainFrame.Size = UDim2.new(0, 0, 0, 50) -- Começa fechado (0 de largura)
 mainFrame.Position = UDim2.new(0.5, 0, 1, -80) -- Centralizado
-mainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+mainFrame.BackgroundColor3 = UITheme.Colors.Surface
 mainFrame.BackgroundTransparency = 1 -- Transparente no inicio
 mainFrame.BorderSizePixel = 0
 mainFrame.ClipsDescendants = false -- Sugestoes ficam acima da barra e precisam aparecer
@@ -39,7 +40,7 @@ uiCorner.CornerRadius = UDim.new(0, 8)
 uiCorner.Parent = mainFrame
 
 local uiStroke = Instance.new("UIStroke")
-uiStroke.Color = Color3.fromRGB(255, 255, 255)
+uiStroke.Color = UITheme.Colors.Text
 uiStroke.Transparency = 1
 uiStroke.Thickness = 1.5
 uiStroke.Parent = mainFrame
@@ -55,7 +56,7 @@ icon.BackgroundTransparency = 1
 icon.Text = "⚡"
 icon.Font = Enum.Font.GothamBold
 icon.TextSize = 22
-icon.TextColor3 = Color3.fromRGB(255, 215, 0)
+icon.TextColor3 = UITheme.Colors.Warning
 icon.TextTransparency = 1
 icon.Parent = mainFrame
 
@@ -65,14 +66,18 @@ textBox.Size = UDim2.new(0, 380, 1, 0)
 textBox.Position = UDim2.new(0, 35, 0, 0)
 textBox.BackgroundTransparency = 1
 textBox.TextXAlignment = Enum.TextXAlignment.Left
-textBox.TextColor3 = Color3.fromRGB(255, 255, 255)
-textBox.PlaceholderColor3 = Color3.fromRGB(150, 150, 160)
+textBox.TextColor3 = UITheme.Colors.Text
+textBox.PlaceholderColor3 = UITheme.Colors.TextMuted
 textBox.PlaceholderText = "Digite um comando... (ex: kill thcruz)"
 textBox.Text = ""
 textBox.Font = Enum.Font.GothamMedium
 textBox.TextSize = 18
 textBox.TextTransparency = 1
 textBox.ClearTextOnFocus = false
+-- Barra fechada (largura 0) nao pode capturar clique: o TextBox de 380 px
+-- continua na tela por ClipsDescendants=false e bloqueia botoes de outras GUIs.
+textBox.Active = false
+textBox.Visible = false
 textBox.Parent = mainFrame
 
 -- SUGGESTIONS CONTAINER (DROPDOWN)
@@ -81,7 +86,7 @@ suggContainer.Name = "Suggestions"
 suggContainer.Size = UDim2.new(1, 0, 0, 0)
 suggContainer.Position = UDim2.new(0, 0, 0, -10)
 suggContainer.AnchorPoint = Vector2.new(0, 1)
-suggContainer.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+suggContainer.BackgroundColor3 = UITheme.Colors.SurfaceRaised
 suggContainer.BackgroundTransparency = 0.1
 suggContainer.ClipsDescendants = true
 suggContainer.Parent = mainFrame
@@ -91,7 +96,7 @@ suggCorner.CornerRadius = UDim.new(0, 8)
 suggCorner.Parent = suggContainer
 
 local suggStroke = Instance.new("UIStroke")
-suggStroke.Color = Color3.fromRGB(255, 255, 255)
+suggStroke.Color = UITheme.Colors.Text
 suggStroke.Transparency = 1
 suggStroke.Thickness = 1
 suggStroke.Parent = suggContainer
@@ -115,6 +120,8 @@ local selectedIndex = 1
 
 local function toggleAdminBar()
 	isVisible = not isVisible
+	textBox.Active = isVisible
+	textBox.Visible = isVisible
 	if isVisible then
 		-- ANIMAÇÃO DE ABRIR A LINHA
 		TweenService:Create(mainFrame, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundTransparency = 0.1}):Play()
@@ -167,17 +174,17 @@ if isTouchOnly then
 	adminToggle.Name = "AdminToggle"
 	adminToggle.Size = UDim2.fromOffset(44, 44)
 	adminToggle.Position = UDim2.new(0, 8, 0, 8)
-	adminToggle.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+	adminToggle.BackgroundColor3 = UITheme.Colors.SurfaceRaised
 	adminToggle.BackgroundTransparency = 0.2
 	adminToggle.Text = "⚡"
 	adminToggle.TextSize = 20
 	adminToggle.Font = Enum.Font.GothamBold
-	adminToggle.TextColor3 = Color3.fromRGB(255, 215, 0)
+	adminToggle.TextColor3 = UITheme.Colors.Warning
 	adminToggle.Parent = screenGui
 	local adminToggleCorner = Instance.new("UICorner")
 	adminToggleCorner.CornerRadius = UDim.new(0, 8)
 	adminToggleCorner.Parent = adminToggle
-	adminToggle.MouseButton1Click:Connect(toggleAdminBar)
+	adminToggle.Activated:Connect(toggleAdminBar)
 end
 
 local function clearSuggestions()
@@ -190,7 +197,7 @@ end
 local function createSuggestionItem(text, subText, imageId)
 	local item = Instance.new("Frame")
 	item.Size = UDim2.new(1, 0, 0, 40)
-	item.BackgroundColor3 = Color3.fromRGB(40, 40, 45)
+	item.BackgroundColor3 = UITheme.Colors.Border
 	item.BackgroundTransparency = 1
 	item.BorderSizePixel = 0
 	
@@ -218,7 +225,7 @@ local function createSuggestionItem(text, subText, imageId)
 	title.Text = text
 	title.Font = Enum.Font.GothamMedium
 	title.TextSize = 16
-	title.TextColor3 = Color3.fromRGB(220, 220, 225)
+	title.TextColor3 = UITheme.Colors.Text
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.Parent = item
 	
@@ -230,7 +237,7 @@ local function createSuggestionItem(text, subText, imageId)
 		sub.Text = subText
 		sub.Font = Enum.Font.Gotham
 		sub.TextSize = 12
-		sub.TextColor3 = Color3.fromRGB(150, 150, 150)
+		sub.TextColor3 = UITheme.Colors.TextMuted
 		sub.TextXAlignment = Enum.TextXAlignment.Right
 		sub.Parent = item
 	end

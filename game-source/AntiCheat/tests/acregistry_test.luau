@@ -376,4 +376,161 @@ H:test("REG-23 enforcement promovido por evidencia", function()
 	end
 end)
 
+-- ── Cobertura estendida (AM-32) ─────────────────────────────
+
+local EXTENDED_KEYS = {
+	"economy.heistBuyJammer", "economy.heistBuyFAL", "economy.heistSellJewels", "economy.sendPix",
+	"world.radioAction", "world.radioId", "world.armario", "world.mainMenu", "world.enviarDevice",
+	"world.privateCreate", "world.privateJoin", "world.recruitmentChat", "remote.cdaSignal",
+	"acs.grenade", "acs.surrender", "acs.drag", "acs.squad", "acs.atirar", "acs.gunStance", "acs.headRot",
+}
+
+H:test("REG-24 cobertura estendida registrada com rate e arity coerentes", function()
+	local guard, registered = newFakeGuard()
+	ACRemoteRegistry.install(guard, fullDeps())
+	for _, key in ipairs(EXTENDED_KEYS) do
+		local schema = registered[key]
+		Harness.truthy(schema, "registrado: " .. key)
+		Harness.equal(schema.enforce, false, "sombra: " .. key)
+		Harness.truthy(schema.rate.burst > 0 and schema.rate.perSecond > 0, "rate: " .. key)
+		local maxArgs = schema.maxArgs or #schema.args
+		Harness.truthy(maxArgs >= #schema.args, "maxArgs >= args: " .. key)
+	end
+	Harness.equal(#ACRemoteRegistry.definitions, 36)
+end)
+
+H:test("REG-25 Grenade rejeita CFrame longe, direcao nao unitaria e Power fora da faixa", function()
+	local guard, registered = newFakeGuard()
+	ACRemoteRegistry.install(guard, fullDeps())
+	local schema = registered["acs.grenade"]
+	Harness.equal(schema.args[3](roblox.CFrame.new(10, 0, 0)), true, "CFrame perto")
+	Harness.equal(schema.args[3](roblox.CFrame.new(100, 0, 0)), false, "CFrame longe")
+	Harness.equal(schema.args[4](roblox.Vector3.new(0, 0, 1)), true, "LookVector unitario")
+	Harness.equal(schema.args[4](roblox.Vector3.new(0, 0, 2)), false, "LookVector nao unitario")
+	Harness.equal(schema.args[5](150), true, "Power 150")
+	Harness.equal(schema.args[5](151), false, "Power 151")
+	Harness.equal(schema.args[5](0 / 0), false, "Power NaN")
+end)
+
+H:test("REG-26 SendPix rejeita NaN, infinito, valor fora da faixa e nome longo", function()
+	local guard, registered = newFakeGuard()
+	ACRemoteRegistry.install(guard, fullDeps())
+	local amount = registered["economy.sendPix"].args[2]
+	local name = registered["economy.sendPix"].args[1]
+	Harness.equal(amount(100), true)
+	Harness.equal(amount(2147483647), true)
+	Harness.equal(amount(0 / 0), false, "NaN")
+	Harness.equal(amount(math.huge), false, "inf")
+	Harness.equal(amount(-1), false, "negativo")
+	Harness.equal(amount(2147483648), false, "acima do teto")
+	Harness.equal(name(("a"):rep(50)), true)
+	Harness.equal(name(("a"):rep(51)), false)
+end)
+
+H:test("REG-27 RadioAction aceita acoes reais e rejeita acao desconhecida", function()
+	local guard, registered = newFakeGuard()
+	ACRemoteRegistry.install(guard, fullDeps())
+	local action = registered["world.radioAction"].args[1]
+	local value = registered["world.radioAction"].args[2]
+	for _, real in { "Play", "Pause", "Volume", "Speed", "Show", "Hide" } do
+		Harness.equal(action(real), true, real)
+	end
+	Harness.equal(action("Explode"), false)
+	Harness.equal(value(2), true)
+	Harness.equal(value("123456"), true)
+	Harness.equal(value("abc"), false)
+	Harness.equal(value(1.5), false, "id fracionario")
+	Harness.equal(value(nil), true, "opcional")
+end)
+
+H:test("REG-28 Squad aceita os nomes do HUD e rejeita time inexistente", function()
+	local guard, registered = newFakeGuard()
+	ACRemoteRegistry.install(guard, fullDeps())
+	local squad = registered["acs.squad"].args[1]
+	for _, real in { "Alpha", "Bravo", "Charlie", "Delta", "" } do
+		Harness.equal(squad(real), true, "[" .. real .. "]")
+	end
+	Harness.equal(squad("Echo"), false)
+	Harness.equal(registered["acs.squad"].args[2](roblox.Color3.new(1, 0, 0)), true)
+	Harness.equal(registered["acs.squad"].args[2]("vermelho"), false)
+end)
+
+H:test("REG-29 Armario so aceita acoes conhecidas", function()
+	local guard, registered = newFakeGuard()
+	ACRemoteRegistry.install(guard, fullDeps())
+	local action = registered["world.armario"].args[1]
+	for _, real in { "Equip", "Add", "Sync" } do
+		Harness.equal(action(real), true, real)
+	end
+	Harness.equal(action("Remove"), false)
+	Harness.equal(registered["world.armario"].args[2]("Acessorio"), true)
+	Harness.equal(registered["world.armario"].args[2](123), false)
+end)
+
+H:test("REG-30 Recrutamento limita indice e tamanho da fala", function()
+	local guard, registered = newFakeGuard()
+	ACRemoteRegistry.install(guard, fullDeps())
+	local index = registered["world.recruitmentChat"].args[1]
+	local msg = registered["world.recruitmentChat"].args[2]
+	Harness.equal(index(1), true)
+	Harness.equal(index(70), true)
+	Harness.equal(index(0), false)
+	Harness.equal(index(71), false)
+	Harness.equal(index(1.5), false)
+	Harness.equal(msg(("a"):rep(1024)), true)
+	Harness.equal(msg(("a"):rep(1025)), false)
+end)
+
+H:test("REG-31 CreateServer valida trainingInfo", function()
+	local guard, registered = newFakeGuard()
+	ACRemoteRegistry.install(guard, fullDeps())
+	local schema = registered["world.privateCreate"]
+	Harness.equal(schema.args[1](nil), true, "nil")
+	Harness.equal(schema.args[1]({ type = "Treinamento" }), true)
+	Harness.equal(schema.args[1]({ type = { 1 } }), true, "forma limitada; contexto decide")
+	Harness.equal(schema.context(nil, { nil }), true)
+	Harness.equal(schema.context(nil, { { type = "Treinamento" } }), true)
+	Harness.equal(schema.context(nil, { { type = { 1 } } }), false, "tipo tabela")
+	Harness.equal(schema.context(nil, { { outro = 1 } }), false, "sem type")
+end)
+
+H:test("REG-32 Surrender/Drag aceitam nil e rejeitam tipos errados", function()
+	local guard, registered = newFakeGuard()
+	ACRemoteRegistry.install(guard, fullDeps())
+	for _, key in { "acs.surrender", "acs.drag" } do
+		local validator = registered[key].args[1]
+		Harness.equal(validator(nil), true, key .. " nil")
+		Harness.equal(validator("player"), false, key .. " string")
+		Harness.equal(validator(123), false, key .. " number")
+	end
+end)
+
+H:test("REG-33 MainMenu e EnviarDevice usam enums fechados", function()
+	local guard, registered = newFakeGuard()
+	ACRemoteRegistry.install(guard, fullDeps())
+	Harness.equal(registered["world.mainMenu"].args[1]("Play"), true)
+	Harness.equal(registered["world.mainMenu"].args[1]("Stop"), false)
+	for _, real in { "M", "P", "C" } do
+		Harness.equal(registered["world.enviarDevice"].args[1](real), true, real)
+	end
+	Harness.equal(registered["world.enviarDevice"].args[1]("X"), false)
+end)
+
+H:test("REG-34 relays ACS mantem os tetos do handler", function()
+	local guard, registered = newFakeGuard()
+	ACRemoteRegistry.install(guard, fullDeps())
+	local expected = {
+		["acs.atirar"] = { burst = 40, perSecond = 20 },
+		["acs.gunStance"] = { burst = 30, perSecond = 15 },
+		["acs.headRot"] = { burst = 10, perSecond = 5 },
+	}
+	for key, rate in pairs(expected) do
+		Harness.equal(registered[key].rate.burst, rate.burst, key)
+		Harness.equal(registered[key].rate.perSecond, rate.perSecond, key)
+	end
+	Harness.equal(registered["acs.gunStance"].args[1](3), true)
+	Harness.equal(registered["acs.gunStance"].args[1](4), false)
+	Harness.equal(registered["acs.gunStance"].args[1](-3), false)
+end)
+
 H:finish()

@@ -1,90 +1,64 @@
 local frame = script.Parent.Parent:WaitForChild("Frame")
 
-local function applyTheme()
-	local BG     = Color3.fromRGB(10, 16, 10)
-	local PANEL  = Color3.fromRGB(18, 28, 18)
-	local ACCENT = Color3.fromRGB(72, 200, 72)
-	local ACCDIM = Color3.fromRGB(40, 110, 40)
-	local RED    = Color3.fromRGB(195, 45, 45)
-	local TEXT   = Color3.fromRGB(210, 230, 210)
-	local STROKE = Color3.fromRGB(50, 90, 50)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Theme = require(ReplicatedStorage:WaitForChild("UITheme"))
+local UINavigation = require(ReplicatedStorage:WaitForChild("UINavigation"))
 
-	-- Frame principal
-	frame.BackgroundColor3 = BG
+local function applyTheme()
+	local frame = script.Parent.Parent:WaitForChild("Frame")
+	local C = Theme.Colors
+
+	frame.BackgroundColor3 = C.Surface
 	frame.BorderSizePixel = 0
 	local c = frame:FindFirstChildOfClass("UICorner")
-	if c then c.CornerRadius = UDim.new(0, 14) end
+	if c then c.CornerRadius = UDim.new(0, Theme.Radius.Panel) end
 	local s = frame:FindFirstChildOfClass("UIStroke")
-	if s then s.Color = STROKE s.Thickness = 1.5 end
-	
-	-- Linha decorativa
-	local hline = frame:FindFirstChild("HeaderLine")
-	if not hline then
-		hline = Instance.new("Frame")
-		hline.Name = "HeaderLine"
-		hline.Size = UDim2.new(0.8, 0, 0, 2)
-		hline.Position = UDim2.new(0.1, 0, 0, 0)
-		hline.BackgroundColor3 = ACCENT
-		hline.BorderSizePixel = 0
-		hline.ZIndex = 3
-		hline.Parent = frame
-		local hc = Instance.new("UICorner")
-		hc.CornerRadius = UDim.new(0, 1)
-		hc.Parent = hline
-	end
+	if s then s.Color = C.Border s.Thickness = Theme.Stroke.Thickness end
 
-	-- Titulo
 	local title = frame:FindFirstChild("LojaTitle")
 	if title then
-		title.TextColor3 = TEXT
-		title.Font = Enum.Font.GothamBlack
+		title.TextColor3 = C.Text
+		title.Font = Theme.Typography.Family.Display
+		title.TextSize = Theme.Typography.Sizes.Title
 	end
 
-	-- Fechar
 	local fechar = frame:FindFirstChild("BTN_FECHA")
 	if fechar then
-		fechar.BackgroundColor3 = RED
-		fechar.TextColor3 = Color3.new(1,1,1)
-		fechar.Font = Enum.Font.GothamBold
+		fechar.BackgroundColor3 = C.SurfaceRaised
+		fechar.TextColor3 = C.Text
+		fechar.Font = Theme.Fonts.Bold
+		fechar.TextSize = Theme.Typography.Sizes.Body
 		local fc = fechar:FindFirstChildOfClass("UICorner")
-		if not fc then
-			fc = Instance.new("UICorner")
-			fc.CornerRadius = UDim.new(0, 8)
-			fc.Parent = fechar
-		end
+		if fc then fc.CornerRadius = UDim.new(0, Theme.Radius.Control) end
 	end
 
-	-- Items
 	for _, childName in ipairs({"VIP", "RADIO", "DINHEIRO2X"}) do
 		local item = frame:FindFirstChild(childName)
 		if item then
-			item.BackgroundColor3 = PANEL
+			item.BackgroundColor3 = C.SurfaceRaised
 			local ic = item:FindFirstChildOfClass("UICorner")
-			if ic then ic.CornerRadius = UDim.new(0, 12) end
+			if ic then ic.CornerRadius = UDim.new(0, Theme.Radius.Panel) end
 			local is = item:FindFirstChildOfClass("UIStroke")
-			if is then is.Color = STROKE is.Thickness = 1.5 end
-			
+			if is then is.Color = C.Border is.Thickness = Theme.Stroke.Thickness end
 			for _, child in ipairs(item:GetChildren()) do
 				if child:IsA("TextLabel") then
-					child.TextColor3 = TEXT
-					child.Font = Enum.Font.GothamBold
-				elseif child:IsA("TextButton") then
-					child.BackgroundColor3 = ACCDIM
-					child.TextColor3 = Color3.new(1,1,1)
-					child.Font = Enum.Font.GothamBold
-					local bc = child:FindFirstChildOfClass("UICorner")
-					if not bc then
-						bc = Instance.new("UICorner")
-						bc.CornerRadius = UDim.new(0, 8)
-						bc.Parent = child
+					if child.Name == "Description" then
+						child.TextColor3 = C.TextMuted
 					else
-						bc.CornerRadius = UDim.new(0, 8)
+						child.TextColor3 = C.Text
 					end
+				elseif child:IsA("TextButton") then
+					child.BackgroundColor3 = C.Accent
+					child.TextColor3 = C.TextOnAccent
+					child.Font = Theme.Fonts.Bold
+					local bc = child:FindFirstChildOfClass("UICorner")
+					if bc then bc.CornerRadius = UDim.new(0, Theme.Radius.Control) end
 				end
 			end
 		end
 	end
 end
+
 applyTheme()
 local btn = script.Parent
 
@@ -165,7 +139,13 @@ if isMobile then
 		end
 	end)
 else
-	btn.MouseButton1Click:Connect(function()
+	btn.Activated:Connect(function()
 		frame.Visible = true
 	end)
 end
+
+UINavigation.attach(frame, {
+	onClose = function()
+		frame.Visible = false
+	end,
+})

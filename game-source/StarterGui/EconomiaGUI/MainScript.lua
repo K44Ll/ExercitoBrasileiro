@@ -7,10 +7,11 @@ local Players          = game:GetService("Players")
 local RS               = game:GetService("ReplicatedStorage")
 local TweenService     = game:GetService("TweenService")
 local UIS              = game:GetService("UserInputService")
-local isMobile         = UIS.TouchEnabled or (workspace.CurrentCamera ~= nil and workspace.CurrentCamera.ViewportSize.X <= 900)
+local isMobile         = UIS.PreferredInput == Enum.PreferredInput.Touch or (workspace.CurrentCamera ~= nil and workspace.CurrentCamera.ViewportSize.X <= 900)
 
 local plr    = Players.LocalPlayer
 local gui    = script.Parent -- ScreenGui
+local UINavigation = require(RS:WaitForChild("UINavigation"))
 
 -- ===================================================
 -- PALETA PADRAO
@@ -29,7 +30,7 @@ local FONT    = Enum.Font.GothamBold
 -- HELPERS
 -- ===================================================
 local function fmt(n)
-	n = math.floor(n)
+	n = math.floor(tonumber(n) or 0)
 	if n >= 1e15 then
 		return string.format("%.2fQd", n / 1e15)
 	elseif n >= 1e12 then
@@ -98,8 +99,9 @@ local hudFrame = Instance.new("Frame")
 hudFrame.Name = "HUD_Economia"
 if isMobile then
 	hudFrame.Size = UDim2.new(0, 184, 0, 48)
-	hudFrame.Position = UDim2.new(0, 12, 1, -12)
-	hudFrame.AnchorPoint = Vector2.new(0, 1)
+	-- Acima da zona do joystick virtual e abaixo do GPS/Esquadrao (canto superior esquerdo)
+	hudFrame.Position = UDim2.new(0.01, 0, 0.46, 0)
+	hudFrame.AnchorPoint = Vector2.new(0, 0)
 else
 	hudFrame.Size = UDim2.new(0, 220, 0, 50)
 	hudFrame.Position = UDim2.new(0, 15, 1, -15)
@@ -176,6 +178,12 @@ popup.BorderSizePixel = 0
 popup.Visible = false
 popup.ZIndex = 20
 popup.Parent = gui
+
+UINavigation.attach(popup, {
+	onClose = function()
+		popup.Visible = false
+	end,
+})
 corner(popup, 8)
 uiStroke(popup, STROKE, 2)
 
@@ -308,7 +316,7 @@ atualizaMoney(dinheiro.Value)
 dinheiro:GetPropertyChangedSignal("Value"):Connect(atualizaMoney)
 
 -- Toggle popup
-btnPlus.MouseButton1Click:Connect(function()
+btnPlus.Activated:Connect(function()
 	popup.Visible = not popup.Visible
 	if popup.Visible then
 		feedbackLabel.Visible = false
@@ -316,11 +324,12 @@ btnPlus.MouseButton1Click:Connect(function()
 		inputBox.Text = ""
 	end
 end)
-btnFecha.MouseButton1Click:Connect(function()
+btnFecha.Activated:Connect(function()
 	popup.Visible = false
 end)
 
 -- Hover no +
+btnPlus:SetAttribute("CustomHover", true)
 btnPlus.MouseEnter:Connect(function()
 	TweenService:Create(btnPlus, TweenInfo.new(0.15), {BackgroundColor3 = ACCENT}):Play()
 end)
@@ -355,7 +364,7 @@ local function showFeedback(msg, isOk)
 	end)
 end
 
-btnResgatar.MouseButton1Click:Connect(function()
+btnResgatar.Activated:Connect(function()
 	local code = inputBox.Text
 	if code == "" then return end
 	resgataEvt:FireServer(code)

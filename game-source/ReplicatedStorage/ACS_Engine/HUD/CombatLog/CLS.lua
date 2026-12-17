@@ -22,4 +22,4 @@ function Close()
 end
 
 Evt.Event:Connect(Refresh)
-script.Parent.HUD.Close.MouseButton1Click:Connect(Close)
+script.Parent.HUD.Close.Activated:Connect(Close)

@@ -97,20 +97,6 @@
         "a": 1,
         "rgb": 8434624
       }
-    },
-    {
-      "query": "path:\"13 - Redesign de UI\"  ",
-      "color": {
-        "a": 1,
-        "rgb": 14972838
-      }
-    },
-    {
-      "query": "path:\"14 - EB Evolution\"  ",
-      "color": {
-        "a": 1,
-        "rgb": 5592405
-      }
     }
   ],
   "collapse-display": true,
@@ -118,11 +104,11 @@
   "textFadeMultiplier": 0,
   "nodeSizeMultiplier": 1,
   "lineSizeMultiplier": 1,
-  "collapse-forces": true,
-  "centerStrength": 0.518713248970312,
-  "repelStrength": 10,
+  "collapse-forces": false,
+  "centerStrength": 0,
+  "repelStrength": 20,
   "linkStrength": 1,
-  "linkDistance": 250,
-  "scale": 0.3646244477520288,
+  "linkDistance": 500,
+  "scale": 0.13304195814269082,
   "close": true
 }

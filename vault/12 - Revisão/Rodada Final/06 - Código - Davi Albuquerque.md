@@ -59,9 +59,75 @@ Todos os 170 `BaseScript` + 137 `ModuleScript` do DataModel compilam. Nenhuma l�
 
 **Nenhuma.** A rodada é somente leitura no Studio e nenhum finding exige correção urgente: o único de gravidade Média (K-07) está no `ACS_Server`, que pertence a outro agente nesta rodada. Nada foi editado no jogo.
 
-## Veredito
+## Correção pós-QA (UI)
 
-**Sem regressões.** O núcleo de código está sintaticamente íntegro (307/307 compilam), sem requiere quebrado, sem tombstone com consumidor e sem duplicata nova em módulos de jogo. Resta 1 finding Médio conhecido (K-07, metade no `ACS_Server`) e dívidas Baixas/Info já documentadas.
+### QA-43 (S2) — `cannot require 'UITheme' ... calling thread is sandboxed` nas 24 cópias de `Workspace.*.Armario-armario.Part.Script`
+
+**Sintoma:** a Billboard do armário não é criada.
+
+**Investigação (confirmado):**
+- São 24 `Script` (mais 24 `LocalScript` correlatos), todos `RunContext = Legacy`, com fonte idêntica entre as 24 cópias.
+- A l. 1 era `local UITheme = require(game:GetService("ReplicatedStorage"):WaitForChild("UITheme"))`, sem proteção.
+- `UITheme` existe em `ReplicatedStorage` e o `require` dele funciona na thread principal do Studio: teste via `execute_luau` com `loadstring` → `pcall(require) ok=true, resultado=table`.
+- "calling thread is sandboxed" é erro de **contexto de execução restrito** (plugin/harness/loadstring sandbox), não do caminho `Workspace` → `ReplicatedStorage`: em server Scripts o require é legal. **Inferido:** o QA executou o script em um contexto sandboxed; não reproduzi o bloqueio com o `execute_luau` deste MCP (lá o require funciona).
+- O `LocalScript` correlato (`PROMPT.ProximityPrompt.LocalScript`, 24 cópias) não requer `UITheme`; só abre a GUI.
+
+**Correção:** fallback local do tema + `pcall(require)`:
+
+```lua
+local UITheme = FALLBACK_THEME
+local themeModule = ReplicatedStorage:FindFirstChild("UITheme")
+if themeModule then
+	local ok, loaded = pcall(require, themeModule)
+	if ok and type(loaded) == "table" and type(loaded.Colors) == "table" then
+		UITheme = loaded
+	else
+		warn("[Armario] UITheme indisponível; usando tema de fallback:", loaded)
+	end
+else
+	warn("[Armario] UITheme ausente em ReplicatedStorage; usando tema de fallback.")
+end
+```
+
+Se o require funciona, o resultado é idêntico ao anterior; se falha (sandbox) ou o módulo some, a Billboard é criada com as mesmas cores em `FALLBACK_THEME`.
+
+**Replicação nas 24 cópias:** o `multi_edit` aplicou no representante, mas o MCP só endereça a primeira instância de um caminho duplicado (8 cópias em `Build-EB`); as outras 23 foram propagadas por `execute_luau` copiando o bloco exato do representante. Resultado verificado: `total=24 iguais=24 compilam=24 com_linha_antiga=0`.
+
+### Causa raiz definitiva e correção de `Sandboxed` (QA-43)
+
+**Correção da hipótese anterior:** o sandbox **não** era artefato de harness. Rafael identificou `Sandboxed = true` nos `Model Armario-armario` — propriedade real do DataModel. Threads de scripts descendentes de instância sandboxed não podem `require` módulos fora do sandbox (`UITheme.Sandboxed = false`).
+
+**Contagem antes (confirmada por `execute_luau`):** 40 instâncias sandboxed = 24 `Model Armario-armario` + 16 `UnionOperation` (Unions de bandeiras/modelos, sem scripts descendentes).
+
+**Ação:** `Sandboxed = false` nos 24 Models do armário (1 no teste + 23 na execução de correção; `alterados=23 falhas=0`).
+
+**Contagem depois:** `Armario ainda sandboxed = 0`; restam 16 sandboxed (apenas as Unions, sem scripts). Verificação final: `models Armario=24 com Sandboxed=false=24`, `scripts Part.Script=24 com fallback=24 compilam=24 iguais=24`.
+
+**Mantido:** o `pcall(require)` + `FALLBACK_THEME` continua como cinto de segurança (se o módulo sumir ou voltar a ser sandboxed, a Billboard ainda é criada).
+
+**Pendência (fora do meu escopo):** as 16 `UnionOperation` sandboxed não têm scripts hoje, então não causam o QA-43; recomendo limpar `Sandboxed` delas na rodada de mapa.
+
+**Nota de sessão:** o Studio foi reiniciado durante esta rodada e reconectou como `studio_id 0fe4df79-cd99-41a1-a8a4-56f0f9d523da` (mesmo place). Os patches anteriores (fallback, `fmt`, shim do `Thread`) persistiram no DataModel; não houve mudança de fonte nesta correção de `Sandboxed`, então os snapshots permanecem os mesmos.
+
+### `fmt(nil)` na Economia
+
+`StarterGui.EconomiaGUI.MainScript` l. 33: `n = math.floor(n)` → `n = math.floor(tonumber(n) or 0)`. `nil`/string numérica não derrubam mais o HUD; números continuam iguais. Verificado com `loadstring`: sintaxe ok, guarda presente.
+
+### Outros achados da investigação
+
+- Nenhum outro erro de código relacionado. Nenhum outro script em `Workspace` referencia `UITheme`; os demais consumidores estão em `ReplicatedStorage`, `StarterGui`, `StarterPlayer` e `ServerScriptService`.
+- Surgiram módulos novos no pós-QA (`ReplicatedStorage.UIComponents`, `ReplicatedStorage.UINavigation`) — compilam, mas não foram revisados em profundidade.
+- K-08 segue meio aberto: `Economia` cria `2xMoney` (l. 189), mas `MoneyService:AddMoney` ainda espera `Money2x`.
+
+### Verificação
+
+- 24/24 cópias do armário compilam por `loadstring`, todas idênticas entre si e sem a linha antiga.
+- `EconomiaGUI.MainScript` compila.
+- Sem playtest.
+
+
+
+**Sem regressões.** O núcleo de código está sintaticamente íntegro (307/307 compilam), sem requiere quebrado, sem tombstone com consumidor e sem duplicata nova em módulos de jogo. Resta 1 finding Médio conhecido (K-07, metade no `ACS_Server`) e dívidas Baixas/Info já documentadas. No pós-QA, QA-43 foi corrigido nas 24 cópias do armário (fallback de tema) e `fmt` ganhou guarda defensiva.
 
 ## Links
 

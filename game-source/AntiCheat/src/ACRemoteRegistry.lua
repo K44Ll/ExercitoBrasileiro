@@ -32,6 +32,7 @@ type Deps = {
 	players: any?,
 	heist: HeistState?,
 	hasBreachTool: ((Player) -> boolean)?,
+	kali: any?, -- Model/BasePart do NPC Kali (economia do heist)
 }
 
 type BuiltSchema = {
@@ -62,6 +63,17 @@ local ACRemoteRegistry = {}
 -- ── Resolução de dependências ───────────────────────────────
 
 -- Só é chamada fora de teste: usa os serviços do DataModel.
+local function findPath(root: Instance?, names: { string }): Instance?
+	local node = root
+	for _, name in ipairs(names) do
+		if node == nil then
+			return nil
+		end
+		node = node:FindFirstChild(name)
+	end
+	return node
+end
+
 local function defaultDeps(): Deps
 	local ReplicatedStorage = game:GetService("ReplicatedStorage")
 	local Workspace = game:GetService("Workspace")
@@ -75,6 +87,15 @@ local function defaultDeps(): Deps
 	local acsWorkspace = Workspace:FindFirstChild("ACS_WorkSpace")
 	if acsWorkspace then
 		doorsFolder = acsWorkspace:FindFirstChild("Doors")
+	end
+
+	-- Kali fica em Workspace ou Workspace["LADO DE FORA"] (mesma busca do HeistJoalheriaV2).
+	local kali: Instance? = Workspace:FindFirstChild("Kali")
+	if kali == nil then
+		local lado = Workspace:FindFirstChild("LADO DE FORA")
+		if lado then
+			kali = lado:FindFirstChild("Kali")
+		end
 	end
 
 	local travelDestinations: { [string]: any } = {}
@@ -105,11 +126,34 @@ local function defaultDeps(): Deps
 			SegurarEvent = eventos and eventos:FindFirstChild("SegurarEvent"),
 			LoadingFinished = ReplicatedStorage:FindFirstChild("LoadingFinished"),
 			TorreEvent = ReplicatedStorage:FindFirstChild("TorreEvent"),
+			-- Extensão de cobertura (AM-32): remotes fora do guard.
+			Grenade = acsEvents and acsEvents:FindFirstChild("Grenade"),
+			Surrender = acsEvents and acsEvents:FindFirstChild("Surrender"),
+			Drag = acsEvents and acsEvents:FindFirstChild("Drag"),
+			Squad = acsEvents and acsEvents:FindFirstChild("Squad"),
+			Atirar = acsEvents and acsEvents:FindFirstChild("Atirar"),
+			GunStance = acsEvents and acsEvents:FindFirstChild("GunStance"),
+			HeadRot = acsEvents and acsEvents:FindFirstChild("HeadRot"),
+			Heist_BuyJammer = eventos and eventos:FindFirstChild("Heist_BuyJammer"),
+			Heist_BuyFAL = eventos and eventos:FindFirstChild("Heist_BuyFAL"),
+			Heist_SellJewels = eventos and eventos:FindFirstChild("Heist_SellJewels"),
+			RadioAction = eventos and eventos:FindFirstChild("RadioAction"),
+			ID = eventos and eventos:FindFirstChild("ID"),
+			ArmarioEvent = eventos and eventos:FindFirstChild("ArmarioEvent"),
+			MainMenuEvent = eventos and eventos:FindFirstChild("MainMenuEvent"),
+			EnviarDevice = eventos and eventos:FindFirstChild("EnviarDevice"),
+			Ok = eventos and eventos:FindFirstChild("Ok"),
+			-- Criados em runtime: resolvidos se já existirem no boot (ver Registro de Remotes).
+			SendPix = findPath(ReplicatedStorage:FindFirstChild("Knit"), { "Services", "MoneyService", "__comm__", "SendPix" }),
+			PrivateCreateServer = findPath(ReplicatedStorage:FindFirstChild("PrivateServer"), { "Events", "CreateServer" }),
+			PrivateJoinServer = findPath(ReplicatedStorage:FindFirstChild("PrivateServer"), { "Events", "JoinServer" }),
+			RecrutamentoChatGate = ReplicatedStorage:FindFirstChild("RecrutamentoChatGate"),
 		},
 		workspace = Workspace,
 		doorsFolder = doorsFolder,
 		travelDestinations = travelDestinations,
 		players = Players,
+		kali = kali,
 	}
 end
 
@@ -125,7 +169,27 @@ local function normalizeDeps(deps: Deps?): Deps
 		players = deps.players,
 		heist = deps.heist,
 		hasBreachTool = deps.hasBreachTool,
+		kali = deps.kali,
 	}
+end
+
+-- ── Contexto reutilizado pelos schemas ──────────────────────
+
+-- Rádio: o handler só age com a licença (BoolValue "Radio") e a Tool equipada.
+local function hasRadioLicense(player: Player): (boolean, string?)
+	local radio = player:FindFirstChild("Radio")
+	if not radio or not radio:IsA("ValueBase") then
+		return false, "no-radio"
+	end
+	if not (radio :: any).Value then
+		return false, "no-radio"
+	end
+	return true, nil
+end
+
+local function hasACSClient(player: Player): boolean
+	local character = player.Character
+	return character ~= nil and character:FindFirstChild("ACS_Client") ~= nil
 end
 
 -- ── Schemas ─────────────────────────────────────────────────
@@ -531,6 +595,467 @@ local Definitions: { Definition } = {
 				-- Nenhum cliente legítimo dispara Refil: qualquer chamada é sinal.
 				context = function(_player, _args)
 					return false, "honeypot"
+				end,
+			}
+		end,
+	},
+
+	-- ── Cobertura estendida (AM-32) ─────────────────────────────
+	-- Somente registro: os handlers ainda não foram migrados para o guard.
+	-- Tudo em sombra (o install força enforce = false) até playtest de
+	-- tráfego legítimo. Payloads conferidos no código do handler/cliente.
+
+	-- Economia do heist: compras/venda da Kali.
+	{
+		key = "economy.heistBuyJammer",
+		remoteName = "Heist_BuyJammer",
+		category = "Economy",
+		ruleId = "REMOTE_HEIST_BUY_JAMMER",
+		rate = { burst = 2, perSecond = 0.5 },
+		build = function(deps, ctx)
+			return {
+				maxArgs = 0,
+				args = {},
+				context = function(player, _args)
+					local alive, reason = ctx.alive(player)
+					if not alive then
+						return false, reason
+					end
+					if deps.kali ~= nil then
+						local near, nearReason = ctx.near(player, deps.kali, 35) -- KALI_MAX_DISTANCE
+						if not near then
+							return false, nearReason
+						end
+					end
+					if player:FindFirstChildOfClass("Backpack") == nil then
+						return false, "no-backpack"
+					end
+					return true
+				end,
+			}
+		end,
+	},
+	{
+		key = "economy.heistBuyFAL",
+		remoteName = "Heist_BuyFAL",
+		category = "Economy",
+		ruleId = "REMOTE_HEIST_BUY_FAL",
+		rate = { burst = 2, perSecond = 0.5 },
+		build = function(deps, ctx)
+			return {
+				maxArgs = 0,
+				args = {},
+				context = function(player, _args)
+					local alive, reason = ctx.alive(player)
+					if not alive then
+						return false, reason
+					end
+					if deps.kali ~= nil then
+						local near, nearReason = ctx.near(player, deps.kali, 35)
+						if not near then
+							return false, nearReason
+						end
+					end
+					if player:FindFirstChildOfClass("Backpack") == nil then
+						return false, "no-backpack"
+					end
+					return true
+				end,
+			}
+		end,
+	},
+	{
+		key = "economy.heistSellJewels",
+		remoteName = "Heist_SellJewels",
+		category = "Economy",
+		ruleId = "REMOTE_HEIST_SELL_JEWELS",
+		rate = { burst = 2, perSecond = 0.5 },
+		build = function(deps, ctx)
+			return {
+				maxArgs = 0,
+				args = {},
+				context = function(player, _args)
+					local alive, reason = ctx.alive(player)
+					if not alive then
+						return false, reason
+					end
+					if deps.kali ~= nil then
+						local near, nearReason = ctx.near(player, deps.kali, 35)
+						if not near then
+							return false, nearReason
+						end
+					end
+					local jewels = player:GetAttribute("Joias")
+					if type(jewels) ~= "number" or jewels <= 0 then
+						return false, "no-jewels"
+					end
+					return true
+				end,
+			}
+		end,
+	},
+	{
+		key = "economy.sendPix",
+		remoteName = "SendPix",
+		category = "Economy",
+		ruleId = "REMOTE_SENDPIX_SCHEMA",
+		rate = { burst = 5, perSecond = 0.5 },
+		build = function(_deps, _ctx)
+			return {
+				args = {
+					V.string(50), -- Name/DisplayName do destino (TextSafety valida de novo)
+					V.number(1, 2147483647), -- valor > 0; saldo e destino ficam no handler
+				},
+				context = function(player, args)
+					local eco = player:FindFirstChild("Economia")
+					local money = eco and eco:FindFirstChild("Dinheiro")
+					if not money then
+						return false, "no-economy"
+					end
+					if money.Value < args[2] then
+						return false, "saldo"
+					end
+					return true
+				end,
+			}
+		end,
+	},
+	-- Rádio (RadioAction e o remote legado ID).
+	{
+		key = "world.radioAction",
+		remoteName = "RadioAction",
+		category = "World",
+		ruleId = "REMOTE_RADIO_SCHEMA",
+		rate = { burst = 10, perSecond = 2 },
+		build = function(_deps, _ctx)
+			return {
+				maxArgs = 2,
+				args = {
+					V.enumOf({ Play = true, Pause = true, Volume = true, Speed = true, Show = true, Hide = true }),
+					V.optional(V.oneOf(V.integer(0, 1e9), V.string(20, "^%d+$"))),
+				},
+				context = function(player, _args)
+					local ok, reason = hasRadioLicense(player)
+					if not ok then
+						return false, reason
+					end
+					return true
+				end,
+			}
+		end,
+	},
+	{
+		key = "world.radioId",
+		remoteName = "ID",
+		category = "World",
+		ruleId = "REMOTE_RADIO_ID_SCHEMA",
+		rate = { burst = 3, perSecond = 0.5 },
+		build = function(_deps, _ctx)
+			return {
+				args = { V.oneOf(V.integer(0, 1e9), V.string(20, "^%d+$")) },
+				context = function(player, _args)
+					local ok, reason = hasRadioLicense(player)
+					if not ok then
+						return false, reason
+					end
+					return true
+				end,
+			}
+		end,
+	},
+	-- Armário: ação fechada + nome do acessório.
+	{
+		key = "world.armario",
+		remoteName = "ArmarioEvent",
+		category = "World",
+		ruleId = "REMOTE_ARMARIO_SCHEMA",
+		rate = { burst = 3, perSecond = 2 },
+		build = function(_deps, ctx)
+			return {
+				maxArgs = 2,
+				args = {
+					V.enumOf({ Equip = true, Add = true, Sync = true }),
+					V.optional(V.string(128)), -- nome do acessório, resolvido no handler
+				},
+				context = function(player, args)
+					if args[1] == "Sync" then
+						return true
+					end
+					local alive, reason = ctx.alive(player)
+					if not alive then
+						return false, reason
+					end
+					if args[2] == nil then
+						return false, "missing-item"
+					end
+					return true
+				end,
+			}
+		end,
+	},
+	-- Menu: força respawn (1x por sessão + debounce no handler).
+	{
+		key = "world.mainMenu",
+		remoteName = "MainMenuEvent",
+		category = "Remote",
+		ruleId = "REMOTE_MAINMENU_SCHEMA",
+		rate = { burst = 1, perSecond = 0.2 },
+		build = function(_deps, _ctx)
+			return {
+				maxArgs = 1,
+				args = { V.enumOf({ Play = true }) },
+				-- Sem contexto de personagem: o menu roda ANTES do LoadCharacter.
+			}
+		end,
+	},
+	{
+		key = "world.enviarDevice",
+		remoteName = "EnviarDevice",
+		category = "Remote",
+		ruleId = "REMOTE_DEVICE_SCHEMA",
+		rate = { burst = 1, perSecond = 0.1 },
+		build = function(_deps, _ctx)
+			return {
+				maxArgs = 1,
+				args = { V.enumOf({ M = true, P = true, C = true }) },
+			}
+		end,
+	},
+	-- Servidor privado: remotes criados em runtime pelo PrivateServerService.
+	{
+		key = "world.privateCreate",
+		remoteName = "PrivateCreateServer",
+		category = "World",
+		ruleId = "REMOTE_PRIVATE_CREATE_SCHEMA",
+		rate = { burst = 2, perSecond = 0.2 },
+		build = function(_deps, _ctx)
+			return {
+				maxArgs = 1,
+				args = { V.optional(V.boundedTable(8, 2)) }, -- trainingInfo { type = ... }
+				context = function(_player, args)
+					local info = args[1]
+					if info ~= nil and type(info.type) ~= "string" then
+						return false, "training-type"
+					end
+					return true
+				end,
+			}
+		end,
+	},
+	{
+		key = "world.privateJoin",
+		remoteName = "PrivateJoinServer",
+		category = "World",
+		ruleId = "REMOTE_PRIVATE_JOIN_SCHEMA",
+		rate = { burst = 2, perSecond = 0.2 },
+		build = function(_deps, _ctx)
+			return {
+				args = { V.string(64) }, -- código cru; o handler normaliza e limita a 20
+			}
+		end,
+	},
+	-- Recrutamento: RF do chat de instrução (falas canônicas).
+	{
+		key = "world.recruitmentChat",
+		remoteName = "RecrutamentoChatGate",
+		category = "World",
+		ruleId = "REMOTE_RECRUITMENT_CHAT_SCHEMA",
+		rate = { burst = 2, perSecond = 0.1 },
+		build = function(_deps, ctx)
+			return {
+				args = {
+					V.integer(1, 70), -- índice da fala
+					V.string(1024), -- conteúdo; o handler exige igualdade com a fala canônica
+				},
+				context = function(player, _args)
+					local hasTool = ctx.hasTool(player, "Recrutamento")
+					if not hasTool then
+						return false, "no-tool"
+					end
+					return true
+				end,
+			}
+		end,
+	},
+	-- Sinal CDA (Eventos.Ok): sem argumentos; o handler só registra.
+	{
+		key = "remote.cdaSignal",
+		remoteName = "Ok",
+		category = "Remote",
+		ruleId = "REMOTE_CDA_SIGNAL_SCHEMA",
+		rate = { burst = 1, perSecond = 0.1 },
+		build = function(_deps, _ctx)
+			return {
+				maxArgs = 0,
+				args = {},
+			}
+		end,
+	},
+	-- Relays/granadas do ACS ainda fora do guard.
+	{
+		key = "acs.grenade",
+		remoteName = "Grenade",
+		category = "Combat",
+		ruleId = "REMOTE_GRENADE_SCHEMA",
+		rate = { burst = 2, perSecond = 0.5 },
+		build = function(_deps, ctx)
+			return {
+				args = {
+					V.toolOwned(), -- granada equipada
+					V.boundedTable(96, 4), -- WeaponData (forma)
+					V.cframe(50), -- CFrame da câmera: perto do jogador
+					V.unitVector(0.1), -- LookVector do arremesso
+					V.number(0, 150), -- Power do cliente (cicla 50/100/150)
+					V.string(64), -- código ACS
+				},
+				context = function(player, args)
+					local alive, reason = ctx.alive(player)
+					if not alive then
+						return false, reason
+					end
+					local near, nearReason = ctx.near(player, args[3].Position, 50)
+					if not near then
+						return false, nearReason
+					end
+					local data = args[2]
+					if type(data) ~= "table" or data.Type ~= "Grenade" or type(data.gunName) ~= "string" then
+						return false, "not-grenade"
+					end
+					return true
+				end,
+			}
+		end,
+	},
+	{
+		key = "acs.surrender",
+		remoteName = "Surrender",
+		category = "Combat",
+		ruleId = "REMOTE_SURRENDER_SCHEMA",
+		rate = { burst = 2, perSecond = 0.5 },
+		build = function(_deps, ctx)
+			return {
+				maxArgs = 1,
+				args = { V.optional(V.player()) }, -- o handler só aceita nil ou o próprio jogador
+				context = function(player, _args)
+					return ctx.alive(player)
+				end,
+			}
+		end,
+	},
+	{
+		key = "acs.drag",
+		remoteName = "Drag",
+		category = "Combat",
+		ruleId = "REMOTE_DRAG_SCHEMA",
+		rate = { burst = 4, perSecond = 1 },
+		build = function(_deps, ctx)
+			return {
+				maxArgs = 1,
+				args = { V.optional(V.player()) },
+				context = function(player, args)
+					local alive, reason = ctx.alive(player)
+					if not alive then
+						return false, reason
+					end
+					if not hasACSClient(player) then
+						return false, "no-acs"
+					end
+					local victim = args[1]
+					if victim ~= nil then
+						if victim == player then
+							return false, "self"
+						end
+						if victim.Character == nil then
+							return false, "target-no-character"
+						end
+					end
+					return true
+				end,
+			}
+		end,
+	},
+	{
+		key = "acs.squad",
+		remoteName = "Squad",
+		category = "Combat",
+		ruleId = "REMOTE_SQUAD_SCHEMA",
+		rate = { burst = 6, perSecond = 1 },
+		build = function(_deps, ctx)
+			return {
+				maxArgs = 2,
+				args = {
+					V.enumOf({ Alpha = true, Bravo = true, Charlie = true, Delta = true, [""] = true }),
+					V.optional(V.color3()), -- ignorado pelo servidor: a cor vem do nome
+				},
+				context = function(player, _args)
+					local alive, reason = ctx.alive(player)
+					if not alive then
+						return false, reason
+					end
+					if not hasACSClient(player) then
+						return false, "no-acs"
+					end
+					return true
+				end,
+			}
+		end,
+	},
+	{
+		key = "acs.atirar",
+		remoteName = "Atirar",
+		category = "Combat",
+		ruleId = "REMOTE_ATIRAR_SCHEMA",
+		rate = { burst = 40, perSecond = 20 }, -- mesmo teto do allowRelay no handler
+		build = function(_deps, ctx)
+			return {
+				args = {
+					V.toolOwned(), -- arma equipada
+					V.optional(V.boolean()), -- supressor
+					V.optional(V.boolean()), -- flash hider
+				},
+				context = function(player, _args)
+					return ctx.alive(player)
+				end,
+			}
+		end,
+	},
+	{
+		key = "acs.gunStance",
+		remoteName = "GunStance",
+		category = "Combat",
+		ruleId = "REMOTE_GUNSTANCE_SCHEMA",
+		rate = { burst = 30, perSecond = 15 }, -- mesmo teto do allowRelay no handler
+		build = function(_deps, ctx)
+			return {
+				maxArgs = 2,
+				args = {
+					V.integer(-2, 3),
+					V.optional(V.boundedTable(48, 2)), -- AnimData (ACS_Animations)
+				},
+				context = function(player, _args)
+					local alive, reason = ctx.alive(player)
+					if not alive then
+						return false, reason
+					end
+					if not hasACSClient(player) then
+						return false, "no-acs"
+					end
+					return true
+				end,
+			}
+		end,
+	},
+	{
+		key = "acs.headRot",
+		remoteName = "HeadRot",
+		category = "Combat",
+		ruleId = "REMOTE_HEADROT_SCHEMA",
+		rate = { burst = 10, perSecond = 5 }, -- mesmo teto do allowRelay no handler
+		build = function(_deps, ctx)
+			return {
+				args = { V.cframe(1e5) }, -- C1 do Neck; limite generoso: não há emissor legítimo conhecido
+				context = function(player, _args)
+					return ctx.alive(player)
 				end,
 			}
 		end,

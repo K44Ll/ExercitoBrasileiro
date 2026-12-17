@@ -1,6 +1,6 @@
 local btn = script.Parent
 local loja = script.Parent.Parent
 
-btn.MouseButton1Click:Connect(function()
+btn.Activated:Connect(function()
 	loja.Visible = false
 end)

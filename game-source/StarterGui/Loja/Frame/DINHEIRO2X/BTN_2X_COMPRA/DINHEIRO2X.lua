@@ -21,7 +21,7 @@ end
 
 checarPosse()
 
-btn.MouseButton1Click:Connect(function()
+btn.Activated:Connect(function()
 	local ok, err = pcall(function()
 		mks:PromptGamePassPurchase(plr, id)
 	end)

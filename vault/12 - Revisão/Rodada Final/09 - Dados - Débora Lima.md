@@ -160,9 +160,52 @@ F-01/E-01 aplicado em `Economia` (guarda `val:IsA("ValueBase")` antes de `val.Va
 
 Nenhum playtest foi executado; comportamento em runtime (lock, fila, autosave) permanece **inferido do código**, agora com o caminho de erro do `createValue` eliminado estaticamente.
 
+## EB Evolution - QA-48: `__sessionLock` preso no Stop do Studio (corrigido)
+
+> Origem: QA-48 em `vault/13 - Redesign de UI/07 - Relatório de QA.md` (S3, reproduzido em duas rodadas). Playtest autorizado no Studio `0fe4df79-cd99-41a1-a8a4-56f0f9d523da`.
+
+### Reprodução e causa
+
+Alterar `Dinheiro` e parar o play durante um autosave em voo deixou o registro com `__sessionLock` de `jobId=""` e `time` recente (em produção, `jobId` é único e o lock bloquearia o rejoin por até 300 s). Instrumentei o `Economia` no Studio e o Output mostrou `PlayerRemoving` e `BindToClose` finalizando a **mesma sessão em paralelo** (`save final ok? true` duas vezes). Causas:
+
+1. **Finalização dupla**: não havia guarda entre `PlayerRemoving` e `BindToClose`; as duas threads alternavam `session.saving` e podiam ser mortas pelo shutdown no meio.
+2. **TTL de 300 s sem heartbeat**: se a escrita de release não commitasse, o lock só expirava em 5 minutos.
+3. **Falso sucesso**: `UpdateAsync` devolve o valor antigo quando o transform aborta; `carregarDados`/`salvarDados` aceitavam `result ~= nil` como sucesso (podia entrar sem ser dono do lock, ou declarar save que não aconteceu).
+4. A janela de shutdown do Studio pode matar a escrita de release mesmo com `BindToClose` rodando (medido: a thread de `BindToClose` vive ~5 s; um `UpdateAsync` completa nessa janela, mas não há garantia).
+
+### Correção
+
+**`ServerScriptService.Economia`**:
+- Lock virou **lease de 45 s renovado a cada 15 s** (heartbeat no loop de autosave, em tempo de parede, com guarda de skew). Servidor vivo nunca expira; servidor morto perde o lock em ≤45 s.
+- **Finalizador único** `finalizarSessao` (flag `finalizando`) compartilhado por `PlayerRemoving` e `BindToClose`; `BindToClose` espera as threads com deadline de 25 s.
+- `claimed`/`wrote` só aceitam gravação real; `liberarLock` tem retry e verifica o resultado.
+- `LOAD_RETRIES = 7` (~54 s) cobre o TTL: rejoin espera o lock órfão expirar e assume, em vez de expulsar.
+
+**`game-source/EB-Core/src/DataService.lua`** (mesmo modelo): `LOCK_TTL = 45`, `LOCK_REFRESH = 15`, `RefreshLock(player)`, `ReleaseAll()`, guarda `finalizing` no `Release`/drenagem. Testes novos: lease expira sem heartbeat / `RefreshLock` mantém vivo, e `ReleaseAll` permite rejoin imediato.
+
+### Testes em playtest (Economia, 1 jogador)
+
+| Cenário | Antes | Depois (lido após o shutdown terminar) |
+|---|---|---|
+| Stop durante autosave em voo | `{__sessionLock={jobId="",time=...}, Dinheiro=456}` | `{Dinheiro=112}`, sem lock |
+| Stop imediato após mudança | (QA-48: lock preso) | `{Dinheiro=115}`, sem lock |
+| Rejoin logo após Stop | - | carregou `115`; novo Stop gravou `{Dinheiro=116}`, sem lock |
+| Lock de outro servidor a 40 s (TTL 45) | - | esperou 13,4 s, entrou com `118`, sem kick |
+| Lock órfão de 51 s | - | takeover imediato, `112` |
+
+Registro de teste restaurado ao estado original do QA: `{version=1, Dinheiro=0}`, sem `probe` e sem lock. Uma primeira leitura foi feita cedo demais (logo após "Game Stopped", com o `BindToClose` ainda rodando) e foi refeita após 10 s - os resultados acima são os refeitos.
+
+### Verificações
+
+- `loadstring`: `Economia` no próprio Studio (fonte exata) e `Economia`+`DataService` via Lune - OK.
+- Snapshots (`game-source/`): `Economia` FNV-1a `1184676548` (11.094 bytes; cópia do Studio idêntica) e `DataService` FNV-1a `3627536291` (29.400 bytes).
+- Lune: `DataService_test` **28 pass/0 fail** (inclui os 2 testes novos de lease), `EconomyService_test` 20/20, suíte completa 178/0 na medição (a equipe do EB Core segue adicionando testes ao staging em paralelo).
+
+**Pendência de outro dono:** a linha do contrato `vault/14 - EB Evolution/01 - EB Core - Contratos.md` §7.3 ainda cita 300 s; o doc do EB Core já registra o lease de 45 s. QA-48 no relatório de QA ainda está como "Pendente de investigação".
+
 ## Perguntas
 
-- O timeout do lock (300 s) é aceitável para o caso de crash?
+- ~~O timeout do lock (300 s) é aceitável para o caso de crash?~~ **Respondida nesta rodada:** não dependia só do timeout - virou lease de 45 s com heartbeat (ver seção QA-48 acima).
 
 ## Links
 

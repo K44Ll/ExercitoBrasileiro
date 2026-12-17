@@ -129,10 +129,49 @@ Executado em `game-source/AntiCheat` com `lune run tests/<arquivo>`:
 | `acvalidate_test.luau` | 22 pass, 0 fail |
 | `acratelimiter_test.luau` | 13 pass, 0 fail |
 | `acremoteguard_test.luau` | 12 pass, 0 fail |
-| `acregistry_test.luau` | 23 pass, 0 fail |
+| `acregistry_test.luau` | 34 pass, 0 fail (23 antes da cobertura estendida) |
 | Demais 10 suítes do staging | todas 0 fail |
 
-Total: **14 suítes, 217 testes, 0 falhas**.
+Total: **14 suítes, 228 testes, 0 falhas** (217 antes da cobertura estendida).
+
+## Cobertura estendida do registry (AM-32)
+
+Schemas novos em `ACRemoteRegistry` para handlers de entrada que ainda não passam pelo guard. **Somente registro**: nenhum handler foi migrado nesta rodada (edição restrita às instâncias do anti-cheat), então nada foi conectado e tudo continua em **sombra** - o `install` força `enforce = false` e o `ACRuntime.ENFORCED` não mudou. Promoção só depois de playtest de tráfego legítimo.
+
+| Remote | Chave | Schema (args) | Rate (burst/s) | Contexto |
+|---|---|---|---|---|
+| `Eventos.Heist_BuyJammer` | `economy.heistBuyJammer` | 0 args | 2 / 0.5 | vivo; ≤35 studs da Kali; Backpack |
+| `Eventos.Heist_BuyFAL` | `economy.heistBuyFAL` | 0 args | 2 / 0.5 | vivo; ≤35 studs da Kali; Backpack |
+| `Eventos.Heist_SellJewels` | `economy.heistSellJewels` | 0 args | 2 / 0.5 | vivo; ≤35 studs da Kali; atributo `Joias` > 0 |
+| `Knit.Services.MoneyService.__comm__.SendPix` (RF) | `economy.sendPix` | nome ≤50, valor 1..2^31-1 | 5 / 0.5 | `Economia.Dinheiro` existe e saldo ≥ valor |
+| `Eventos.RadioAction` | `world.radioAction` | ação enum (`Play`/`Pause`/`Volume`/`Speed`/`Show`/`Hide`), valor opcional inteiro 0..1e9 ou dígitos ≤20 | 10 / 2 | licença `Radio` |
+| `Eventos.ID` | `world.radioId` | id inteiro 0..1e9 ou dígitos ≤20 | 3 / 0.5 | licença `Radio` |
+| `Eventos.ArmarioEvent` | `world.armario` | ação enum (`Equip`/`Add`/`Sync`), item opcional ≤128 | 3 / 2 | vivo e item presente em `Equip`/`Add` |
+| `Eventos.MainMenuEvent` | `world.mainMenu` | `"Play"` | 1 / 0.2 | - (o menu roda antes do `LoadCharacter`) |
+| `Eventos.EnviarDevice` | `world.enviarDevice` | `"M"`/`"P"`/`"C"` | 1 / 0.1 | - |
+| `PrivateServer.Events.CreateServer` (RF) | `world.privateCreate` | `trainingInfo` opcional ≤8 chaves/prof 2 | 2 / 0.2 | `type` string quando presente |
+| `PrivateServer.Events.JoinServer` (RF) | `world.privateJoin` | código ≤64 | 2 / 0.2 | - |
+| `RecrutamentoChatGate` (RF) | `world.recruitmentChat` | índice 1..70, fala ≤1024 | 2 / 0.1 | Tool `Recrutamento` |
+| `Eventos.Ok` | `remote.cdaSignal` | 0 args | 1 / 0.1 | - (o handler só registra) |
+| `ACS_Engine.Events.Grenade` | `acs.grenade` | Tool, WeaponData ≤96/4, CFrame ≤50, LookVector unitário, Power 0..150, código ≤64 | 2 / 0.5 | vivo; ≤50 studs do CFrame; `Type == "Grenade"` |
+| `ACS_Engine.Events.Surrender` | `acs.surrender` | Player opcional | 2 / 0.5 | vivo |
+| `ACS_Engine.Events.Drag` | `acs.drag` | Player opcional | 4 / 1 | vivo; `ACS_Client`; alvo ≠ eu e com personagem |
+| `ACS_Engine.Events.Squad` | `acs.squad` | time enum (`Alpha`/`Bravo`/`Charlie`/`Delta`/`""`), cor opcional | 6 / 1 | vivo; `ACS_Client` |
+| `ACS_Engine.Events.Atirar` | `acs.atirar` | Tool, bool opcional, bool opcional | 40 / 20 | vivo |
+| `ACS_Engine.Events.GunStance` | `acs.gunStance` | inteiro -2..3, AnimData opcional ≤48/2 | 30 / 15 | vivo; `ACS_Client` |
+| `ACS_Engine.Events.HeadRot` | `acs.headRot` | CFrame finito ≤1e5 | 10 / 5 | vivo |
+
+Notas desta rodada:
+
+- **Remotes criados em runtime** (`SendPix`, `CreateServer`, `JoinServer`, `RecrutamentoChatGate`, `ID` do Knit/PrivateServer/Recrutamento): o registry resolve se a instância já existir quando o `ACBootstrap` roda; caso contrário ficam `ignorados` com motivo `remote ausente` (ordem de execução dos Scripts não é garantida). Não é erro de schema.
+- **`Heist_BreakGlass`**: a instância existe, mas não há handler de servidor nem emissor no cliente (varredura de scripts no Studio). Ficou fora - schema de remote órfão não protege nada.
+- **Ainda fora do guard**: `PrisaoRemotes.*` (próxima rodada; handlers já têm validação inline), `AcessId`, `Check`, `Breach` e `LoadingFinished` (dois handlers independentes - ver abaixo).
+- **Rate limits** espelham o teto do próprio handler quando existe (`allowRelay`, `CheckRateLimit`) e são generosos o suficiente para o uso legítimo; em sombra, qualquer desalinhamento aparece como evidência, não como bloqueio.
+
+Verificação no Studio (`f4086611-5482-4136-b54c-4a6a44edff81`, Edit):
+
+- `ACRemoteRegistry` do Studio com hash idêntico ao arquivo testado (30925 bytes).
+- Probe em clone temporário do módulo (cache de `require` não contaminado): **36 definições, 32 registrados, 4 ignorados (runtime), 0 enforcement, 0 conectados**. O clone foi destruído em seguida; nenhuma outra instância foi alterada.
 
 ## Correção pós-playtest (bug real de wiring)
 

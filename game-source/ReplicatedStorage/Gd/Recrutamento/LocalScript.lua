@@ -85,7 +85,7 @@ local function buildGUI()
 	closeBtn.Parent = mainFrame
 	Instance.new("UICorner").Parent = closeBtn
 
-	closeBtn.MouseButton1Click:Connect(function()
+	closeBtn.Activated:Connect(function()
 		if scroll then
 			savedScrollPos = scroll.CanvasPosition
 		end
@@ -158,7 +158,7 @@ local function buildGUI()
 			sendCorner.CornerRadius = UDim.new(0, 6)
 			sendCorner.Parent = btnSend
 
-			btnSend.MouseButton1Click:Connect(function()
+			btnSend.Activated:Connect(function()
 				local now = os.time()
 				if now - lastSent >= 30 then
 					if sendChatMessage(i, fala) then

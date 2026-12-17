@@ -1,3 +1,5 @@
+local Theme = require(game:GetService("ReplicatedStorage"):WaitForChild("UITheme"))
+local C = Theme.Colors
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -13,6 +15,7 @@ local btnFecha = frame:WaitForChild("BTN_FECHA")
 
 local characterFolder = ReplicatedStorage:WaitForChild("Character")
 local ArmarioEvent = ReplicatedStorage:WaitForChild("Eventos"):WaitForChild("ArmarioEvent")
+local UINavigation = require(ReplicatedStorage:WaitForChild("UINavigation"))
 
 local CATEGORY_CONFIG = {
 	{ key = "EB", folder = "Accessories", image = "rbxassetid://109542655893452", always = true },
@@ -30,12 +33,7 @@ local buttonsByName = {}
 local allItemRecords = {}
 local rotation = 0
 
-local AutoEquip = player:FindFirstChild("AutoEquip") or player:WaitForChild("AutoEquip", 10)
-if not AutoEquip then
-	AutoEquip = Instance.new("Folder")
-	AutoEquip.Name = "AutoEquip"
-	AutoEquip.Parent = player
-end
+local AutoEquip = player:FindFirstChild("AutoEquip")
 
 local function ensureChild(className, name, parent)
 	local child = parent:FindFirstChild(name)
@@ -55,7 +53,7 @@ local function styleText(object, size, bold)
 	object.Font = bold and Enum.Font.GothamBold or Enum.Font.Gotham
 	object.TextSize = size
 	object.TextWrapped = true
-	object.TextColor3 = Color3.fromRGB(240, 244, 238)
+	object.TextColor3 = C.Text
 end
 
 local function setCorner(object, radius)
@@ -86,12 +84,35 @@ local function isEquipped(name)
 	return character and character:FindFirstChild(name) ~= nil
 end
 
+local TEAM_FOLDER_BY_KEY = { BAC = "AcessoriesBAC", PE = "AcessoriesPE", CIE = "AcessoriesCIE", FE = "AcessoriesFE" }
+
+local function currentTeamKey()
+	local teamName = player.Team and string.upper(player.Team.Name) or ""
+	for key in pairs(TEAM_FOLDER_BY_KEY) do
+		if string.find(teamName, key, 1, true) then
+			return key
+		end
+	end
+	return nil
+end
+
+-- Mesmo critério do ArmarioService: conta só acessórios do catálogo, não os do avatar padrão.
+local function isCatalogAccessory(name)
+	local common = characterFolder:FindFirstChild("Accessories")
+	if common and common:FindFirstChild(name) then return true end
+	local teamKey = currentTeamKey()
+	local teamFolder = teamKey and characterFolder:FindFirstChild(TEAM_FOLDER_BY_KEY[teamKey])
+	if teamFolder and teamFolder:FindFirstChild(name) then return true end
+	local topLevel = characterFolder:FindFirstChild(name)
+	return topLevel ~= nil and topLevel:IsA("Accessory")
+end
+
 local function equippedCount()
 	local character = player.Character
 	if not character then return 0 end
 	local count = 0
 	for _, child in ipairs(character:GetChildren()) do
-		if child:IsA("Accessory") then
+		if child:IsA("Accessory") and isCatalogAccessory(child.Name) then
 			count += 1
 		end
 	end
@@ -99,50 +120,40 @@ local function equippedCount()
 end
 
 local searchBox = ensureChild("TextBox", "SearchBox", frame)
-searchBox.Size = UDim2.new(0, 299, 0, 34)
-searchBox.Position = UDim2.new(0.025151778, 0, 0.0646464676, 0)
-searchBox.BackgroundColor3 = Color3.fromRGB(18, 22, 18)
+searchBox.BackgroundColor3 = C.SurfaceRaised
 searchBox.PlaceholderText = "Buscar acessorio"
 searchBox.Text = ""
 searchBox.ClearTextOnFocus = false
 styleText(searchBox, 13, false)
 setCorner(searchBox, 8)
-setStroke(searchBox, Color3.fromRGB(86, 108, 76), 1.2, 0.2)
+setStroke(searchBox, C.Border, 1.2, 0.2)
 
 local selectedLabel = ensureChild("TextLabel", "SelectedLabel", frame)
-selectedLabel.Size = UDim2.new(0, 646, 0, 28)
-selectedLabel.Position = UDim2.new(0.31136167, 0, 0.074, 0)
 selectedLabel.BackgroundTransparency = 1
 selectedLabel.TextXAlignment = Enum.TextXAlignment.Left
 styleText(selectedLabel, 15, true)
 selectedLabel.Text = "Selecione um item"
 
 local statusLabel = ensureChild("TextLabel", "StatusLabel", frame)
-statusLabel.Size = UDim2.new(0, 646, 0, 28)
-statusLabel.Position = UDim2.new(0.31136167, 0, 0.808, 0)
 statusLabel.BackgroundTransparency = 1
 statusLabel.TextXAlignment = Enum.TextXAlignment.Left
 styleText(statusLabel, 13, false)
-statusLabel.TextColor3 = Color3.fromRGB(180, 194, 174)
+statusLabel.TextColor3 = C.TextMuted
 statusLabel.Text = "Pronto"
 
 local countLabel = ensureChild("TextLabel", "CountLabel", frame)
-countLabel.Size = UDim2.new(0, 165, 0, 24)
-countLabel.Position = UDim2.new(0.804, 0, 0.872727275, 36)
 countLabel.BackgroundTransparency = 1
 countLabel.TextXAlignment = Enum.TextXAlignment.Center
 styleText(countLabel, 12, false)
-countLabel.TextColor3 = Color3.fromRGB(180, 194, 174)
+countLabel.TextColor3 = C.TextMuted
 
-ui.Position = UDim2.new(0.025151778, 0, 0.145, 0)
-ui.Size = UDim2.new(0, 299, 0, 392)
-ui.BackgroundColor3 = Color3.fromRGB(8, 10, 8)
+ui.BackgroundColor3 = C.SurfaceSunken
 ui.ScrollBarThickness = 6
 ui.ScrollingDirection = Enum.ScrollingDirection.Y
 ui.AutomaticCanvasSize = Enum.AutomaticSize.Y
 ui.CanvasSize = UDim2.new(0, 0, 0, 0)
 setCorner(ui, 8)
-setStroke(ui, Color3.fromRGB(55, 74, 52), 1.5, 0)
+setStroke(ui, C.Border, 1.5, 0)
 
 local uiLayout = ui:FindFirstChildOfClass("UIListLayout") or Instance.new("UIListLayout")
 uiLayout.FillDirection = Enum.FillDirection.Vertical
@@ -151,25 +162,91 @@ uiLayout.SortOrder = Enum.SortOrder.LayoutOrder
 uiLayout.Padding = UDim.new(0, 12)
 uiLayout.Parent = ui
 
-mostruario.BackgroundColor3 = Color3.fromRGB(6, 8, 6)
+local function layout()
+	local panel = frame.AbsoluteSize
+	local w, h = panel.X, panel.Y
+	if w <= 0 or h <= 0 then return end
+	local margin = 16
+	local gap = 16
+	local leftW = math.clamp(w * 0.38, 170, 300)
+	local rightX = margin + leftW + gap
+	local rightW = math.max(w - rightX - margin, 100)
+	local top = 48
+	local listTop = top + 42
+	local buttonH = 44
+	local buttonY = h - margin - buttonH
+	local halfW = math.max((rightW - 8) / 2, 60)
+
+	searchBox.Position = UDim2.fromOffset(margin, top)
+	searchBox.Size = UDim2.fromOffset(leftW, 34)
+
+	ui.Position = UDim2.fromOffset(margin, listTop)
+	ui.Size = UDim2.fromOffset(leftW, math.max(h - listTop - margin, 80))
+
+	selectedLabel.Position = UDim2.fromOffset(rightX, top)
+	selectedLabel.Size = UDim2.fromOffset(rightW, 28)
+
+	mostruario.Position = UDim2.fromOffset(rightX, top + 36)
+	mostruario.Size = UDim2.fromOffset(rightW, math.max(buttonY - (top + 36) - 64, 80))
+
+	statusLabel.Position = UDim2.fromOffset(rightX, buttonY - 52)
+	statusLabel.Size = UDim2.fromOffset(rightW, 20)
+
+	countLabel.Position = UDim2.fromOffset(rightX, buttonY - 28)
+	countLabel.Size = UDim2.fromOffset(rightW, 20)
+	countLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+	btnAdd.AnchorPoint = Vector2.zero
+	btnAdd.Position = UDim2.fromOffset(rightX, buttonY)
+	btnAdd.Size = UDim2.fromOffset(halfW, buttonH)
+
+	btnEquipa.AnchorPoint = Vector2.zero
+	btnEquipa.Position = UDim2.fromOffset(rightX + halfW + 8, buttonY)
+	btnEquipa.Size = UDim2.fromOffset(halfW, buttonH)
+end
+
+local function resetScroll()
+	task.defer(function()
+		ui.CanvasPosition = Vector2.zero
+		for _, child in ipairs(ui:GetChildren()) do
+			local scrolling = child:FindFirstChild("Scrolling")
+			if scrolling and scrolling:IsA("ScrollingFrame") then
+				scrolling.CanvasPosition = Vector2.zero
+			end
+		end
+	end)
+end
+
+frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+frame.Parent:GetPropertyChangedSignal("Enabled"):Connect(function()
+	if frame.Parent.Enabled then
+		layout()
+		resetScroll()
+	end
+end)
+layout()
+
+mostruario.BackgroundColor3 = C.Background
 mostruario.LightColor = Color3.fromRGB(255, 255, 255)
 mostruario.Ambient = Color3.fromRGB(145, 155, 140)
 setCorner(mostruario, 8)
-setStroke(mostruario, Color3.fromRGB(58, 82, 53), 1.5, 0)
+setStroke(mostruario, C.Border, 1.5, 0)
 
 for _, button in ipairs({ btnEquipa, btnAdd, btnFecha }) do
-	button.BackgroundColor3 = Color3.fromRGB(22, 28, 20)
+	button.BackgroundColor3 = C.SurfaceRaised
 	button.AutoButtonColor = true
-	button.TextColor3 = Color3.fromRGB(240, 244, 238)
-	button.TextSize = 13
+	button.TextColor3 = C.Text
+	button.TextSize = Theme.Typography.Sizes.Body
 	button.Font = Enum.Font.GothamBold
 	button.TextWrapped = true
 	setCorner(button, 8)
-	setStroke(button, Color3.fromRGB(86, 108, 76), 1.3, 0)
+	setStroke(button, C.Border, 1.3, 0)
 end
 btnEquipa.Text = "EQUIPAR"
 btnAdd.Text = "AUTO-EQUIP"
-btnFecha.Text = "FECHAR"
+btnFecha.Text = "✕"
+btnFecha.TextSize = 18
+btnFecha.TextWrapped = false
 
 local viewportCamera = mostruario:FindFirstChildOfClass("Camera") or Instance.new("Camera")
 viewportCamera.Name = "ArmarioCamera"
@@ -178,7 +255,7 @@ mostruario.CurrentCamera = viewportCamera
 
 local function setStatus(message, ok)
 	statusLabel.Text = message or ""
-	statusLabel.TextColor3 = ok == false and Color3.fromRGB(255, 130, 112) or Color3.fromRGB(180, 194, 174)
+	statusLabel.TextColor3 = ok == false and C.Danger or C.TextMuted
 end
 
 local function updateActionButtons()
@@ -206,17 +283,17 @@ local function updateButtonVisual(button, name)
 	local selected = selectedButton == button
 	local stroke = button:FindFirstChildOfClass("UIStroke")
 	if selected then
-		button.BackgroundColor3 = Color3.fromRGB(70, 92, 55)
-		if stroke then stroke.Color = Color3.fromRGB(180, 220, 140) end
+		button.BackgroundColor3 = C.AccentDim
+		if stroke then stroke.Color = C.AccentStrong end
 	elseif equipped then
-		button.BackgroundColor3 = Color3.fromRGB(38, 61, 40)
-		if stroke then stroke.Color = Color3.fromRGB(96, 176, 96) end
+		button.BackgroundColor3 = C.AccentDim
+		if stroke then stroke.Color = C.Accent end
 	elseif auto then
-		button.BackgroundColor3 = Color3.fromRGB(46, 44, 28)
-		if stroke then stroke.Color = Color3.fromRGB(195, 172, 92) end
+		button.BackgroundColor3 = C.SurfaceRaised
+		if stroke then stroke.Color = C.Warning end
 	else
-		button.BackgroundColor3 = Color3.fromRGB(18, 22, 18)
-		if stroke then stroke.Color = Color3.fromRGB(55, 74, 52) end
+		button.BackgroundColor3 = C.SurfaceRaised
+		if stroke then stroke.Color = C.Border end
 	end
 	local suffix = ""
 	if equipped then suffix ..= "  [EQ]" end
@@ -268,7 +345,7 @@ local function updateMostruario(accessory, button)
 end
 
 RunService.RenderStepped:Connect(function(dt)
-	if currentDisplayModel then
+	if currentDisplayModel and frame.Parent.Enabled then
 		rotation += dt * 0.75
 		currentDisplayModel:PivotTo(CFrame.new(0, 0, 0) * CFrame.Angles(0, rotation, 0))
 	end
@@ -277,33 +354,34 @@ end)
 local function createItemButton(accessory, parent)
 	local button = Instance.new("TextButton")
 	button.Name = "BTN_" .. accessory.Name
-	button.Size = UDim2.new(1, -10, 0, 42)
-	button.BackgroundColor3 = Color3.fromRGB(18, 22, 18)
+	button.Size = UDim2.new(1, -10, 0, 44)
+	button.BackgroundColor3 = C.SurfaceRaised
 	button.BorderSizePixel = 0
 	button.TextXAlignment = Enum.TextXAlignment.Left
 	button.TextWrapped = true
 	button.TextTruncate = Enum.TextTruncate.AtEnd
-	button.TextColor3 = Color3.fromRGB(240, 244, 238)
+	button.TextColor3 = C.Text
 	button.Font = Enum.Font.GothamBold
-	button.TextSize = 12
+	button.TextSize = Theme.Typography.Sizes.Body
 	button.Parent = parent
 	setCorner(button, 7)
-	setStroke(button, Color3.fromRGB(55, 74, 52), 1, 0.15)
+	setStroke(button, C.Border, 1, 0.15)
 
 	local padding = Instance.new("UIPadding")
 	padding.PaddingLeft = UDim.new(0, 10)
 	padding.PaddingRight = UDim.new(0, 8)
 	padding.Parent = button
 
+	button:SetAttribute("CustomHover", true)
 	button.MouseEnter:Connect(function()
 		if selectedButton ~= button then
-			TweenService:Create(button, TweenInfo.new(0.12), { BackgroundColor3 = Color3.fromRGB(28, 36, 27) }):Play()
+			TweenService:Create(button, TweenInfo.new(0.12), { BackgroundColor3 = C.AccentDim }):Play()
 		end
 	end)
 	button.MouseLeave:Connect(function()
 		updateButtonVisual(button, accessory.Name)
 	end)
-	button.MouseButton1Click:Connect(function()
+	button.Activated:Connect(function()
 		updateMostruario(accessory, button)
 	end)
 
@@ -321,11 +399,11 @@ local function createCategory(config, order)
 	container.Name = "Fundo_" .. config.key
 	container.LayoutOrder = order
 	container.Size = UDim2.new(1, -10, 0, 260)
-	container.BackgroundColor3 = Color3.fromRGB(12, 15, 12)
+	container.BackgroundColor3 = C.Surface
 	container.BorderSizePixel = 0
 	container.Parent = ui
 	setCorner(container, 8)
-	setStroke(container, Color3.fromRGB(45, 66, 43), 1, 0.15)
+	setStroke(container, C.Border, 1, 0.15)
 
 	local title = Instance.new("TextLabel")
 	title.Size = UDim2.new(1, -58, 0, 48)
@@ -434,13 +512,13 @@ local function loadCategories()
 		createCategory(config, index)
 	end
 	task.defer(function()
-		ui.CanvasSize = UDim2.new(0, 0, 0, uiLayout.AbsoluteContentSize.Y + 16)
 		applySearch()
 		refreshAllButtons()
+		resetScroll()
 	end)
 end
 
-btnEquipa.MouseButton1Click:Connect(function()
+btnEquipa.Activated:Connect(function()
 	if not selectedAccessory then
 		setStatus("Selecione um item primeiro.", false)
 		return
@@ -449,7 +527,7 @@ btnEquipa.MouseButton1Click:Connect(function()
 	ArmarioEvent:FireServer("Equip", selectedAccessory)
 end)
 
-btnAdd.MouseButton1Click:Connect(function()
+btnAdd.Activated:Connect(function()
 	if not selectedAccessory then
 		setStatus("Selecione um item primeiro.", false)
 		return
@@ -458,9 +536,15 @@ btnAdd.MouseButton1Click:Connect(function()
 	ArmarioEvent:FireServer("Add", selectedAccessory)
 end)
 
-btnFecha.MouseButton1Click:Connect(function()
+btnFecha.Activated:Connect(function()
 	frame.Parent.Enabled = false
 end)
+
+UINavigation.attach(frame, {
+	onClose = function()
+		frame.Parent.Enabled = false
+	end,
+})
 
 ArmarioEvent.OnClientEvent:Connect(function(action, payload)
 	if action ~= "Result" or type(payload) ~= "table" then return end
@@ -473,9 +557,21 @@ player:GetPropertyChangedSignal("Team"):Connect(function()
 	loadCategories()
 	ArmarioEvent:FireServer("Sync")
 end)
-if AutoEquip then
+local function bindAutoEquip()
+	if not AutoEquip then return end
 	AutoEquip.ChildAdded:Connect(refreshAllButtons)
 	AutoEquip.ChildRemoved:Connect(refreshAllButtons)
+end
+if AutoEquip then
+	bindAutoEquip()
+else
+	task.spawn(function()
+		AutoEquip = player:WaitForChild("AutoEquip", 10)
+		if AutoEquip then
+			bindAutoEquip()
+			refreshAllButtons()
+		end
+	end)
 end
 player.CharacterAdded:Connect(function(character)
 	character.ChildAdded:Connect(refreshAllButtons)

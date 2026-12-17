@@ -213,7 +213,7 @@ eventos:WaitForChild("Heist_HackStart").OnClientEvent:Connect(function(anagram)
 	end)
 end)
 
-hackSubmit.MouseButton1Click:Connect(function()
+hackSubmit.Activated:Connect(function()
 	if not hackActive then return end
 	-- [SEGURANCA] envia a tentativa; quem decide o sucesso e o servidor.
 	eventos:WaitForChild("Heist_HackSubmit"):FireServer(string.upper(hackInput.Text))
@@ -254,19 +254,19 @@ eventos:WaitForChild("Heist_Notification").OnClientEvent:Connect(function(msg)
 	})
 end)
 
-kaliSell.MouseButton1Click:Connect(function()
+kaliSell.Activated:Connect(function()
 	eventos:WaitForChild("Heist_SellJewels"):FireServer()
 end)
 
-kaliBuy.MouseButton1Click:Connect(function()
+kaliBuy.Activated:Connect(function()
 	eventos:WaitForChild("Heist_BuyJammer"):FireServer()
 end)
 
-kaliFAL.MouseButton1Click:Connect(function()
+kaliFAL.Activated:Connect(function()
 	eventos:WaitForChild("Heist_BuyFAL"):FireServer()
 end)
 
-kaliClose.MouseButton1Click:Connect(function()
+kaliClose.Activated:Connect(function()
 	kaliFrame.Visible = false
 end)
 

@@ -156,6 +156,7 @@ local function ensurePanelStroke(object)
 end
 
 local function hookButton(button)
+	if button:GetAttribute("CustomHover") then return end
 	if button:GetAttribute("UnifiedHoverHooked") then return end
 	if button:GetAttribute("HoverHooked") then return end
 	if button.BackgroundTransparency >= 1 then return end
@@ -168,6 +169,7 @@ local function hookButton(button)
 	local hoverTween = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 	button.MouseEnter:Connect(function()
+		if button:GetAttribute("CustomHover") then return end
 		if UserInputService.TouchEnabled and not UserInputService.MouseEnabled then return end
 		baseColor = button.BackgroundColor3
 		TweenService:Create(button, hoverTween, {
@@ -176,6 +178,7 @@ local function hookButton(button)
 	end)
 
 	button.MouseLeave:Connect(function()
+		if button:GetAttribute("CustomHover") then return end
 		TweenService:Create(button, hoverTween, {BackgroundColor3 = baseColor}):Play()
 	end)
 
@@ -359,7 +362,7 @@ local function applySafeArea(screenGui)
 	if screenGui.Name == "MainMenu" or screenGui.Name == "PrivateServerGui" then return end
 	screenGui.IgnoreGuiInset = false
 	pcall(function()
-		screenGui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+		screenGui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 		screenGui.ClipToDeviceSafeArea = true
 	end)
 end

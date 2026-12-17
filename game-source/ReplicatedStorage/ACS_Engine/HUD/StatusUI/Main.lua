@@ -96,12 +96,17 @@ if mobileAlt then
 end
 -- Medic button removed
 
--- Menu Interaction disabled
--- UserInputService.InputBegan:Connect(function(input, gameProcessed)
---	if input.KeyCode == ServerConfig.InteractionMenuKey then
---		InteractionMenuButton()
---	end
--- end)
+-- Menu de interacao: LeftAlt (teclado) ou Y (gamepad) via ContextActionService.
+-- Y nao esta em nenhum bind do ACS no gamepad; LeftAlt tambem nao (o ACS usa G, B, R, T, H, J, V, M, X, C, N, Z, Ctrl, R2, L2, ButtonB).
+local ContextActionService = game:GetService("ContextActionService")
+local function handleInteractionMenu(_, inputState)
+	if inputState ~= Enum.UserInputState.Begin then
+		return Enum.ContextActionResult.Pass
+	end
+	InteractionMenuButton()
+	return Enum.ContextActionResult.Sink
+end
+ContextActionService:BindAction("EB_InteractionMenu", handleInteractionMenu, false, ServerConfig.InteractionMenuKey, Enum.KeyCode.ButtonY)
 
 GUI.InteractionMenu.Fechar.Activated:connect(function()
 	Yeet = false
@@ -114,6 +119,20 @@ GUI.InteractionMenu.Fechar.Activated:connect(function()
 	Char.ACS_Client.Variaveis.PlayerSelecionado.Value = nil
 	-- Sis removed (Medic_Sys)
 end)
+
+-- Navegacao por gamepad no menu de interacao: anel de foco, ordem visual e B para fechar
+local UINavigation = require(RS:WaitForChild("UINavigation"))
+UINavigation.attach(GUI.InteractionMenu, {
+	onClose = function()
+		Yeet = false
+		interactionmouse.Icon.Visible = false
+		GUI.InteractionMenu.FLM.Modal = false
+		GUI.InteractionMenu.Visible = false
+		Arrastando = false
+		ResetGui()
+		Char.ACS_Client.Variaveis.PlayerSelecionado.Value = nil
+	end,
+})
 
 GUI.InteractionMenu.Equipes:WaitForChild('Amarelo').Activated:connect(function()
 	local SquadName = "Delta"
@@ -287,6 +306,8 @@ local function Human(Part)
 	return Hum ~= nil, Hum
 end
 
+local hasRappel = Evt:FindFirstChild("Rappel") ~= nil
+
 game:GetService("RunService").RenderStepped:Connect(function()
 
 
@@ -329,7 +350,7 @@ game:GetService("RunService").RenderStepped:Connect(function()
 		if Hit then
 			local FoundHuman,VitimaHuman = Human(Hit)
 			if FoundHuman == true and VitimaHuman.Health > 0 and game.Players:GetPlayerFromCharacter(VitimaHuman.Parent) then
-				GUI.InteractionMenu.Ombro.Visible = true
+				GUI.InteractionMenu.Ombro.Visible = false -- QA-03: acao removida (Evt.Ombro comentado)
 				Target = game.Players:GetPlayerFromCharacter(VitimaHuman.Parent)
 				if TratarCheck then
 					GUI.InteractionMenu.Tratar.OutroTratar.Visible = true
@@ -364,7 +385,7 @@ game:GetService("RunService").RenderStepped:Connect(function()
 		end
 	end
 
-	if Yeet and (Char.ACS_Client.Stances.Can_Rappel.Value == true or Char.ACS_Client.Stances.Rappeling.Value == true) then
+	if Yeet and hasRappel and (Char.ACS_Client.Stances.Can_Rappel.Value == true or Char.ACS_Client.Stances.Rappeling.Value == true) then
 
 		if Char.ACS_Client.Stances.Rappeling.Value == true then
 			GUI.InteractionMenu.Rappel.Visible = true

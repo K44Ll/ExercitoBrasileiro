@@ -250,6 +250,173 @@ Registradas aqui em vez de mudadas no jogo:
 4. Camila: QA em 4 tamanhos e 3 inputs; confirmar que os tweens respeitam movimento reduzido.
 5. Luna: HUD do ACS e revisão de contraste residual em `RichText` do KillFeed.
 
-## 8. Links
+## 8. Lote 2 - HUD do ACS e GUIs de runtime (Rodada 5)
 
-[[Brief do Redesign]] · [[01 - Pesquisa e Diretrizes]] · [[02 - Inventário de GUIs]] · [[03 - Arquitetura do Sistema de UI]] · [[05 - Auditoria Multiplataforma]] · [[Equipe de Revisão]]
+> [!info] Método
+> Feito no Studio em modo Edit sobre o redesign da Rodada 3 **e** sobre as mudanças de input/console do Rafael ([[05 - Auditoria Multiplataforma]] §I1-I10): nenhum `Activated`, `UINavigation.attach`, anel de foco ou regra de safe area foi desfeito. Edições visuais apenas - fontes, cores, tamanhos, bordas, limites de alvo. Sem playtest, sem git.
+
+### 8.1 O que foi alterado
+
+| Item | Alteração | Verificação |
+| --- | --- | --- |
+| HUD do ACS (292 `GuiObject`s em `StatusUI`, `GPShud`, `CombatLog`, `CrossHair`, tags) | 68 fontes → Gotham; 82 `TextScaled` desligados; 79 textos brancos → `Text`; 2 botões brancos → `Accent` + `TextOnAccent`; 7 fundos pretos → `Surface`; 2 barras vermelhas → `Danger`; 2 textos escuros → `TextOnAccent`; 1 frame cinza → `SurfaceRaised`; 26 controles mobile com mínimo 44×44; `CombatLog` com limite 220×120…360×300 e fechar 44×44; `DoorTag`/`BreachTag` com `MaxDistance = 80` | Pós-checagem: fontes Gotham 83/83, `TextScaled` 0, texto < 12 px 0 |
+| `ACS_Engine.HUD.StatusUI.Stances` / `GPShud.GPS` | 8 constantes fixas de cor → `UITheme` | `loadstring` OK |
+| `MainMenu` (`StarterPlayerScripts.LoadingUI`) | 14 cores → `UITheme` | `loadstring` OK |
+| `PrisaoOficialGui` / `PrisaoPresoGui` (`StarterPlayerScripts.PrisaoClient`) | 26 cores → `UITheme`; TextSize 13 → 14 | `loadstring` OK |
+| `HeistHUD` / `HackMinigameGUI` / `LojaKaliGUI` (`StarterPlayerScripts.HeistClientSystem`) | 11 cores → `UITheme`; `Enum.Font.Code` → Gotham | `loadstring` OK |
+| `PixGUI` (`StarterPlayerScripts.PixClientSystem`) | 9 cores → `UITheme` | `loadstring` OK |
+| `AdminBarGui` (`StarterPlayerScripts.AdminBarClient`) | 12 cores → `UITheme` | `loadstring` OK |
+| `PrivateServerGui` (`StarterPlayerScripts.PrivateServerClient`) | 15 cores (script já usava os valores do tema hardcoded) → tokens; 11→12, 13→14 | `loadstring` OK |
+| `RecrutamentoGUI` (`ReplicatedStorage.Gd.Recrutamento.LocalScript`) | 15 cores → `UITheme` | `loadstring` OK |
+| `SoftShutdownUI` (`ServerScriptService.SoftShutdown`) | 2 cores → `UITheme` | `loadstring` OK |
+| `PlayerTag` (`ServerScriptService.Billboard`) | 2 cores → `UITheme` | `loadstring` OK |
+| `ArmarioUI` - **24 cópias** em 5 bases (`Build-EB`, `Base-PE`, `Base-CIE`, `Base-BAC`, `Base-FE`) | Cores hardcoded (que já batiam com o tema) → tokens; `UIStroke` 2 → 1 px; `TextScaled` sem limite → 20/12 px fixos | **24/24** `loadstring` OK |
+| `Hitmarker` (`ACS_Engine.Modules.Hitmarker`) | 8 constantes de cor → `UITheme` | `loadstring` OK |
+
+**Total do Lote 2: 36 scripts/cópias alterados, 36 `loadstring` OK, 0 erros.**
+
+### 8.2 O que foi avaliado e deixado sem mudança (de propósito)
+
+| Item | Por quê |
+| --- | --- |
+| Gradientes dinâmicos de vida/fome/sede/oxigênio (`FomeSede`, `Stances`, `ACS_Framework`) | A cor é calculada a partir do valor - é informação semântica, não paleta. Trocar por token perderia a leitura de estado. |
+| `ViagemTransition` (`ViagemRapidaClient`) | Overlay preto full-bleed de teleporte: não usa paleta de UI e já cumpre a função. |
+| Billboard de projétil (`ACS_EventHandler:403`, `ACS_Framework:1578`) | Transitório, com `ImageColor3` dinâmico (`BColor`); não é UI de leitura. Mexer no núcleo do ACS por um rastro de bala traria risco sem ganho visual. |
+| 9 linhas da mira (frames brancos) | A mira precisa ser branca para ser visível sobre qualquer cena. |
+| `TeamTagUI` | Desabilitada no DataModel (documentado em 02 §8.2). |
+
+### 8.3 Preservado e pendente
+
+**Preservado:** toda a lógica de gameplay do ACS (`Main`, `FomeSede`, `InteractionMenu`, `MobileUI`, `ACS_Framework`, `CLS`), os remotes, os ids de gamepass, os fluxos de prisão/heist/PIX/admin/servidor privado/recrutamento, e todas as mudanças do Rafael (input, navegação, safe area).
+
+**Pendente (para a Rodada 4/QA):**
+- Legibilidade do texto do ACS **sobre o mundo 3D**: as cores foram tokenizadas, mas não há fundo de apoio atrás de textos críticos - validar com screenshot em playtest (não foi possível avaliar imagens nesta sessão).
+- `TargetSize` real dos controles mobile em aparelho físico (o constraint de 44 foi adicionado, mas sobreposição em telas pequenas precisa de QA).
+- `UIComponents` não foi adotado no HUD do ACS nem nas GUIs de runtime construídas em código: as factories criam instâncias novas e todas essas GUIs são referenciadas por scripts existentes - a adoção pertence à migração controller/view (Fase 2/3). A única adoção em caminho real foi o botão "Resgatar" da Economia (§4.8).
+- Hover-only restante em Torre/Viagem/Rádio/Loja/Armário (foco por gamepad usa o anel do `UINavigation`).
+
+## 9. Ops Center (Rodada 6)
+
+> [!info] Contexto
+> Especificação: `vault\14 - EB Evolution\09 - Centro de Operacoes.md` (9 telas, envelope de payload, catálogo `ops.*`, estados). Construção da GUI do cliente em `StarterGui.OpsCenter` com `UITheme` v2 / `UIComponents` v1. Sem playtest, sem git.
+> Studio nesta rodada: `0fe4df79-cd99-41a1-a8a4-56f0f9d523da`.
+
+### 9.1 O que foi construído (aplicado no Studio)
+
+| Item | Detalhe |
+| --- | --- |
+| `StarterGui.OpsCenter` (ScreenGui) | `DisplayOrder = 24` (camada `Panel`), `CoreUISafeInsets`, `IgnoreGuiInset = false`, `ClipToDeviceSafeArea`, `ResetOnSpawn = false`, `Enabled = false` (é aberta pelo `InterfaceService`, não sozinha) |
+| Shell | `Root` 0,94×0,90 com `UISizeConstraint 300×260…960×600`, `Surface`, raio 8, borda 1 px |
+| Cabeçalho | Emblema "EB", título Michroma 20 "CENTRO DE OPERAÇÕES", chip de status "NORMAL", botão fechar 44×44 (`Action = close`) |
+| Abas | 9 botões de 112×44 em `ScrollingFrame` horizontal: Visão geral, Mapa, Divisões, Efetivo, Treinamentos, Comunicados, Agenda, Estatísticas, Administração |
+| Corpo | 9 `ScrollingFrame`s (um por `screenId`), só o primeiro visível, `UIListLayout` + 16 px de padding |
+| Rodapé | "DADOS DE EXEMPLO · MOCK LOCAL (STUDIO)" + versão do serviço/schema |
+| Tamanho | ~805 descendentes no total |
+
+**Conteúdo por tela (fiel à especificação):**
+
+| Tela | Blocos |
+| --- | --- |
+| Visão Geral | 4 KPIs (efetivo, treinamentos, comunicados, ocorrências), chips das divisões, próxima agenda, último comunicado |
+| Mapa | legenda, 13 zonas clicáveis (atributos `ZoneId/ZoneName/ZoneStatus/ZoneOcc/ZoneNote/ZoneMasked`), detalhe da zona selecionada, ações "Ver treinamento" / "Voltar ao mapa" |
+| Divisões | linha de situação + 3 cartões de divisão com buckets |
+| Efetivo | chips de filtro, tabela (patente, nome, divisão, time, detalhe), paginação |
+| Treinamentos | ativos (cartão + Alistar-se/Encerrar), programados, encerrados recentes |
+| Comunicados | cartões com prioridade, data, autor, corpo e "Marcar como lido" + contagem |
+| Agenda | HOJE com RSVP (Confirmar/Talvez/Ausente), próximos 7 dias, depois, últimos 7 dias |
+| Estatísticas | 8 linhas chave/valor (efetivo, times, níveis, treinamentos, comunicados, agenda, ocorrências, economia) |
+| Administração | sessão, serviço, dependências (chips), coleções, auditoria, degradado |
+
+### 9.2 Estados e camada de dados
+
+- Cada tela tem **camada de estado**: `StateBanner` (degradado), `StateEmpty`, `StateError` (com "Tentar novamente") e `StateDenied` ("Acesso restrito"). `ready`/`degraded` mostram conteúdo; `degraded` mostra a faixa de aviso.
+- `MockState` / `MockState_<screenId>` como atributos do `ScreenGui` permitem forçar qualquer estado em Studio para QA.
+- **Camada de dados plugável**: a GUI consome `requestView(screenId)`; em produção essa função chama o `InterfaceService` (payload do `OpsCenterService`, já filtrado pelo servidor). O mock só roda em Studio (`RunService:IsStudio()`) e cada tela tem `state = "ready"`.
+- Toda ação (aba, zona, botão de ação) passa por um despachante único; em Studio ele mostra uma notificação "Ação enviada ao servidor (mock)", fora de Studio apenas `warn` - nenhuma permissão é decidida no cliente.
+- Nenhum botão decorativo: abas navegam, zonas atualizam o detalhe, ações existem só onde a especificação define ação.
+
+### 9.3 Controlador - aplicado e verificado
+
+O `LocalScript` `OpsCenterController` (5.800 chars) foi aplicado em `StarterGui.OpsCenter` e **passou por `loadstring` OK**. Ele conecta: abas (via atributo `Action = "tab:<screenId>"`), camada de estados (`applyState`), seleção de zona do mapa (atualiza o detalhe a partir dos atributos da zona), ações (refresh/reset/mock) e `UINavigation.attach(root, { onClose })` para foco e fechamento por B.
+
+**Testes de lógica pura (sem playtest):**
+
+| Verificação | Resultado |
+| --- | --- |
+| `loadstring` do controlador | OK |
+| Abas que apontam para uma tela existente | 9/9 |
+| Zonas com atributos completos (`ZoneName`, `ZoneStatus`, `ZoneMasked`) | 13/13 |
+| Telas com camada de estado completa (banner/empty/error/denied) | 9/9 |
+| `UINavigation.attach` disponível no módulo | sim |
+| Smoke test do chunk real (com `script.Parent` resolvido) | OK - exatamente 1 tela visível, Visão Geral selecionada |
+
+O que só o QA com controle real pode validar: foco D-pad entre os controles, anel de foco, fechamento por B/Escape e o layout nos 4 tamanhos de tela.
+
+### 9.4 Preservado
+
+Nenhuma GUI ou script existente foi alterado para construir o Ops Center (só uma `ScreenGui` nova em `StarterGui`). As mudanças do Rafael (`Activated`, `UINavigation`, safe area) não foram tocadas.
+
+### 9.5 Pendências
+
+| # | Pendência | Dono |
+| --- | --- | --- |
+| 1 | ~~Aplicar o `OpsCenterController` + `loadstring`~~ - **concluído**: aplicado e verificado (§9.3) | Luna |
+| 2 | Transporte real: `InterfaceService` ↔ `OpsCenterService` | Equipe 8 / EB Core |
+| 3 | `ops.*` no `Policy` + `audit.read` | Equipe 1 |
+| 4 | Cadastro do remote no `ACRemoteRegistry` e do `UIRegistry` | Equipe 2 / Heitor |
+| 5 | Deep link `InterfaceService:Open(player, "Ops.<Tela>")` e HUD `OpsStatus` | Equipe 8 |
+| 6 | Filtrar abas por `screens[].available` no payload real (hoje o mock mostra as 9) | Luna + Equipe 8 |
+| 7 | QA de layout em telefone/tablet/TV e navegação por gamepad | Camila/Rafael |
+
+## 10. Links
+
+[[Brief do Redesign]] · [[01 - Pesquisa e Diretrizes]] · [[02 - Inventário de GUIs]] · [[03 - Arquitetura do Sistema de UI]] · [[04 - Guia de Identidade Visual]] · [[05 - Auditoria Multiplataforma]] · [[Equipe de Revisão]]
+
+## 10. Correções do Armário (Rodada 6 - investigação com playtest)
+
+> [!info] Método
+> Investigação com a skill `systematic-debugging` (causa raiz antes da correção) no Studio `0fe4df79-cd99-41a1-a8a4-56f0f9d523da`, em 2026-12-17. Playtest autorizado pelo dono, que reportou "a GUI do armário está muito bugada". Viewport de teste: **1006×497** (padrão do Studio), entrada real de teclado/mouse via MCP. **Gamepad físico e toque não existem nesta máquina** - não testados. Sem git.
+
+### 10.1 Bugs encontrados (com evidência)
+
+| # | Grav. | Onde | Sintoma | Evidência |
+| --- | --- | --- | --- | --- |
+| A1 | S2 | `Armario-Armario.bg.UI.LocalScript` + layout estático | Conteúdo fora do painel e sobreposições: a lista `UI` terminava em **471,2** com o painel terminando em **417**; `SelectedLabel`/`StatusLabel` tinham 646 px de largura e terminavam em **x=1005,6** (painel em 883, tela de 1006); `StatusLabel` (bottom 369) sobre os botões (top 357); `CountLabel` (bottom 426,8) abaixo do painel; `SearchBox` (y=47,5) sobre o título (30-62) | Medições de `AbsolutePosition`/`AbsoluteSize` em runtime |
+| A2 | S2 | idem | Itens na metade de baixo da lista **não recebiam clique** (ficavam sob o HUD). `BTN_BOINA_BRANCA` em y=427 era inalcançável; reposicionado em y=271, funcionou | `GetGuiObjectsAtPosition` + clique real |
+| A3 | S2 | `AdminBarGui.CommandInput` (AdminBarClient) | Os botões EQUIPAR/AUTO-EQUIP não respondiam para o dono (admin): o TextBox de 380×50 da barra de admin, invisível com a barra fechada (largura 0, `ClipsDescendants=false`), consumia o clique. Probe de `Activated` não disparava; com o TextBox oculto, disparou | `GetGuiObjectsAtPosition`, probe `Activated` |
+| A4 | S3 | `bg.UI.LocalScript` | Na primeira abertura a lista vinha **rolada até o fim** (`CanvasPosition` no máximo: 156 / 1204 / 164) | Medição em runtime; `UINavigation` deixa o foco visível |
+| A5 | S3 | `bg.UI.LocalScript` | `CountLabel` contava **todos** os `Accessory` do personagem (avatar padrão, `Radio`), divergindo do servidor, que conta só o catálogo | Código + comparação com `ArmarioService.countEquippedAccessories` |
+| A6 | S3 | `ServerScriptService.ArmarioService` | **Auto-equip não idempotente**: `equipAccessory` alterna (equipa/desequipa) e `PatenteService` dispara `TriggerAutoEquip` em `loadingFinished`, `setupCharacter` (2×) e mudança de `Team` - o segundo disparo desequipava o que o primeiro equipou | `PatenteService:105,121,134,171` + `equipAccessory:281-285` |
+| A7 | S3 | 24× `PROMPT.ProximityPrompt.LocalScript` | `player.PlayerGui["Armario-Armario"]` sem `WaitForChild` (F-02 do relatório de RP): erro se a GUI ainda não replicou | Código (24 cópias idênticas) |
+| A8 | S4 | `bg.UI.LocalScript` | `BTN_FECHA` é 44×44 mas o script escrevia "FECHAR" (texto cortado); rotação do mostruário continuava em `RenderStepped` com a GUI fechada (QA-21); `WaitForChild("AutoEquip", 10)` no topo bloqueava a montagem inteira e o fallback criava uma pasta no cliente | Código + medição |
+| A9 | S4 | 24× `Armario-armario.Part.Script` (billboard) | QA-43: `require(UITheme)` falha em thread sandboxed. **Já mitigado no código atual** (pcall + fallback de cores); 24/24 `ArmarioUI` foram criadas no playtest. Restam 24 avisos no Output (ambiente), sem erro funcional | Console do playtest + contagem de `BillboardGui` |
+
+### 10.2 Correções aplicadas
+
+| Script | Mudança | Verificação |
+| --- | --- | --- |
+| `StarterGui.Armario-Armario.bg.UI.LocalScript` | Layout responsivo por `AbsoluteSize` para `UI`, `SearchBox`, labels, `Mostruario` e botões; reset de rolagem ao abrir/recarregar; contagem espelhando o catálogo; `BTN_FECHA` de volta ao "✕" 18 px; rotação só com a GUI ativa; `AutoEquip` sem espera bloqueante e sem pasta no cliente; `CanvasSize` manual removido | `loadstring` OK |
+| `ServerScriptService.ArmarioService` | `ensureEquipped` idempotente nos dois laços (`TriggerAutoEquip` e `CharacterAdded`); `onPlayerAdded` nomeada + laço de jogadores já presentes | `loadstring` OK |
+| `StarterPlayer.StarterPlayerScripts.AdminBarClient` | `CommandInput.Active/Visible = isVisible` (correção transversal: sem ela, botões no terço inferior de qualquer GUI não recebem clique) | `loadstring` OK |
+| 24× `Workspace.*.Armario-armario.Lockers.Locker.PROMPT.ProximityPrompt.LocalScript` | `WaitForChild("PlayerGui")` + `FindFirstChild`/`WaitForChild` com timeout e `warn` | 24/24 compilam |
+
+### 10.3 Verificação no playtest (pós-correção)
+
+- **Layout medido**: `UI` bottom **401** ≤ painel **417**; título **62** < `SearchBox` **70**; `SelectedLabel` right **866** ≤ **883**; `StatusLabel` bottom **325** < botões **357**; `CountLabel` bottom **349** < **357**; `BTN_FECHA` = "✕".
+- **Fluxos reais**: item clicado → EQUIPAR = "Desequipado." (8/9) → EQUIPAR = "Equipado." (9/9); AUTO-EQUIP = "Removido do auto-equip." (8) → "Adicionado ao auto-equip." (9); FECHAR fecha (`Enabled=false`); abertura pelo `ProximityPrompt` com a tecla E (`Enabled=true`); **24** `BillboardGui` "ArmarioUI"; `TriggerAutoEquip` disparado **2×** manteve **9/9** equipados (com o código antigo o segundo disparo desequiparia todos).
+- **Busca e arrasto**: filtro "boina" → 2 itens visíveis, status "Filtro aplicado."; arrastar pelo título moveu o painel de (123, 22) para (243, 81).
+- **PlayerData** (jogador de teste `thcruz`, UserId 416122579): antes `{version=1, Dinheiro=0}`; depois `{version=1, Dinheiro=0}`, sem `__sessionLock` - **sem perda**. Observação de transparência: uma leitura intermediária, durante outra sessão de playtest concorrente, mostrou `Dinheiro=123`, que não persistiu - atividade fora do armário.
+- **AutoEquip_v2** (416122579): mesmos 9 itens antes e depois; a ordem original foi restaurada após o teste de toggle.
+- **Snapshots** (`game-source/`, tamanho + Adler-32 do Source, iguais ao Studio): `Armario UI 18129|2265833751`, `ArmarioService 13611|1626928100`, `AdminBarClient 12597|3292330817`, `PROMPT 399|4072311191`; `Part 3604|363007493` e `DragScript 1638|3593416115` inalterados.
+
+### 10.4 Não testado
+
+- Gamepad físico/console, toque/mobile real e captura visual (imagens não inspecionáveis nesta sessão).
+- As 24 cópias individuais em jogo: foram editadas por fonte idêntica (24/24) e verificadas por compilação; apenas uma foi exercitada pelo prompt no playtest.
+- Compras, DataStore em servidor ao vivo e as demais GUIs fora do armário.
+
+### 10.5 Observações para os donos
+
+- A correção do `AdminBarClient` é **transversal** (não só do armário) e deve ser validada por quem cuida da barra de admin.
+- `UIController` continua sobrescrevendo o tamanho do painel do armário (`0,96×0,9`, máx. 1100×650; QA-50). O layout novo se adapta a qualquer tamanho, mas a decisão de "quem manda no tamanho" segue aberta.
+- QA-43, QA-46 e QA-21 do [[07 - Relatório de QA]] ficam endereçados por esta rodada; foco de gamepad (QA-20/QA-32) continua com o Rafael.

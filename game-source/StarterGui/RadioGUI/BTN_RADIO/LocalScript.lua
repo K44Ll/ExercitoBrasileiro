@@ -63,6 +63,6 @@ end
 
 updateVisibility()
 
-script.Parent.MouseButton1Click:Connect(function()
+script.Parent.Activated:Connect(function()
 	guiRadio.Visible = not guiRadio.Visible
 end)

@@ -9,6 +9,7 @@ local camera = workspace.CurrentCamera
 local screenGui = script.Parent
 local pointerPosition = UserInputService:GetMouseLocation()
 local isTouchDevice = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local UINavigation = require(game:GetService("ReplicatedStorage"):WaitForChild("UINavigation"))
 
 local uiScale = screenGui:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
 uiScale.Scale = 1
@@ -86,8 +87,13 @@ end
 -- MAIN FRAME
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "PranchetaPanel"
-mainFrame.Size = UDim2.new(0, 310, 0, 470)
-mainFrame.Position = UDim2.new(0, 20, 0.5, -235)
+mainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+mainFrame.Size = UDim2.new(0.9, 0, 0.9, 0)
+mainFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+local mainConstraint = Instance.new("UISizeConstraint")
+mainConstraint.MinSize = Vector2.new(280, 300)
+mainConstraint.MaxSize = Vector2.new(360, 440)
+mainConstraint.Parent = mainFrame
 mainFrame.BackgroundColor3 = BG
 mainFrame.BorderSizePixel = 0
 mainFrame.ClipsDescendants = false
@@ -164,8 +170,8 @@ modeBadgeLbl.Parent = modeBadge
 
 local btnToggle = Instance.new("TextButton")
 btnToggle.Name = "BtnToggle"
-btnToggle.Size = UDim2.new(0, 34, 0, 28)
-btnToggle.Position = UDim2.new(1, -112, 0.5, -14)
+btnToggle.Size = UDim2.new(0, 44, 0, 44)
+btnToggle.Position = UDim2.new(1, -144, 0.5, -22)
 btnToggle.BackgroundColor3 = ACCDIM
 btnToggle.Text = "🎯"
 btnToggle.TextSize = 14
@@ -177,8 +183,8 @@ makeCorner(8, btnToggle)
 
 local btnLimpa = Instance.new("TextButton")
 btnLimpa.Name = "BtnLimpa"
-btnLimpa.Size = UDim2.new(0, 34, 0, 28)
-btnLimpa.Position = UDim2.new(1, -72, 0.5, -14)
+btnLimpa.Size = UDim2.new(0, 44, 0, 44)
+btnLimpa.Position = UDim2.new(1, -96, 0.5, -22)
 btnLimpa.BackgroundColor3 = Color3.fromRGB(80, 30, 30)
 btnLimpa.Text = "🗑"
 btnLimpa.TextSize = 14
@@ -188,8 +194,8 @@ makeCorner(8, btnLimpa)
 
 local btnHide = Instance.new("TextButton")
 btnHide.Name = "BtnHide"
-btnHide.Size = UDim2.new(0, 30, 0, 28)
-btnHide.Position = UDim2.new(1, -36, 0.5, -14)
+btnHide.Size = UDim2.new(0, 44, 0, 44)
+btnHide.Position = UDim2.new(1, -48, 0.5, -22)
 btnHide.BackgroundColor3 = Color3.fromRGB(50, 50, 55)
 btnHide.Text = "−"
 btnHide.TextSize = 18
@@ -265,8 +271,8 @@ footerFix.Parent = footer
 
 local btnAprovados = Instance.new("TextButton")
 btnAprovados.Name = "BtnAprovados"
-btnAprovados.Size = UDim2.new(1, -14, 0, 34)
-btnAprovados.Position = UDim2.new(0, 7, 0, 8)
+btnAprovados.Size = UDim2.new(1, -14, 0, 44)
+btnAprovados.Position = UDim2.new(0, 7, 0, 3)
 btnAprovados.BackgroundColor3 = ACCDIM
 btnAprovados.Text = "  ✅  VER APROVADOS"
 btnAprovados.Font = Enum.Font.GothamBold
@@ -278,6 +284,7 @@ btnAprovados.Parent = footer
 makeCorner(8, btnAprovados)
 local btnAprovadosStroke = makeStroke(ACCENT, 1, btnAprovados, 0.6)
 
+btnAprovados:SetAttribute("CustomHover", true)
 btnAprovados.MouseEnter:Connect(function()
 	TweenService:Create(btnAprovados, TweenInfo.new(0.15), {BackgroundColor3 = ACCENT}):Play()
 	TweenService:Create(btnAprovadosStroke, TweenInfo.new(0.15), {Transparency = 0}):Play()
@@ -290,14 +297,24 @@ end)
 -- POPUP DE APROVADOS
 local popup = Instance.new("Frame")
 popup.Name = "PopupAprovados"
-popup.Size = UDim2.new(0, 340, 0, 400)
-popup.Position = UDim2.new(0.5, -170, 0.5, -200)
+popup.AnchorPoint = Vector2.new(0.5, 0.5)
+popup.Size = UDim2.new(0.9, 0, 0.9, 0)
+popup.Position = UDim2.new(0.5, 0, 0.5, 0)
 popup.BackgroundColor3 = BG
 popup.BorderSizePixel = 0
 popup.ZIndex = 10
 popup.Visible = false
 popup.Active = true
 popup.Parent = screenGui
+local popupConstraint = Instance.new("UISizeConstraint")
+popupConstraint.MinSize = Vector2.new(260, 240)
+popupConstraint.MaxSize = Vector2.new(340, 400)
+popupConstraint.Parent = popup
+UINavigation.attach(popup, {
+	onClose = function()
+		popup.Visible = false
+	end,
+})
 makeCorner(14, popup)
 makeStroke(ACCENT, 1.5, popup)
 
@@ -339,8 +356,8 @@ pTitle.ZIndex = 12
 pTitle.Parent = pHeader
 
 local pClose = Instance.new("TextButton")
-pClose.Size = UDim2.new(0, 30, 0, 28)
-pClose.Position = UDim2.new(1, -36, 0.5, -14)
+pClose.Size = UDim2.new(0, 44, 0, 44)
+pClose.Position = UDim2.new(1, -50, 0.5, -22)
 pClose.BackgroundColor3 = RED
 pClose.Text = "✕"
 pClose.Font = Enum.Font.GothamBold
@@ -351,7 +368,7 @@ pClose.Parent = pHeader
 makeCorner(6, pClose)
 
 local filterRow = Instance.new("Frame")
-filterRow.Size = UDim2.new(1, -16, 0, 32)
+filterRow.Size = UDim2.new(1, -16, 0, 44)
 filterRow.Position = UDim2.new(0, 8, 0, 58)
 filterRow.BackgroundTransparency = 1
 filterRow.ZIndex = 11
@@ -371,8 +388,8 @@ local filterDefs = {
 
 local resultBox = Instance.new("TextBox")
 resultBox.Name = "ResultBox"
-resultBox.Size = UDim2.new(1, -16, 1, -116)
-resultBox.Position = UDim2.new(0, 8, 0, 98)
+resultBox.Size = UDim2.new(1, -16, 1, -126)
+resultBox.Position = UDim2.new(0, 8, 0, 108)
 resultBox.BackgroundColor3 = CARD
 resultBox.Text = "Selecione um filtro acima..."
 resultBox.Font = Enum.Font.GothamMedium
@@ -424,7 +441,7 @@ for _, fd in ipairs(filterDefs) do
 	bPad.Parent = btn
 	table.insert(filterBtns, btn)
 	local minScore = fd.min
-	btn.MouseButton1Click:Connect(function()
+	btn.Activated:Connect(function()
 		for _, fb in ipairs(filterBtns) do
 			TweenService:Create(fb, TweenInfo.new(0.15), {BackgroundTransparency = 0.45}):Play()
 		end
@@ -517,7 +534,7 @@ local function applyResponsiveLayout()
 		pClose.Position = UDim2.new(1, -36, 0.5, -14)
 		popup.AnchorPoint = Vector2.new(0, 0)
 		popup.Position = UDim2.new(0.5, -170, 0.5, -200)
-		filterRow.Size = UDim2.new(1, -16, 0, 32)
+		filterRow.Size = UDim2.new(1, -16, 0, 44)
 		filterLayout.FillDirection = Enum.FillDirection.Horizontal
 		filterLayout.Padding = UDim.new(0, 6)
 		for _, btn in ipairs(filterBtns) do
@@ -661,19 +678,21 @@ local function renderCards()
 		btnRem.ZIndex = 5
 		btnRem.Parent = card
 		makeCorner(6, btnRem)
+		btnRem:SetAttribute("CustomHover", true)
 		btnRem.MouseEnter:Connect(function()
 			TweenService:Create(btnRem, TweenInfo.new(0.12), {BackgroundColor3 = Color3.fromRGB(230, 65, 65)}):Play()
 		end)
 		btnRem.MouseLeave:Connect(function()
 			TweenService:Create(btnRem, TweenInfo.new(0.12), {BackgroundColor3 = RED}):Play()
 		end)
-		btnRem.MouseButton1Click:Connect(function()
+		btnRem.Activated:Connect(function()
 			local i = table.find(clipboard, name)
 			if i then table.remove(clipboard, i) end
 			playerScores[name] = nil
 			playSound()
 			renderCards()
 		end)
+		card:SetAttribute("CustomHover", true)
 		card.MouseEnter:Connect(function()
 			TweenService:Create(card, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(28, 44, 28)}):Play()
 			TweenService:Create(cStroke, TweenInfo.new(0.15), {Transparency = 0.1}):Play()
@@ -687,7 +706,7 @@ local function renderCards()
 end
 
 -- BOTOES
-btnToggle.MouseButton1Click:Connect(function()
+btnToggle.Activated:Connect(function()
 	clickActive = not clickActive
 	if clickActive then
 		btnToggle.BackgroundColor3 = ACCENT
@@ -703,14 +722,14 @@ btnToggle.MouseButton1Click:Connect(function()
 	end
 end)
 
-btnLimpa.MouseButton1Click:Connect(function()
+btnLimpa.Activated:Connect(function()
 	clipboard = {}
 	playerScores = {}
 	playSound()
 	renderCards()
 end)
 
-btnHide.MouseButton1Click:Connect(function()
+btnHide.Activated:Connect(function()
 	mainFrame.Visible = false
 end)
 
@@ -726,7 +745,7 @@ screenGui:GetPropertyChangedSignal("Enabled"):Connect(function()
 	end
 end)
 
-btnAprovados.MouseButton1Click:Connect(function()
+btnAprovados.Activated:Connect(function()
 	if popup.Visible then
 		popup.Visible = false
 	else
@@ -738,7 +757,7 @@ btnAprovados.MouseButton1Click:Connect(function()
 	end
 end)
 
-pClose.MouseButton1Click:Connect(function()
+pClose.Activated:Connect(function()
 	popup.Visible = false
 end)
 
@@ -764,23 +783,43 @@ RunService.RenderStepped:Connect(function()
 	highlight.Parent = nil
 end)
 
+local function addCharacter(char)
+	local targetName = char and getTargetNameFromChar(char)
+	if not targetName then return end
+	if table.find(clipboard, targetName) then
+		warn("[Prancheta] " .. targetName .. " ja esta na lista")
+	else
+		table.insert(clipboard, targetName)
+		playerScores[targetName] = 0
+		playSound()
+		renderCards()
+	end
+end
+
 UserInputService.InputBegan:Connect(function(input, processed)
-	if processed or not screenGui.Enabled or not clickActive then return end
-	if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
-	pointerPosition = Vector2.new(input.Position.X, input.Position.Y)
-	if highlight.Parent then
-		local targetName = getTargetNameFromChar(highlight.Parent)
-		if targetName then
-			if table.find(clipboard, targetName) then
-				warn("[Prancheta] " .. targetName .. " ja esta na lista")
-			else
-				table.insert(clipboard, targetName)
-				playerScores[targetName] = 0
-				playSound()
-				renderCards()
-			end
+	if not screenGui.Enabled or not clickActive then return end
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		if processed then return end
+		pointerPosition = Vector2.new(input.Position.X, input.Position.Y)
+		addCharacter(highlight.Parent)
+	elseif input.KeyCode == Enum.KeyCode.ButtonY then
+		-- Console: mira no centro da tela e captura com Y
+		local viewport = camera.ViewportSize
+		local ray = camera:ViewportPointToRay(viewport.X / 2, viewport.Y / 2)
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = player.Character and {player.Character} or {}
+		local result = workspace:Raycast(ray.Origin, ray.Direction * 500, params)
+		if result and result.Instance then
+			addCharacter(result.Instance:FindFirstAncestorOfClass("Model"))
 		end
 	end
 end)
+
+UINavigation.attach(mainFrame, {
+	onClose = function()
+		mainFrame.Visible = false
+	end,
+})
 
 renderCards()

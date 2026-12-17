@@ -69,7 +69,8 @@ game:GetService("RunService").RenderStepped:Connect(function()
 
 	local Nomes = script.Parent.Squad.Membros:GetChildren()
 	for i = 1, #Nomes do
-		if not SquadSave[Nomes[i].Name] then
+		-- Reaproveita o item enquanto o jogador existir (antes: destruir e clonar todo frame)
+		if not SquadSave[Nomes[i].Name] and not game.Players:FindFirstChild(Nomes[i].Name) then
 			Nomes[i]:Destroy()
 		end
 	end
@@ -92,7 +93,8 @@ game:GetService("RunService").RenderStepped:Connect(function()
 
 	local labels = RadarFrame:GetChildren()
 	for i = 1, #labels do
-		if not SaveList[labels[i].Name] then
+		-- Reaproveita o blip enquanto o jogador existir (antes: destruir e clonar todo frame)
+		if not SaveList[labels[i].Name] and not game.Players:FindFirstChild(labels[i].Name) then
 			labels[i]:Destroy()
 		end
 	end

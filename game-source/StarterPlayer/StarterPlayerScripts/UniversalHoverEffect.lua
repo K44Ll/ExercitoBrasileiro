@@ -1,4 +1,5 @@
 local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
@@ -16,6 +17,7 @@ local function applyHover(button)
 	-- Apenas TextButtons e ImageButtons
 	if shouldIgnore(button) then return end
 	if not button:IsA("TextButton") and not button:IsA("ImageButton") then return end
+	if button:GetAttribute("CustomHover") then return end
 	if button:GetAttribute("HoverHooked") then return end
 	if button:GetAttribute("UnifiedHoverHooked") then return end
 	if button.BackgroundTransparency >= 1 and not button:IsA("ImageButton") then return end
@@ -51,10 +53,19 @@ local function applyHover(button)
 	
 	-- Animacoes
 	button.MouseEnter:Connect(function()
+		if button:GetAttribute("CustomHover") then
+			return
+		end
+		if not UserInputService.MouseEnabled then
+			return
+		end
 		TweenService:Create(overlay, TWEEN_INFO, {BackgroundTransparency = 0.85}):Play()
 	end)
 	
 	button.MouseLeave:Connect(function()
+		if button:GetAttribute("CustomHover") then
+			return
+		end
 		TweenService:Create(overlay, TWEEN_INFO, {BackgroundTransparency = 1}):Play()
 	end)
 	

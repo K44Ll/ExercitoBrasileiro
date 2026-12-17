@@ -1,6 +1,7 @@
 local rs = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local RadioAction = rs:WaitForChild("Eventos"):WaitForChild("RadioAction")
+local UINavigation = require(rs:WaitForChild("UINavigation"))
 
 local GUI_RADIO = script.Parent
 local txtId = GUI_RADIO:WaitForChild("TextBox")
@@ -167,21 +168,21 @@ end
 applyTheme()
 
 -- BOTOES PLAY/PAUSE
-GUI_RADIO:WaitForChild("BTN_PLAY").MouseButton1Click:Connect(function()
+GUI_RADIO:WaitForChild("BTN_PLAY").Activated:Connect(function()
 	local id = tonumber(txtId.Text) or tonumber(txtId.PlaceholderText)
 	if id then
 		RadioAction:FireServer("Play", id)
 	end
 end)
 
-GUI_RADIO:WaitForChild("BTN_PAUSE").MouseButton1Click:Connect(function()
+GUI_RADIO:WaitForChild("BTN_PAUSE").Activated:Connect(function()
 	RadioAction:FireServer("Pause")
 end)
 
 -- Volume Controls
 for i = 1, 3 do
 	local btn = GUI_RADIO:WaitForChild("BTN_VOL" .. i)
-	btn.MouseButton1Click:Connect(function()
+	btn.Activated:Connect(function()
 		RadioAction:FireServer("Volume", i)
 		for j = 1, 3 do
 			local b = GUI_RADIO["BTN_VOL" .. j]
@@ -195,7 +196,7 @@ end
 -- Speed Controls
 for i = 1, 3 do
 	local btn = GUI_RADIO:WaitForChild("BTN_SPD" .. i)
-	btn.MouseButton1Click:Connect(function()
+	btn.Activated:Connect(function()
 		RadioAction:FireServer("Speed", i)
 		for j = 1, 3 do
 			local b = GUI_RADIO["BTN_SPD" .. j]
@@ -207,15 +208,17 @@ for i = 1, 3 do
 end
 
 -- Visibility
-GUI_RADIO:WaitForChild("BTN_MOSTRAR").MouseButton1Click:Connect(function()
+GUI_RADIO:WaitForChild("BTN_MOSTRAR").Activated:Connect(function()
 	RadioAction:FireServer("Show")
 end)
 
-GUI_RADIO:WaitForChild("BTN_ESCONDER").MouseButton1Click:Connect(function()
+GUI_RADIO:WaitForChild("BTN_ESCONDER").Activated:Connect(function()
 	RadioAction:FireServer("Hide")
 end)
 
 -- Fechar
-GUI_RADIO:WaitForChild("BTN_FECHA").MouseButton1Click:Connect(function()
+GUI_RADIO:WaitForChild("BTN_FECHA").Activated:Connect(function()
 	GUI_RADIO.Visible = false
 end)
+
+UINavigation.attach(GUI_RADIO)

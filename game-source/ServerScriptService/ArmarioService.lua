@@ -302,6 +302,16 @@ local function equipAccessory(player, accessoryName)
 	return true, "Equipado.", "Equipped"
 end
 
+-- Auto-equip precisa ser idempotente: equipar de novo um item já presente o DESEQUIPARIA
+-- (equipAccessory alterna). PatenteService dispara TriggerAutoEquip várias vezes por spawn.
+local function ensureEquipped(player, accessoryName)
+	local character = player.Character
+	if character and character:FindFirstChild(accessoryName) then
+		return
+	end
+	equipAccessory(player, accessoryName)
+end
+
 local function setAutoEquip(player, accessoryName)
 	if isCivil(player) then return false, "Civis não podem usar auto-equip.", "NotAllowed" end
 	local accessoryTemplate, reason = resolveAccessoryForPlayer(player, accessoryName)
@@ -359,7 +369,7 @@ triggerAutoEquip.Event:Connect(function(player)
 		local refreshed = cleanSavedList(player, readSaved(player))
 		syncAutoEquipFolder(player, refreshed)
 		for _, accName in ipairs(refreshed) do
-			equipAccessory(player, accName)
+			ensureEquipped(player, accName)
 		end
 	end
 end)
@@ -382,7 +392,7 @@ ArmarioEvent.OnServerEvent:Connect(function(player, action, data)
 	end
 end)
 
-Players.PlayerAdded:Connect(function(player)
+local function onPlayerAdded(player)
 	local saved = cleanSavedList(player, readSaved(player))
 	syncAutoEquipFolder(player, saved)
 
@@ -396,7 +406,7 @@ Players.PlayerAdded:Connect(function(player)
 		local refreshed = cleanSavedList(player, readSaved(player))
 		syncAutoEquipFolder(player, refreshed)
 		for _, accName in ipairs(refreshed) do
-			equipAccessory(player, accName)
+			ensureEquipped(player, accName)
 		end
 
 		-- Recalcula o buff quando um acessorio e removido por outro sistema (ex.: PatenteService.LimpaCorpo)
@@ -406,7 +416,12 @@ Players.PlayerAdded:Connect(function(player)
 			end
 		end)
 	end)
-end)
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)
+for _, player in ipairs(Players:GetPlayers()) do
+	task.spawn(onPlayerAdded, player)
+end
 
 Players.PlayerRemoving:Connect(function(player)
 	debounce[player] = nil

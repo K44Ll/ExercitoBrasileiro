@@ -53,6 +53,18 @@ Registro oficial dos findings que **não serão corrigidos nesta fase**, com jus
 
 Ações do dono restantes: decidir o balanceamento do AK (`StoredAmmo = math.huge`/calibre); M-09/M-10/M-11 do mapa. Webhook e senha da API permanecem como estão por decisão do dono. O sistema de portas da HUD foi resolvido no código (código morto removido; `DoorEvent` mantido por ser usado pelas portas com chave do ACS).
 
+## EB Evolution - aceites homologados do EB Core
+
+Registrados após a homologação final da Equipe 12 (202um). Espelham os aceites formais do review `10 - Review do EB Core.md`:
+
+| Item | Decisão | Motivo | Gatilho para revisar |
+|---|---|---|---|
+| `InterfaceClient` | adiado | Sem GUI migrada/controlador; seria código morto | Primeira GUI migrada |
+| `AntiCheatBridge` | adiado | Nenhum evento de domínio no modo observação | Quando Permission/Economy/Audit iniciarem |
+| `Types` em `ServerScriptService` | aceito por ora | Só o servidor consome | Cliente precisar dos tipos |
+| `staff` com `admin.ban`/`economy.grant` | aceite formal | 3 UserIds canônicos são a autoridade desta fase; `owner` vazio | Quando houver owner/grants |
+| Performance dos testes (`AUD-02`, `EVT-H`) | limiares mantidos | Variabilidade da máquina; melhores medições atendem ao contrato | Re-medir em máquina ociosa |
+
 ## Critério de saída
 
 O projeto está "impecável" para os itens que dependem de código. O que resta é: ações do dono (segredos/infra/assets/decisões), redesigns de combate já documentados, e o enforcement do anti-cheat após observação. Nenhum item restante é um erro desconhecido ou sem registro.

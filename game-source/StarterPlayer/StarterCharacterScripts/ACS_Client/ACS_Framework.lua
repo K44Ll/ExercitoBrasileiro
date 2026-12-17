@@ -159,6 +159,7 @@ local rarmcf 		= CFrame.new() --right arm offset of weapon
 local gunbobcf		= CFrame.new()
 local recoilcf 		= CFrame.new()
 local aimcf 		= CFrame.new()
+local pivotOffset		= CFrame.new() -- offset Handle -> pivot do modelo, para PivotTo
 local AimTween 		= TweenInfo.new(
 	0.2,
 	Enum.EasingStyle.Linear,
@@ -176,6 +177,23 @@ local function SetFOV(Value)
 end
 
 local Ignore_Model = {cam,char,ACS_Workspace.Client,ACS_Workspace.Server}
+
+local PerfRaycastParams = RaycastParams.new()
+PerfRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
+PerfRaycastParams.IgnoreWater = true
+PerfRaycastParams.FilterDescendantsInstances = Ignore_Model
+
+local BipodHudGoals = {
+	[1] = {ImageColor3 = Color3.fromRGB(255,255,255), ImageTransparency = .123},
+	[2] = {ImageColor3 = Color3.fromRGB(255,255,0), ImageTransparency = .5},
+	[3] = {ImageColor3 = Color3.fromRGB(255,0,0), ImageTransparency = .5},
+}
+local BipodHit, BipodPos = false, nil
+local LastBipodState = 0
+local LastBipodRay = 0
+local LaserPointPart = nil
+local LastLaserOrigin, LastLaserDir, LastLaserPos = nil, nil, nil
+local SightMarkScopes = {}
 
 local ModStorageFolder 	= plr.PlayerGui:FindFirstChild('ModStorage') or Instance.new('Folder')
 ModStorageFolder.Parent = plr.PlayerGui
@@ -862,6 +880,10 @@ function SetLaser()
 			end
 
 			Pointer = LaserPointer
+			LaserPointPart = Key
+			LastLaserOrigin = nil
+			LastLaserDir = nil
+			LastLaserPos = nil
 			break
 		end
 	else
@@ -996,6 +1018,7 @@ function setup(Tool)
 	AnimData 		= require(Tool:FindFirstChild("ACS_Animations"))
 	WeaponInHand 	= GunModelCheck:Clone()
 	WeaponInHand.PrimaryPart = WeaponInHand:WaitForChild("Handle")
+	pivotOffset = WeaponInHand.PrimaryPart.CFrame:Inverse() * WeaponInHand:GetPivot()
 
 	Evt.Equip:FireServer(Tool,1,WeaponData,AnimData)
 
@@ -1116,6 +1139,11 @@ function setup(Tool)
 	StoredAmmo = WeaponData.StoredAmmo
 	CurAimpart = WeaponInHand:FindFirstChild("AimPart")
 table.clear(SightMarks)
+table.clear(SightMarkScopes)
+LaserPointPart = nil
+LastBipodState = 0
+BipodHit = false
+LastBipodRay = 0
 
 	for index, Key in pairs(WeaponInHand:GetDescendants()) do
 		if Key:IsA("BasePart") and Key.Name == "FlashPoint" then
@@ -1123,9 +1151,15 @@ table.clear(SightMarks)
 		end
 		if Key:IsA("BasePart") and Key.Name == "LaserPoint" then
 			LaserAtt = true
+			LaserPointPart = LaserPointPart or Key
 		end
 		if Key:IsA("BasePart") and Key.Name == "SightMark" then
 			table.insert(SightMarks, Key)
+			local Surface = Key:FindFirstChildOfClass("SurfaceGui")
+			local Scope = Surface and Surface:FindFirstChild("Border") and Surface.Border:FindFirstChild("Scope")
+			if Scope then
+				table.insert(SightMarkScopes, {Part = Key, Scope = Scope})
+			end
 		end
 	end
 
@@ -1252,6 +1286,7 @@ function unset()
 		BipodActive 	= false
 		LaserDist 		= 0
 		Pointer 		= nil
+		LaserPointPart 	= nil
 		BSpread 		= nil
 		RecoilPower 	= nil
 		Suppressor 		= false
@@ -1285,12 +1320,14 @@ function HeadMovement()
 	return
 end
 
-function renderCam()			
-	cam.CFrame = cam.CFrame*CFrame.Angles(cameraspring.p.x,cameraspring.p.y,cameraspring.p.z)
+function renderCam()
+	local SpringPos = cameraspring.p
+	cam.CFrame = cam.CFrame*CFrame.Angles(SpringPos.x,SpringPos.y,SpringPos.z)
 end
 
-function renderGunRecoil()			
-	recoilcf = recoilcf*CFrame.Angles(RecoilSpring.p.x,RecoilSpring.p.y,RecoilSpring.p.z)
+function renderGunRecoil()
+	local SpringPos = RecoilSpring.p
+	recoilcf = recoilcf*CFrame.Angles(SpringPos.x,SpringPos.y,SpringPos.z)
 end
 
 function Recoil()
@@ -2673,40 +2710,50 @@ Run.RenderStepped:Connect(function(step)
 		local Sway = CFrame.Angles(YSSWY,XSSWY,TSWAY)
 
 		if BipodAtt then
+			-- G-01: RaycastParams reutilizado e no maximo 20 Hz
+			local Now = tick()
+			if Now - LastBipodRay >= 0.05 then
+				LastBipodRay = Now
+				local BipodResult = workspace:Raycast(UnderBarrelAtt.Main.Position, Vector3.new(0,-1.75,0), PerfRaycastParams)
+				BipodHit = BipodResult ~= nil
+				BipodPos = BipodResult and BipodResult.Position
+			end
 
-			local BipodRay = Ray.new(UnderBarrelAtt.Main.Position, Vector3.new(0,-1.75,0))
-			local BipodHit, BipodPos, BipodNorm = workspace:FindPartOnRayWithIgnoreList(BipodRay, Ignore_Model, false, true)
-
+			local BipodState
 			if BipodHit then
 				CanBipod = true
 				if CanBipod and BipodActive and not runKeyDown and (GunStance == 0 or GunStance == 2) then
-					TS:Create(SE_GUI.GunHUD.Att.Bipod, TweenInfo.new(.1,Enum.EasingStyle.Linear), {ImageColor3 = Color3.fromRGB(255,255,255), ImageTransparency = .123}):Play()
+					BipodState = 1
 					if not aimming then
 						BipodCF = BipodCF:Lerp(CFrame.new(0,(((UnderBarrelAtt.Main.Position - BipodPos).magnitude)-1) * (-1.5), 0),.2)
 					else
 						BipodCF = BipodCF:Lerp(CFrame.new(),.2)
-					end				
-
+					end
 				else
 					BipodActive = false
 					BipodCF = BipodCF:Lerp(CFrame.new(),.2)
-					TS:Create(SE_GUI.GunHUD.Att.Bipod, TweenInfo.new(.1,Enum.EasingStyle.Linear), {ImageColor3 = Color3.fromRGB(255,255,0), ImageTransparency = .5}):Play()
+					BipodState = 2
 				end
 			else
 				BipodActive = false
 				CanBipod = false
 				BipodCF = BipodCF:Lerp(CFrame.new(),.2)
-				TS:Create(SE_GUI.GunHUD.Att.Bipod, TweenInfo.new(.1,Enum.EasingStyle.Linear), {ImageColor3 = Color3.fromRGB(255,0,0), ImageTransparency = .5}):Play()
+				BipodState = 3
 			end
 
+			if BipodState ~= LastBipodState then
+				LastBipodState = BipodState
+				TS:Create(SE_GUI.GunHUD.Att.Bipod, TweenInfo.new(.1,Enum.EasingStyle.Linear), BipodHudGoals[BipodState]):Play()
+			end
 		end
 
 		AnimPart.CFrame = cam.CFrame * NearZ * BipodCF * maincf * gunbobcf * aimcf
 
 		if not AnimData.GunModelFixed then
-			WeaponInHand:SetPrimaryPartCFrame(
+			WeaponInHand:PivotTo(
 				ViewModel.PrimaryPart.CFrame
 					* guncf
+					* pivotOffset
 			)
 		end
 
@@ -2747,15 +2794,16 @@ Run.RenderStepped:Connect(function(step)
 			maincf = maincf:Lerp(AnimData.MainCFrame * recoilcf * Sway:inverse(), 0.2)   
 		end
 
-		for _, Part in ipairs(SightMarks) do
-			if Part:IsA("BasePart") and Part.Name == "SightMark" then
-				local dist_scale = Part.CFrame:pointToObjectSpace(cam.CFrame.Position)/Part.Size
-				local reticle = Part.SurfaceGui.Border.Scope	
-				reticle.Position=UDim2.new(.5+dist_scale.x,0,.5-dist_scale.y,0)	
+		for _, Mark in ipairs(SightMarkScopes) do
+			local dist_scale = Mark.Part.CFrame:pointToObjectSpace(cam.CFrame.Position)/Mark.Part.Size
+			local NewPos = UDim2.new(.5+dist_scale.x,0,.5-dist_scale.y,0)
+			if Mark.Scope.Position ~= NewPos then
+				Mark.Scope.Position = NewPos
 			end
 		end
 
-		recoilcf = recoilcf:Lerp(CFrame.new() * CFrame.Angles( math.rad(RecoilSpring.p.X), math.rad(RecoilSpring.p.Y), math.rad(RecoilSpring.p.z)), 0.2)
+		local RecoilPos = RecoilSpring.p
+		recoilcf = recoilcf:Lerp(CFrame.new() * CFrame.Angles( math.rad(RecoilPos.X), math.rad(RecoilPos.Y), math.rad(RecoilPos.z)), 0.2)
 
 
 		if WeaponData.CrossHair then
@@ -2773,12 +2821,12 @@ Run.RenderStepped:Connect(function(step)
 				CHright = CHright:Lerp(UDim2.new(.5 + Normalized, 0, 0.5, 0),0.5)
 			end
 
-			Crosshair.Position = UDim2.new(0,mouse.X,0,mouse.Y)
-
-			Crosshair.Up.Position = CHup
-			Crosshair.Down.Position = CHdown
-			Crosshair.Left.Position = CHleft
-			Crosshair.Right.Position = CHright
+			local MousePos = UDim2.new(0,mouse.X,0,mouse.Y)
+			if Crosshair.Position ~= MousePos then Crosshair.Position = MousePos end
+			if Crosshair.Up.Position ~= CHup then Crosshair.Up.Position = CHup end
+			if Crosshair.Down.Position ~= CHdown then Crosshair.Down.Position = CHdown end
+			if Crosshair.Left.Position ~= CHleft then Crosshair.Left.Position = CHleft end
+			if Crosshair.Right.Position ~= CHright then Crosshair.Right.Position = CHright end
 
 		else
 
@@ -2787,12 +2835,12 @@ Run.RenderStepped:Connect(function(step)
 			CHleft = CHleft:Lerp(UDim2.new(.5,0,.5,0),0.2)
 			CHright = CHright:Lerp(UDim2.new(.5,0,.5,0),0.2)
 
-			Crosshair.Position = UDim2.new(0,mouse.X,0,mouse.Y)
-
-			Crosshair.Up.Position = CHup
-			Crosshair.Down.Position = CHdown
-			Crosshair.Left.Position = CHleft
-			Crosshair.Right.Position = CHright
+			local MousePos = UDim2.new(0,mouse.X,0,mouse.Y)
+			if Crosshair.Position ~= MousePos then Crosshair.Position = MousePos end
+			if Crosshair.Up.Position ~= CHup then Crosshair.Up.Position = CHup end
+			if Crosshair.Down.Position ~= CHdown then Crosshair.Down.Position = CHdown end
+			if Crosshair.Left.Position ~= CHleft then Crosshair.Left.Position = CHleft end
+			if Crosshair.Right.Position ~= CHright then Crosshair.Right.Position = CHright end
 
 		end
 
@@ -2824,21 +2872,26 @@ Run.RenderStepped:Connect(function(step)
 				end
 			end
 
-			for index, Key in pairs(WeaponInHand:GetDescendants()) do
-				if Key:IsA("BasePart") and Key.Name == "LaserPoint" then
-					local L_361_ = Ray.new(Key.CFrame.Position, Key.CFrame.LookVector * 1000)
-					local Hit, Pos, Normal = workspace:FindPartOnRayWithIgnoreList(L_361_, Ignore_Model, false, true)
-
-					if Hit then
-						Pointer.CFrame =  CFrame.new(Pos, Pos + Normal)
+			local Key = LaserPointPart
+			if Key then
+				local RayOrigin = Key.CFrame.Position
+				local RayDir = Key.CFrame.LookVector
+				local Pos = LastLaserPos
+				if not LastLaserOrigin or (RayOrigin - LastLaserOrigin).Magnitude > 0.01 or (RayDir - LastLaserDir).Magnitude > 0.002 then
+					LastLaserOrigin = RayOrigin
+					LastLaserDir = RayDir
+					local LaserResult = workspace:Raycast(RayOrigin, RayDir * 1000, PerfRaycastParams)
+					Pos = LaserResult and LaserResult.Position
+					LastLaserPos = Pos
+					if LaserResult then
+						Pointer.CFrame =  CFrame.new(Pos, Pos + LaserResult.Normal)
 					else
-						Pointer.CFrame =  CFrame.new(cam.CFrame.Position + Key.CFrame.LookVector * 2000, Key.CFrame.LookVector)
+						Pointer.CFrame =  CFrame.new(cam.CFrame.Position + RayDir * 2000, RayDir)
 					end
+				end
 
-					if HalfStep and gameRules.ReplicatedLaser then
-						Evt.SVLaser:FireServer(Pos,1,Pointer.Color,IRmode,WeaponTool)
-					end
-					break
+				if HalfStep and gameRules.ReplicatedLaser then
+					Evt.SVLaser:FireServer(Pos,1,Pointer.Color,IRmode,WeaponTool)
 				end
 			end
 		end

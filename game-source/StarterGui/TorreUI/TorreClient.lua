@@ -1,4 +1,5 @@
 local rs = game:GetService("ReplicatedStorage")
+local UINavigation = require(rs:WaitForChild("UINavigation"))
 local TweenService = game:GetService("TweenService")
 local event = rs:WaitForChild("TorreEvent")
 local screenGui = script.Parent
@@ -104,7 +105,7 @@ for _, child in pairs(frame:GetChildren()) do
 end
 
 if close then
-	close.MouseButton1Click:Connect(function()
+	close.Activated:Connect(function()
 		frame.Visible = false
 	end)
 end
@@ -154,6 +155,7 @@ event.OnClientEvent:Connect(function(action, courseName)
 			btn.BackgroundColor3 = ACCDIM
 			btn.TextColor3 = TEXT
 			btn.Font = Enum.Font.GothamBold
+			btn:SetAttribute("CustomHover", true)
 			btn.Parent = container
 			local bc = btn:FindFirstChildOfClass("UICorner")
 			if not bc then makeCorner(8, btn) end
@@ -165,7 +167,7 @@ event.OnClientEvent:Connect(function(action, courseName)
 				TweenService:Create(btn, TweenInfo.new(0.15), {BackgroundColor3 = ACCDIM}):Play()
 			end)
 
-			btn.MouseButton1Click:Connect(function()
+			btn.Activated:Connect(function()
 				event:FireServer("Start", t)
 				frame.Visible = false
 			end)
@@ -174,3 +176,9 @@ event.OnClientEvent:Connect(function(action, courseName)
 		frame.Visible = true
 	end
 end)
+
+UINavigation.attach(frame, {
+	onClose = function()
+		frame.Visible = false
+	end,
+})

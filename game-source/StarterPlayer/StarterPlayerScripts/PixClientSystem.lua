@@ -104,13 +104,13 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, plr)
 	end
 end)
 
-closeBtn.MouseButton1Click:Connect(function()
+closeBtn.Activated:Connect(function()
 	mainFrame.Visible = false
 end)
 
 local isProcessing = false
 
-sendBtn.MouseButton1Click:Connect(function()
+sendBtn.Activated:Connect(function()
 	if isProcessing then return end
 	if not Knit then
 		StarterGui:SetCore("SendNotification", {Title="Erro", Text="Serviço indisponível (Knit)"})

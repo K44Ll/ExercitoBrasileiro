@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
+local UINavigation = require(ReplicatedStorage:WaitForChild("UINavigation"))
 
 local player = Players.LocalPlayer
 local PlayerGui = player:WaitForChild("PlayerGui")
@@ -66,6 +67,7 @@ if player.Character then
 end
 
 local function ApplyHover(btn)
+	btn:SetAttribute("CustomHover", true)
 	btn.MouseEnter:Connect(function()
 		TweenService:Create(btn, TweenInfo.new(0.2), {BackgroundColor3 = hoverColor}):Play()
 	end)
@@ -125,7 +127,7 @@ local function OpenGUI(origemPartName)
 				
 				ApplyHover(btn)
 				
-				btn.MouseButton1Click:Connect(function()
+				btn.Activated:Connect(function()
 					gui.Visible = false
 					
 					local fadeFrame = Instance.new("Frame")
@@ -225,6 +227,7 @@ pastaViagem.ChildAdded:Connect(function(child)
 	end
 end)
 
+btnFechar:SetAttribute("CustomHover", true)
 btnFechar.MouseEnter:Connect(function()
 	TweenService:Create(btnFechar, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(255, 80, 80)}):Play()
 end)
@@ -232,6 +235,12 @@ btnFechar.MouseLeave:Connect(function()
 	TweenService:Create(btnFechar, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(200, 50, 50)}):Play()
 end)
 
-btnFechar.MouseButton1Click:Connect(function()
+btnFechar.Activated:Connect(function()
 	gui.Visible = false
 end)
+
+UINavigation.attach(gui, {
+	onClose = function()
+		gui.Visible = false
+	end,
+})

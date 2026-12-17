@@ -306,4 +306,180 @@ A observação positiva: **todos os botões têm `Selectable=true`** por padrão
 
 ---
 
+# Implementação - Rodada 4
+
+> [!info] Escopo
+> Implementação de input multiplataforma, navegação por gamepad, slider acessível, área segura e responsividade sobre o redesign da Luna ([[06 - Redesign por GUI]]). **Sem redesenho visual**, **sem playtest**, **sem git**. Toda edição foi feita no Studio (`f4086611-5482-4136-b54c-4a6a44edff81`) e todo script alterado foi verificado com `loadstring`.
+
+## I1. Resumo das entregas
+
+| Entrega | Estado |
+|---|---|
+| Input unificado (`MouseButton1Click` → `Activated`) | **0 restantes** no código do jogo |
+| Navegação por gamepad (`UINavigation`) | Módulo novo + **13** pontos de `attach` |
+| Slider de volume por gamepad/teclado | Implementado (`bindSlider`) |
+| Área segura | `CoreUISafeInsets` em todas as UIs interativas |
+| Adaptadores mobile ativos | **1** (`UIController`) |
+| Botões com lado < 44 px no `StarterGui` | **0** (medido no Device Simulator) |
+| `loadstring` | **24/24 OK** |
+| Playtest | **Não executado** (QA fará) |
+
+## I2. Novo módulo compartilhado: `ReplicatedStorage.UINavigation`
+
+ModuleScript `UINavigation` v1.0.0, cliente, com tokens de `UITheme` (nunca cores fixas).
+
+| API | Comportamento |
+|---|---|
+| `attach(panel, options)` | Ordena os botões do painel pela posição visual (`SelectionOrder`), cria o anel de foco (`UIStroke` "FocusRing" = `UITheme.Colors.Focus`, 2 px) por `SelectionGained`/`SelectionLost`, agrupa o painel (`GuiService:AddSelectionParent` + `SelectionGroup=true`), define o foco inicial **somente no gamepad**, restaura o foco anterior ao fechar, rola `ScrollingFrame` até o item selecionado e fecha com **ButtonB** (via `ContextActionService` na prioridade 3000) ou **Escape**. Pilha de painéis: B fecha o mais recente. |
+| `bindSlider(guiObject, options)` | D-pad ←/→, setas, A/D, PageUp/PageDown, Home/End quando o objeto está selecionado; `SelectionBehaviorLeft/Right = Stop` para o D-pad não escapar do slider. |
+| `markOverlay(button)` | Tira overlays de clique da navegação (`Selectable=false`). |
+
+O bind de ButtonB usa prioridade alta e **só consome o B enquanto um painel está aberto** - o "Reload" do ACS (também em ButtonB) continua funcionando fora dos menus. Nada foi removido do ACS.
+
+Snapshot: `game-source/ReplicatedStorage/UINavigation.lua` - **byte a byte idêntico ao Studio** (9.433 bytes).
+
+## I3. O que mudou por GUI
+
+| GUI | Mudanças de input/navegação/acessibilidade | Evidência no código |
+|---|---|---|
+| **RadioGUI** | 8 `MouseButton1Click` → `Activated` (`BTN_RADIO` + 7 no painel); `UINavigation.attach(GUI_RADIO)` (B/Escape fecham, foco no gamepad, anel de foco). | `StarterGui.RadioGUI.GUI_RADIO.LocalScript`, `...BTN_RADIO.LocalScript` |
+| **Loja** | Abrir, compras (VIP/Dinheiro 2x/Rádio) e fechar → `Activated`; `attach` no `Frame` com `onClose` que fecha o painel (e deseleciona o ícone TopbarPlus). | `Loja.BTN_OPENLOJA.OPENLOJA`, `Loja.Frame.*.BTN_*` |
+| **Armário** | 4 handlers → `Activated`; `attach(bg)` com fechamento pelo B → `ScreenGui.Enabled = false`. | `Armario-Armario.bg.UI.LocalScript` |
+| **Torre** | Fechar e botões de tempo → `Activated`; `attach(Frame)`; botões clonados entram na ordem por `DescendantAdded`. | `TorreUI.TorreClient` |
+| **Viagem Rápida** | 2 handlers → `Activated`; `attach(MainFrame)`; detecção de layout "small" passa a usar `PreferredInput` (em vez de `TouchEnabled`). | `ViagemRapidaGUI.MainFrame.ViagemRapidaClient` |
+| **Economia** | 3 handlers → `Activated`; `attach` no popup de códigos; HUD mobile movido do canto inferior esquerdo (joystick) para o superior esquerdo; `isMobile` por `PreferredInput`. | `EconomiaGUI.MainScript` |
+| **Configurações** | Slider com `bindSlider` (D-pad/setas/teclado); `attach(MainPanel)`; `UIAspectRatioConstraint` legado removido (em retrato o painel virava 323×179). | `ConfiguracoesUI.ConfigLogic` |
+| **Prancheta** | 7 handlers → `Activated`; painel 310×470 fixo → `0.9×0.9` + `UISizeConstraint 280×300…360×520` centralizado; botões do cabeçalho/rodapé em 44×44; popup 340×400 → `0.9×0.9` + constraint; **captura no mundo por ButtonY no gamepad** (mira no centro); `attach` no painel e no popup. | `Prancheta.PranchetaManager` |
+| **Cursor** | Desliga no gamepad (inclusive no início) e devolve o cursor do sistema; continua desligado no toque. | `CustomCursorGUI.CursorHandler` |
+| **HUD ACS** | GPS e Esquadrão saem do canto inferior esquerdo (joystick/HUD de dinheiro) para o superior esquerdo; `ClipToDeviceSafeArea` nos `ScreenGui`s. | `ACS_Engine.HUD.GPShud` |
+| **Menu principal** | PLAY/CRÉDITOS/FECHAR → `Activated`; `attach` no holder e nos créditos; `CoreUISafeInsets` + `ClipToDeviceSafeArea`. Ordem de foco corrigida ao abrir créditos. | `StarterPlayerScripts.LoadingUI` |
+| **Servidor privado** | 10 handlers → `Activated`; `attach` no painel e no popup; overlays fora da navegação; `CoreUISafeInsets`. | `StarterPlayerScripts.PrivateServerClient` |
+| **Heist / Pix / AdminBar / CombatLog / Recrutamento** | `MouseButton1Click` → `Activated` (sem `attach` de navegação nesta rodada). | scripts correspondentes |
+
+## I4. Input unificado - detalhes
+
+- Todos os ~55 handlers de UI migrados para `Activated` (funciona com mouse, toque e gamepad). Mantido `MouseButton1Click` **apenas** em `Workspace.TopbarPlus` (pacote de terceiros que já trata touch/gamepad internamente).
+- Hover (`MouseEnter`/`MouseLeave`) **não foi removido**: é realce visual de mouse; no gamepad o papel é do anel de foco. `UniversalHoverEffect` agora ignora o hover quando não há mouse.
+- `AutoButtonColor=false` + hover eram o único feedback de pressionar; o anel de foco do `UINavigation` cobre o gamepad.
+
+## I5. Área segura
+
+Regra única aplicada: `ScreenInsets = CoreUISafeInsets`, `IgnoreGuiInset = false`, `ClipToDeviceSafeArea = true`.
+
+- `UIController.applySafeArea` passou a usar **CoreUISafeInsets** (antes forçava `DeviceSafeInsets` em runtime, divergindo do que estava salvo no Studio).
+- Exceções documentadas: `CustomCursorGUI` (mantém `DeviceSafeInsets` + `IgnoreGuiInset=true` de propósito - o ponteiro usa coordenadas do mouse e mudar o inset desalinharia o cursor), fade da Viagem Rápida (`ScreenGui` fullscreen), `TopbarPlus` (pacote) e `SoftShutdown` (tela cheia de desligamento).
+- HUD do ACS (`StatusUI`, `GPShud`, `CombatLog`) agora com `ClipToDeviceSafeArea`.
+
+## I6. Responsividade e mobile
+
+- **Adaptadores consolidados**: `StarterGui.MobileOptimizer` e `StarterPlayerScripts.MobileGuiAdapter` foram desabilitados (`Enabled = false`); `UIController` é o único adaptador ativo. Os scripts continuam no lugar para reversão.
+- Medições no Device Simulator (Galaxy A06 705×338 e retrato 359×718, iPad, Xbox):
+  - `StarterGui`: **0** botões com lado < 44 px e **0** elementos fora da tela nas GUIs habilitadas (Rádio, Loja, Torre, Config, Viagem, KillFeed, Economia).
+  - `ConfiguracoesUI.MainPanel`: 420×320 em paisagem / 323×560 em retrato; slider 356×44; toggle 84×44.
+  - `TorreUI`, `ViagemRapidaGUI`, `Loja`, `RadioGUI`: sem overflow após o redesign da Luna.
+- **Não alterado**: `Prancheta.POPUP_LISTA` estático (larguras fixas de 273 px) - é escondido em runtime pelo `PranchetaManager`; o painel realmente usado foi tornado responsivo.
+
+## I7. Snapshots em `game-source/`
+
+| Situação | Arquivos |
+|---|---|
+| **Byte-exatos com o Studio** | `ReplicatedStorage/UINavigation.lua`, `StarterGui/Loja/BTN_OPENLOJA/OPENLOJA.lua`, `StarterGui/ConfiguracoesUI/ConfigLogic.lua` |
+| Sincronizados por substituição textual (contêm as mudanças desta rodada) | `RadioGUI/GUI_RADIO`, `RadioGUI/BTN_RADIO`, `Armario-Armario/bg/UI`, `Loja/Frame/{VIP,DINHEIRO2X,RADIO,BTN_FECHA}`, `TorreUI/TorreClient`, `ViagemRapidaGUI/MainFrame/ViagemRapidaClient`, `Prancheta/PranchetaManager`, `EconomiaGUI/MainScript`, `StarterPlayerScripts/{LoadingUI,HeistClientSystem,PixClientSystem,AdminBarClient,UniversalHoverEffect,UIController}`, `CustomCursorGUI/CursorHandler`, `ACS_Engine/HUD/CombatLog/CLS`, `Gd/Recrutamento/LocalScript` |
+| Pendentes | `EconomiaGUI/MainScript` ainda carrega a paleta da Rodada 3 (snapshot antigo); `PrivateServerClient` não tinha snapshot e não foi criado nesta rodada |
+
+## I8. Pendências (não feitas nesta rodada)
+
+- **HUD do ACS**: alvos < 44 px (MobileUI ≈ 34-40 px em telefones pequenos; `CombatLog.Close` ≈ 25×15), `TextScaled` sem `UITextSizeConstraint`, tags de mundo com `AlwaysOnTop`/`MaxDistance` infinitos - lote do HUD (Luna).
+- **Binds de gameplay no gamepad**: Interagir (G), Correr (LeftCtrl), Agachar/Levantar (C/X), NVG (N), modo de tiro (V), checar pente (M), zero (colchetes) continuam só no teclado (fora do escopo de UI; o mobile tem botões próprios).
+- Heist, Pix, Recrutamento e CombatLog só com `Activated` - sem `UINavigation.attach`.
+- Hover-only continua em Torre/Viagem/Rádio/Loja/Armário (realce de mouse; o foco do gamepad usa o anel).
+- Arrastar painéis só com mouse/toque.
+- Escape é tecla reservada da Roblox: pode abrir o menu do sistema junto com o fechamento do painel.
+
+## I9. O que NÃO pôde ser testado
+
+- **Playtest e gamepad físico** (nenhum controle conectado): navegação D-pad, anel de foco, fechamento por B/Escape e o slider por D-pad precisam de QA com controle real.
+- Semântica de `SelectionGroup`/`AddSelectionParent` (se o foco fica de fato preso ao painel) - precisa de gamepad.
+- Mobile em aparelho físico (viewports do simulador são escalados pelo Studio).
+- HUD do ACS e GUIs criadas em runtime em jogo (MainMenu, Prisão, Heist, Pix, LojaKali, Hack, PrivateServer, AdminBar, InteractionMenu).
+- VR/Quest e contraste após o repaint do `UIController`.
+
+## I10. Verificação executada
+
+| Verificação | Resultado |
+|---|---|
+| `loadstring` nos 23 scripts alterados + `UINavigation` | **24/24 OK** |
+| Smoke test de `attach`/`bindSlider`/`markOverlay` (ScreenGui temporária, destruída) | **OK** |
+| `MouseButton1Click` restante no código do jogo | **0** |
+| Chamadas `UINavigation.attach` | **13** |
+| Botões < 44 px no `StarterGui` (A06 paisagem/retrato) | **0** |
+| Elementos fora da tela nas GUIs habilitadas | **0** |
+
+## I11. Correções pós-QA (Rodada 4.1)
+
+> Correções sobre os achados do QA pós-redesign ([[07 - Relatório de QA]] §8): QA-49, QA-50, QA-47 e QA-46. QA-43 foi apenas documentado (ver abaixo). Sem playtest e sem git; verificação por `loadstring` e smoke test do módulo.
+
+| QA | Problema | Correção aplicada | Arquivos | Estado |
+|---|---|---|---|---|
+| **QA-49** (S4) | Conexões de `SelectionGained`/`SelectionLost` fora da tabela `connections`; `destroy()` não as desconectava; `bindSlider` nunca era desconectado. | `destroy()` agora desconecta todas as conexões (inclusive por botão), remove `SelectionGroup`, zera `SelectionOrder`, apaga o atributo `UINavigationHooked` e destrói o `FocusRing` que nós criamos; `close()`/`destroy()` chamam `GuiService:RemoveSelectionGroup` (a API correta - antes era `RemoveSelectionParent`, que não existe). `bindSlider` virou binding com ciclo de vida: desconecta quando o painel fecha e reconecta ao abrir; o handle devolve `disconnect()`. | `ReplicatedStorage.UINavigation` | **Corrigido** |
+| **QA-50** (S3) | `UIController.hookButton` adiciona hover em botões que já têm hover próprio (Torre/Viagem/Rádio/Loja/Armário). | Convenção de atributo `CustomHover`: os dois sistemas genéricos (`UIController` e `UniversalHoverEffect`) ignoram o botão no hook **e** dentro dos handlers `MouseEnter`/`MouseLeave` (cobre marcação tardia). Os scripts com hover próprio marcam seus botões: Torre, Viagem, Economia, Prancheta, Armário e Servidor Privado. | `UIController`, `UniversalHoverEffect`, `TorreClient`, `ViagemRapidaClient`, `MainScript` (Economia), `PranchetaManager`, `Armario UI LocalScript`, `PrivateServerClient` | **Corrigido** |
+| **QA-47** (S3) | Escape não fechava painéis (a engine marca o evento como processado ao abrir o menu da Roblox). | O handler de Escape agora **ignora `gameProcessedEvent`** e não bloqueia por `GuiService.MenuIsOpen`; foi adicionado um fallback em `GuiService.MenuOpened` (se o menu abrir antes do evento, o painel do topo fecha). `ButtonB` continua no `ContextActionService` (prioridade 3000): só consome o B quando há painel aberto e, com o menu da Roblox aberto, deixa o B para o menu. `ContextActionService` **não** é usado para Escape (tecla reservada). | `ReplicatedStorage.UINavigation` | **Corrigido no código** (validação em playtest pendente) |
+| **QA-46** (S4) | Botões de item do Armário com 269×42. | Altura 42 → **44 px** (`button.Size = UDim2.new(1, -10, 0, 44)`). | `StarterGui.Armario-Armario.bg.UI.LocalScript` | **Corrigido** |
+| **QA-43** (S2) | `require(UITheme)` falha em thread sandboxed nos billboards do Armário no mundo. | **Não editado**: são 24 cópias de `Armario-armario.Part.Script` no Workspace, arquivos diferentes do `StarterGui.Armario-Armario.bg.UI.LocalScript` que eu edito - o Davi está investigando. Sugestão registrada: `pcall` no require com paleta de fallback, ou rodar o script em contexto não-sandboxed. | - | **Documentado** (fora do meu arquivo) |
+
+**Pendentes do QA não incluídos nesta rodada**: QA-45 (painel da Prancheta em y=-17 no viewport de 497), QA-44 (guard de nil no `fmt` da Economia), QA-48 (persistência do `__sessionLock`), QA-01/02/03 (HUD do ACS) e QA-06 (GPS por frame).
+
+### Verificação pós-QA
+
+| Verificação | Resultado |
+|---|---|
+| `loadstring` nos 23 scripts + `UINavigation` | **24/24 OK** |
+| Smoke test do `UINavigation` atual (attach → close → destroy): atributo limpo, `SelectionOrder=0`, `FocusRing` removido, `SelectionGroup=false`, slider desconectado | **OK** |
+| `RemoveSelectionParent` restante no módulo | **0** (usa `RemoveSelectionGroup`) |
+| `RemoveSelectionGroup` no módulo | **1** (close) + **1** (destroy) |
+| Snapshots sincronizados nesta rodada | `UINavigation`, `UIController`, `UniversalHoverEffect`, `TorreClient`, `ViagemRapidaClient`, `MainScript` (Economia), `PranchetaManager`, `Armario UI`; `PrivateServerClient` continua sem snapshot |
+| Playtest / gamepad físico | **Não executado** |
+
+> [!note] Cache de módulos no Studio
+> Durante a verificação, `require(UINavigation)` devolveu a versão anterior porque o Studio mantém o ModuleScript em cache na sessão. O smoke test final carrega a fonte atual com `loadstring(module.Source)()` - é essa fonte que roda num playtest novo.
+
+## I12. Correções QA - Rodada 4.2 (input/acessibilidade)
+
+> Fechamento de pendências do QA (§8 do [[07 - Relatório de QA]]) no Studio atual (`0fe4df79-…`). Sem playtest; verificação por `loadstring` (27/27 OK) e smoke test do `UINavigation` (fonte atual via `loadstring`).
+
+| QA | Problema | Correção | Arquivos | Estado |
+|---|---|---|---|---|
+| **QA-01** (S1) | `InteractionMenu` inacessível em PC/console. | Bind real via `ContextActionService`: **LeftAlt** (teclado) + **ButtonY** (gamepad) na ação `EB_InteractionMenu`; `InteractionMenuKey` passou de `Unknown` para `LeftAlt`; `UINavigation.attach` no `InteractionMenu` (anel de foco, ordem visual, **B fecha**); submenus que aparecem depois (equipes, tratar, etc.) entram na ordem porque o `UINavigation` agora atualiza a ordem quando um botão muda de `Visible`. | `ACS_Engine.HUD.StatusUI.Main`, `ACS_Engine.GameRules.Config`, `ReplicatedStorage.UINavigation` | **Corrigido no código** - abrir/fechar precisa de playtest com gamepad |
+| **QA-02** (S2) | Botão Rappel sem remote. | O botão só aparece se `Evt.Rappel` existir (`hasRappel` no laço `RenderStepped`); o handler continua avisando. | `StatusUI.Main` | **Mitigado** |
+| **QA-03** (S2) | Botão Ombro sem ação. | `Ombro.Visible` nunca mais fica `true` (ação comentada). | `StatusUI.Main` | **Mitigado** |
+| **QA-06** (S2) | GPS destrói e clona blips a cada frame. | Os laços de limpeza só destroem um blip/membro quando o jogador **saiu** do jogo; os existentes são reaproveitados e apenas reposicionados. | `ACS_Engine.HUD.GPShud.GPS` | **Corrigido** |
+| **QA-44** (S4) | `fmt(nil)` estoura em `math.floor`. | **Nada a corrigir**: a fonte atual já usa `math.floor(tonumber(n) or 0)` - único `math.floor` do script, com guard. | `StarterGui.EconomiaGUI.MainScript` | **Já estava corrigido** |
+| **QA-45** (S3) | Painel da Prancheta cortado no topo (y=-17). | `UISizeConstraint.MaxSize.Y` de 520 → **440** no painel principal. | `StarterGui.Prancheta.PranchetaManager` | **Mitigado** - confirmar em playtest |
+| **QA-43** (S2) | `require(UITheme)` falha em thread sandboxed no Armário do mundo. | **Causa raiz confirmada no DataModel**: os 5 Models `Armario-armario` (e 2 Unions de bandeira) têm `Sandboxed = true`; scripts descendentes herdam a thread sandboxed, e `UITheme.Sandboxed = false`. **É comportamento real, não do harness de teste.** Não editei os scripts (Davi investiga): proposta registrada em §I12.1. | `Workspace.*.Armario-armario` (Models) | **Documentado** - correção combinada com Davi |
+| **QA-31** (S2) | `AntiCheatClient` trava esperando módulos inexistentes. | Verificado de novo: `ReplicatedStorage.AntiCheatConfig` e `AntiCheatRemote` continuam **nil**. Fora da área de UI - precisa do Heitor/Davi. | - | **Pendente** (não é minha área) |
+| **QA-08** (S4) | Botão de anexos da arma responde só a `TouchTap`. | `TouchTap` → `Activated` (cobre toque, mouse e gamepad). | `ACS_Engine.HUD.StatusUI.MobileGunUI.Attachments.AttachmentList` | **Corrigido** |
+
+### I12.1 Proposta para o QA-43 (Davi)
+
+Escolher uma das opções:
+
+1. **Recomendada**: `Sandboxed = false` nos Models `Armario-armario` do mundo (o armário não precisa de sandbox) - resolve o `require` de uma vez.
+2. Manter o sandbox e trocar `require(UITheme)` por `pcall(require, UITheme)` com paleta de fallback local (aceita o risco de cores divergentes).
+3. Rodar o billboard num script fora do container sandboxed (ex.: um único LocalScript no `StarterPlayerScripts` que monta as Billboards).
+
+### I12.2 Verificação da Rodada 4.2
+
+| Verificação | Resultado |
+|---|---|
+| `loadstring` em 27 scripts/módulos (23 de UI + `StatusUI.Main`, `GameRules.Config`, `GPS` + `UINavigation`) | **27/27 OK** |
+| Smoke test do `UINavigation` (refresh por visibilidade de submenu, `destroy` limpando atributo/grupo/anel, slider com ciclo de vida) | **OK** |
+| Snapshot `UINavigation` × Studio | **Idêntico: 11.909 bytes** |
+| Snapshots patchados nesta rodada | `UINavigation`, `StatusUI/Main`, `GameRules/Config`, `GPShud/GPS`, `PranchetaManager`, `MobileGunUI/Attachments/AttachmentList` |
+| Playtest / gamepad físico | **Não executado** |
+
+> [!note] Studio ocupado
+> Parte da rodada aconteceu com o Studio em **Play mode** por outro agente; nada foi editado nesse período. As edições foram feitas antes e depois, em Edit mode, no id atual `0fe4df79-cd99-41a1-a8a4-56f0f9d523da`.
+
+---
+
 Relacionado: [[Brief do Redesign]] · [[Equipe de Revisão]] · [[Home]]
