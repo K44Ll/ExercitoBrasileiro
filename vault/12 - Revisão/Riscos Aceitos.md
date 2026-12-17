@@ -55,7 +55,7 @@ Ações do dono restantes: decidir o balanceamento do AK (`StoredAmmo = math.hug
 
 ## EB Evolution - aceites homologados do EB Core
 
-Registrados após a homologação final da Equipe 12 (202um). Espelham os aceites formais do review `10 - Review do EB Core.md`:
+Registrados após a homologação final da Equipe 12 (202 testes, 0 falhas). Espelham os aceites formais do review `10 - Review do EB Core.md`:
 
 | Item | Decisão | Motivo | Gatilho para revisar |
 |---|---|---|---|
